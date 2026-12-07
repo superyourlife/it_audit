@@ -1,0 +1,90 @@
+.form-setter-wrapper {
+  display: flex;
+  border-top: 1px solid rgba(0, 0, 0, 0.06);
+  border-bottom: 1px solid rgba(0, 0, 0, 0.06);
+  height: 500px;
+  margin-bottom: 20px;
+  .form-setter-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 0 12px;
+    height: 30px;
+    border-bottom: 1px solid rgba(0, 0, 0, 0.06);
+    color: rgb(137, 137, 138);
+    font-size: 12px;
+    font-weight: 500;
+  }
+  .form-setter-left {
+    width: 200px;
+    height: 100%;
+    border-right: 1px solid rgba(0, 0, 0, 0.06);
+    background: #f8f8fa;
+    .add-btn {
+      color: #0066ff;
+      cursor: pointer;
+      font-weight: 600;
+    }
+    &-list {
+      .form-setter-left-item {
+        display: flex;
+        align-items: center;
+        height: 30px;
+        padding: 0 12px;
+        cursor: move;
+        &.checked {
+          background: #fff;
+        }
+        .icon-wrapper {
+          margin-left: auto;
+        }
+      }
+    }
+  }
+  .form-setter-center,
+  .form-setter-right {
+    height: 100%;
+    flex: 1;
+    .form-setter-header {
+      border-bottom: 1px solid rgba(0, 0, 0, 0.06);
+    }
+  }
+  .form-setter-center {
+    border-right: 1px solid rgba(0, 0, 0, 0.06);
+    .form-setter-body {
+      height: calc(100% - 30px);
+      overflow-y: auto;
+    }
+  }
+}
+.form-setter-advanced {
+  height: 520px;
+  padding: 12px;
+  .kui-json-editor {
+    height: 100%;
+  }
+}
+.form-setter-dialog {
+  .el-dialog__body,
+  .el-scrollbar__view {
+    padding: 0!important;
+  }
+}
+.form-props-container {
+  padding: 12px;
+  .form-props-row {
+    display: flex;
+    align-items: center;
+    font-size: 12px;
+    margin-bottom: 10px;
+    &.indent {
+      margin-left: 60px;
+    }
+    &-label {
+      width: 80px;
+    }
+    &-content {
+      width: calc(100% - 80px);
+    }
+  }
+}

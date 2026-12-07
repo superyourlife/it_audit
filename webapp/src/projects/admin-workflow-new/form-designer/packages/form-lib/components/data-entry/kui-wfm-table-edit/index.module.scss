@@ -1,0 +1,37 @@
+.form-m-table-edit {
+  width: 100%;
+  :global(.kui-field .field-header) {
+    margin: 0;
+    border-bottom: 1px solid #f0f0f0;
+    padding: 12px 0 12px 16px;
+    background: #f7f8fa;
+  }
+  :global(.kui-field .field-header .field-title-wrap) {
+    display: flex;
+    align-items: center;
+    min-height: unset;
+    .field-title-icon {
+      width: 18px;
+      height: 22px;
+      margin-right: 10px;
+    }
+    .field-icon {
+      padding: 0;
+    }
+  }
+  :global(.kui-field .field-body) {
+    padding: 0;
+  }
+}
+.form-m-group-title {
+  font-size: 14px;
+  font-weight: 500;
+  color: #969799;
+}
+
+.form-m-group-desc {
+  margin-left: 10px;
+  font-size: 12px;
+  color: #aaa;
+  word-break: break-all;
+}

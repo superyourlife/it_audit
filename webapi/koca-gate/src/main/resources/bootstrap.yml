@@ -1,0 +1,22 @@
+spring:
+  application:
+    name: koca-gateway
+  cloud:
+    nacos:
+      config:
+        server-addr: 192.168.75.13:8848 #配置中心地址
+        file-extension: yaml  #指定yaml格式的配置
+        namespace: 8c5a2fc4-ad29-4f05-998b-0b0cf1343422
+        extension-configs:
+          - data-id: local-gateway.yml
+            group: DEFAULT_GROUP
+            refresh: true
+          - data-id: gateway_auth.yml
+            group: DEFAULT_GROUP
+            refresh: true
+          - data-id: gateway-management.yml
+            group: DEFAULT_GROUP
+            refresh: true
+          - data-id: registry.yml
+            group: DEFAULT_GROUP
+            refresh: true

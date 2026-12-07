@@ -1,0 +1,99 @@
+.page-tree {
+  height: calc(100% - 50px);
+  overflow: auto;
+
+  .treeNode {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    width: 100% !important;
+    height: auto;
+
+    .node-left {
+      width: calc(100% - 56px);
+
+      & .node-name-export {
+        cursor: pointer;
+        white-space: nowrap;
+        text-overflow: ellipsis;
+        overflow: hidden;
+
+        img {
+          display: inline;
+          width: 14px;
+          height: 14px;
+          margin-right: 6px;
+        }
+        &.page-name {
+          & .method {
+            display: inline-block;
+            width: 40px;
+            border-radius: 4px;
+            padding: 4px 4px;
+            color: #9373ee;
+            font-size: 12px;
+            font-weight: bold;
+            transform: scale(0.8);
+            &.GET {
+              color: #4caf50;
+            }
+            &.POST {
+              color: #fa8c16;
+            }
+            &.PUT {
+              color: #1890ff;
+            }
+            &.DELETE {
+              color: #fa541c;
+            }
+            &.PATCH {
+              color: #eb2f96;
+            }
+            &.TRACE {
+              color: #2f54eb;
+            }
+          }
+        }
+      }
+    }
+
+    .node-right {
+      display: flex;
+      align-items: center;
+
+      .action-node {
+        display: none;
+        color: var(--kui-color-primary);
+
+        &.refresh {
+          padding: 0 8px;
+          margin-right: 3px;
+        }
+
+        &.delete {
+          margin-right: 8px;
+        }
+      }
+    }
+
+    &:hover .action-node {
+      display: block;
+      color: var(--kui-color-primary);
+    }
+  }
+
+  .blank-tree {
+    text-align: center;
+    margin: 10px 0;
+  }
+}
+
+.actions-group {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+
+  .el-button + .el-button {
+    margin-left: 0;
+  }
+}

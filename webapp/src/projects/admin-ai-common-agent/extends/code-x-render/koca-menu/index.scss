@@ -1,0 +1,18 @@
+.koca-menu {
+  padding: 8px 0;
+
+  .koca-menu-list {
+    list-style: none;
+    padding: 0;
+    margin: 0;
+
+    .koca-menu-item {
+      padding: 0;
+      margin: 0;
+
+      .menu-link {
+        color: #4952ee;
+      }
+    }
+  }
+}

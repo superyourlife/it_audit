@@ -1,0 +1,65 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg width="160px" height="120px" viewBox="0 0 160 120" version="1.1" xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink">
+    <title>内容配图2</title>
+    <defs>
+        <rect id="path-1" x="0.5" y="0" width="134" height="84" rx="3"></rect>
+        <filter x="-4.5%" y="-7.1%" width="109.0%" height="114.3%" filterUnits="objectBoundingBox" id="filter-2">
+            <feOffset dx="0" dy="0" in="SourceAlpha" result="shadowOffsetOuter1"></feOffset>
+            <feGaussianBlur stdDeviation="2" in="shadowOffsetOuter1" result="shadowBlurOuter1"></feGaussianBlur>
+            <feColorMatrix values="0 0 0 0 0   0 0 0 0 0   0 0 0 0 0  0 0 0 0.101028976 0" type="matrix" in="shadowBlurOuter1"></feColorMatrix>
+        </filter>
+        <rect id="path-3" x="34.5" y="14" width="96" height="66" rx="1"></rect>
+        <mask id="mask-4" maskContentUnits="userSpaceOnUse" maskUnits="objectBoundingBox" x="0" y="0" width="96" height="66" fill="white">
+            <use xlink:href="#path-3"></use>
+        </mask>
+        <rect id="path-5" x="0" y="0" width="40" height="24" rx="2"></rect>
+        <filter x="-16.9%" y="-24.0%" width="133.8%" height="156.2%" filterUnits="objectBoundingBox" id="filter-6">
+            <feMorphology radius="0.25" operator="dilate" in="SourceAlpha" result="shadowSpreadOuter1"></feMorphology>
+            <feOffset dx="0" dy="1" in="shadowSpreadOuter1" result="shadowOffsetOuter1"></feOffset>
+            <feGaussianBlur stdDeviation="2" in="shadowOffsetOuter1" result="shadowBlurOuter1"></feGaussianBlur>
+            <feComposite in="shadowBlurOuter1" in2="SourceAlpha" operator="out" result="shadowBlurOuter1"></feComposite>
+            <feColorMatrix values="0 0 0 0 0   0 0 0 0 0   0 0 0 0 0  0 0 0 0.1 0" type="matrix" in="shadowBlurOuter1"></feColorMatrix>
+        </filter>
+        <linearGradient x1="50%" y1="0%" x2="50%" y2="100%" id="linearGradient-7">
+            <stop stop-color="#F4F7FF" offset="0%"></stop>
+            <stop stop-color="#C9D1E3" offset="100%"></stop>
+        </linearGradient>
+    </defs>
+    <g id="内容配图2" stroke="none" stroke-width="1" fill="none" fill-rule="evenodd">
+        <rect id="矩形" fill-opacity="0" fill="#D8D8D8" x="0" y="0" width="160" height="120"></rect>
+        <g id="编组-8" transform="translate(12.500000, 18.000000)">
+            <g id="矩形">
+                <use fill="black" fill-opacity="1" filter="url(#filter-2)" xlink:href="#path-1"></use>
+                <use fill="#FFFFFF" fill-rule="evenodd" xlink:href="#path-1"></use>
+            </g>
+            <path d="M3,0 L132,0 C133.656854,-3.04359188e-16 135,1.34314575 135,3 L135,10 L135,10 L0,10 L0,3 C-2.02906125e-16,1.34314575 1.34314575,3.04359188e-16 3,0 Z" id="矩形" fill="#C9D1E3"></path>
+            <path d="M0.5,10 L30.5,10 L30.5,84 L3.5,84 C1.84314575,84 0.5,82.6568542 0.5,81 L0.5,10 L0.5,10 Z" id="矩形" fill="#F4F5FA"></path>
+            <use id="矩形" stroke="#CAD3E0" mask="url(#mask-4)" stroke-width="2" fill="#F7F9FB" stroke-dasharray="2,2" xlink:href="#path-3"></use>
+            <rect id="矩形" fill="#DDE3F1" x="4.5" y="16" width="7" height="3" rx="1"></rect>
+            <rect id="矩形" fill="#FFFFFF" x="4.5" y="22" width="10" height="4" rx="0.600000024"></rect>
+            <rect id="矩形备份" fill="#EAEEF6" x="16.5" y="22" width="10" height="4" rx="0.600000024"></rect>
+            <rect id="矩形" fill="#FFFFFF" x="4.5" y="29" width="10" height="4" rx="0.600000024"></rect>
+            <rect id="矩形备份" fill="#FFFFFF" x="16.5" y="29" width="10" height="4" rx="0.600000024"></rect>
+            <rect id="矩形" fill="#DDE3F1" x="4.5" y="42" width="7" height="3" rx="1"></rect>
+            <rect id="矩形" fill="#FFFFFF" x="4.5" y="48" width="10" height="4" rx="0.600000024"></rect>
+            <rect id="矩形备份" fill="#FFFFFF" x="16.5" y="48" width="10" height="4" rx="0.600000024"></rect>
+            <rect id="矩形" fill="#FFFFFF" x="4.5" y="55" width="10" height="4" rx="0.600000024"></rect>
+            <rect id="矩形备份" fill="#FFFFFF" x="16.5" y="55" width="10" height="4" rx="0.600000024"></rect>
+            <rect id="矩形" fill="#FFFFFF" x="4.5" y="62" width="10" height="4" rx="0.600000024"></rect>
+            <rect id="矩形" fill="#F3F7FF" x="5.5" y="3.5" width="19" height="3" rx="0.600000024"></rect>
+        </g>
+        <g id="编组-10" transform="translate(37.000000, 25.000000)">
+            <g id="矩形">
+                <use fill="black" fill-opacity="1" filter="url(#filter-6)" xlink:href="#path-5"></use>
+                <use stroke="#0066FF" stroke-width="0.5" fill="#FFFFFF" fill-rule="evenodd" xlink:href="#path-5"></use>
+            </g>
+            <rect id="矩形" fill="#0066FF" x="17" y="5" width="6" height="6" rx="1"></rect>
+            <rect id="矩形备份-13" fill="#EDF0F6" x="4" y="15" width="32" height="4" rx="1"></rect>
+        </g>
+        <g id="Icon/14/edit/rank" transform="translate(60.000000, 39.000000)">
+            <rect id="空白" fill-opacity="0" fill="#FFFFFF" x="2.84217094e-14" y="0" width="14" height="14"></rect>
+            <path d="M7.0043238,0 L9.6043238,2.57767681 L7.6043238,2.57767681 L7.60364638,6.39932319 L11.4216464,6.39932319 L11.4223232,4.39799939 L14,7.00200061 L11.4223232,9.60200061 L11.4216464,7.59932319 L7.60364638,7.59932319 L7.6043238,11.4223232 L9.6043238,11.4223232 L7.0043238,14 L4.40032258,11.4223232 L6.4043238,11.4223232 L6.40364638,7.59932319 L2.57967742,7.6 L2.57967742,6.4 L6.40364638,6.39932319 L6.4043238,2.57767681 L4.40032258,2.57767681 L7.0043238,0 Z M2.57767681,4.39799939 L2.57767681,9.60200061 L0,7.00200061 L2.57767681,4.39799939 Z" id="rank" fill="#7587A9" transform="translate(7.000000, 7.000000) scale(-1, 1) translate(-7.000000, -7.000000) "></path>
+        </g>
+        <path d="M85,39.4329039 C93.6068253,44.268996 97.9445023,51.4016892 98.013031,60.8309833 L102,60.8312809 L96,66.8563255 L90,60.8312809 L94.045281,60.83113 C94.2638734,51.7306322 91.2487797,44.5978901 85,39.4329039 Z" id="形状结合" fill="url(#linearGradient-7)" transform="translate(93.500000, 53.144615) rotate(-25.000000) translate(-93.500000, -53.144615) "></path>
+    </g>
+</svg>

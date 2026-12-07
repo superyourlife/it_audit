@@ -1,0 +1,9 @@
+.bi-form-designer {
+  .el-dialog__body {
+    padding: 0 !important;
+    .el-scrollbar__view {
+      padding: 0 !important;
+      height: 100% !important;
+    }
+  }
+}

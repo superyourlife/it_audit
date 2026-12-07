@@ -1,0 +1,10 @@
+.pagi {
+  display: flex;
+  align-items: center;
+  i {
+    cursor: pointer;
+    &.disabled {
+      cursor: not-allowed;
+    }
+  }
+}

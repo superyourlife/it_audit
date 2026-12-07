@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
+        "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.szkingdom.module.custom.ssoLogin.dao.ZzjsLocalUserDao">
+
+    <select id="getUserNosByMobileTel" resultType="java.lang.String">
+        SELECT DISTINCT user_no
+        FROM ${tablePrefix}user_info_base
+        WHERE mobile_tel = #{mobileTel, jdbcType=VARCHAR}
+        ORDER BY user_no
+    </select>
+
+</mapper>

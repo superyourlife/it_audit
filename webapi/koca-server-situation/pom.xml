@@ -1,0 +1,269 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<project xmlns="http://maven.apache.org/POM/4.0.0"
+         xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+         xsi:schemaLocation="http://maven.apache.org/POM/4.0.0 http://maven.apache.org/xsd/maven-4.0.0.xsd">
+    <modelVersion>4.0.0</modelVersion>
+
+    <properties>
+        <!--JDK版本-->
+        <java.version>17</java.version>
+        <maven.compiler.source>17</maven.compiler.source>
+        <maven.compiler.target>17</maven.compiler.target>
+    </properties>
+    <parent>
+        <groupId>com.szkingdom.koca.parent</groupId>
+        <artifactId>koca-parent</artifactId>
+        <version>7.0.1</version>
+        <relativePath/>
+    </parent>
+    <groupId>org.example</groupId>
+    <artifactId>koca-server-situation</artifactId>
+    <version>1.0-SNAPSHOT</version>
+    <dependencies>
+        <dependency>
+            <groupId>org.bouncycastle</groupId>
+            <artifactId>bcprov-jdk18on</artifactId>
+            <version>1.78.1</version>
+        </dependency>
+        <!--框架-->
+        <dependency>
+            <groupId>com.szkingdom.koca.cloud</groupId>
+            <artifactId>koca-cloud-msa-starter</artifactId>
+            <exclusions>
+                <exclusion>
+                    <!-- 提供com.ctc.wstx.stax.WstxInputFactory，导致flowable的XMLInputFactory.newInstance()加载出该类-->
+                    <groupId>com.fasterxml.woodstox</groupId>
+                    <artifactId>woodstox-core</artifactId>
+                </exclusion>
+                <exclusion>
+                    <artifactId>spring-cloud-starter-netflix-eureka-client</artifactId>
+                    <groupId>org.springframework.cloud</groupId>
+                </exclusion>
+            </exclusions>
+        </dependency>
+        <!--nacos配置中心-->
+        <dependency>
+            <groupId>com.alibaba.cloud</groupId>
+            <artifactId>spring-cloud-starter-alibaba-nacos-config</artifactId>
+            <version>2021.1</version>
+        </dependency>
+        <dependency>
+            <groupId>com.alibaba.cloud</groupId>
+            <artifactId>spring-cloud-starter-alibaba-nacos-discovery</artifactId>
+        </dependency>
+
+        <!--springboot启动时连接nacos-->
+        <dependency>
+            <groupId>org.springframework.cloud</groupId>
+            <artifactId>spring-cloud-starter-bootstrap</artifactId>
+            <version>3.0.5</version>
+        </dependency>
+        <dependency>
+            <groupId>com.szkingdom.koca.base</groupId>
+            <artifactId>koca-bex-swagger</artifactId>
+        </dependency>
+        <dependency>
+            <groupId>com.szkingdom.koca.boot</groupId>
+            <artifactId>koca-boot-starter-actuator</artifactId>
+        </dependency>
+        <dependency>
+            <groupId>com.szkingdom.koca.base</groupId>
+            <artifactId>koca-client</artifactId>
+        </dependency>
+        <dependency>
+            <groupId>com.szkingdom.koca.base</groupId>
+            <artifactId>koca-auth-web</artifactId>
+        </dependency>
+        <dependency>
+            <groupId>com.szkingdom.koca.boot</groupId>
+            <artifactId>koca-boot-starter-auth</artifactId>
+        </dependency>
+        <!--业务操作流水 客户端依赖-->
+        <dependency>
+            <groupId>com.szkingdom.koca.admin</groupId>
+            <artifactId>koca-admin-biz-log-client</artifactId>
+        </dependency>
+
+        <!-- Redis Session 依赖 -->
+        <dependency>
+            <groupId>org.springframework.boot</groupId>
+            <artifactId>spring-boot-starter-data-redis</artifactId>
+        </dependency>
+        <dependency>
+            <groupId>org.springframework.session</groupId>
+            <artifactId>spring-session-data-redis</artifactId>
+        </dependency>
+        <!--以及redis链接的包(或者lettuce)-->
+        <dependency>
+            <groupId>redis.clients</groupId>
+            <artifactId>jedis</artifactId>
+        </dependency>
+
+        <!-- koca elasticsearch -->
+        <dependency>
+            <groupId>com.szkingdom.koca.base</groupId>
+            <artifactId>koca-elasticsearch</artifactId>
+        </dependency>
+
+        <dependency>
+            <groupId>com.szkingdom.koca.base</groupId>
+            <artifactId>koca-id-generator</artifactId>
+        </dependency>
+
+        <!-- 工作流运行时依赖：预警通报按机构维度启动流程实例 -->
+        <dependency>
+            <groupId>com.szkingdom.koca.admin</groupId>
+            <artifactId>koca-admin-workflow-boot-starter</artifactId>
+        </dependency>
+        <dependency>
+            <groupId>com.szkingdom.koca.admin</groupId>
+            <artifactId>koca-admin-workflow-adapter</artifactId>
+        </dependency>
+
+        <!--文件管理服务 -->
+        <dependency>
+            <groupId>com.szkingdom.koca.admin</groupId>
+            <artifactId>koca-admin-file-manage</artifactId>
+        </dependency>
+
+
+        <!-- mysql驱动包-->
+        <dependency>
+            <groupId>com.mysql</groupId>
+            <artifactId>mysql-connector-j</artifactId>
+        </dependency>
+
+        <!-- oracle驱动包-->
+        <dependency>
+            <groupId>com.oracle</groupId>
+            <artifactId>ojdbc7</artifactId>
+        </dependency>
+
+        <!-- mssql驱动包-->
+        <dependency>
+            <groupId>com.microsoft.sqlserver</groupId>
+            <artifactId>mssql-jdbc</artifactId>
+        </dependency>
+
+        <!-- 人大金仓驱动包-->
+        <dependency>
+            <groupId>com.kingbase</groupId>
+            <artifactId>kingbase8</artifactId>
+            <version>8.6.0</version>
+        </dependency>
+
+        <!-- Apache Commons IO -->
+        <dependency>
+            <groupId>commons-io</groupId>
+            <artifactId>commons-io</artifactId>
+            <!--<version>2.16.1</version>-->
+        </dependency>
+
+        <!-- Guava (限流工具) -->
+        <dependency>
+            <groupId>com.google.guava</groupId>
+            <artifactId>guava</artifactId>
+        </dependency>
+
+        <!-- Lombok -->
+        <dependency>
+            <groupId>org.projectlombok</groupId>
+            <artifactId>lombok</artifactId>
+            <optional>true</optional>
+        </dependency>
+
+        <!-- 显式复用框架现有EasyExcel版本，不升级共享POI依赖 -->
+        <dependency>
+            <groupId>com.alibaba</groupId>
+            <artifactId>easyexcel</artifactId>
+            <version>2.2.11</version>
+        </dependency>
+
+        <!-- 支持java.util.concurrent.atomic包的Jackson序列化 -->
+        <dependency>
+            <groupId>com.fasterxml.jackson.datatype</groupId>
+            <artifactId>jackson-datatype-jdk8</artifactId>
+            <!-- 版本与Spring Boot自带的Jackson一致 -->
+            <version>2.13.5</version>
+        </dependency>
+
+        <!--swagger接口文档相关依赖-->
+        <dependency>
+            <groupId>org.springdoc</groupId>
+            <artifactId>springdoc-openapi-starter-webmvc-ui</artifactId>
+            <version>2.8.5</version>
+        </dependency>
+
+        <dependency>
+            <groupId>com.github.xiaoymin</groupId>
+            <artifactId>knife4j-openapi3-jakarta-spring-boot-starter</artifactId>
+            <version>4.4.0</version>
+        </dependency>
+        <dependency>
+            <groupId>org.springframework.boot</groupId>
+            <artifactId>spring-boot-test</artifactId>
+            <version>3.5.8</version>
+            <scope>test</scope>
+        </dependency>
+        <dependency>
+            <groupId>org.junit.jupiter</groupId>
+            <artifactId>junit-jupiter</artifactId>
+            <version>5.12.2</version>
+            <scope>test</scope>
+        </dependency>
+        <dependency>
+            <groupId>com.h2database</groupId>
+            <artifactId>h2</artifactId>
+            <version>2.1.214</version>
+            <scope>test</scope>
+        </dependency>
+    </dependencies>
+
+    <dependencyManagement>
+        <dependencies>
+            <dependency>
+                <groupId>org.springdoc</groupId>
+                <artifactId>springdoc-openapi-starter-webmvc-ui</artifactId>
+                <version>2.8.5</version>
+                <!-- 强制排除冲突依赖 -->
+                <exclusions>
+                    <exclusion>
+                        <groupId>io.swagger.core.v3</groupId>
+                        <artifactId>swagger-core</artifactId>
+                    </exclusion>
+                    <exclusion>
+                        <groupId>io.swagger.core.v3</groupId>
+                        <artifactId>swagger-annotations</artifactId>
+                    </exclusion>
+                </exclusions>
+            </dependency>
+            <!-- 手动引入正确版本 -->
+            <dependency>
+                <groupId>io.swagger.core.v3</groupId>
+                <artifactId>swagger-core</artifactId>
+                <version>2.2.22</version>
+            </dependency>
+            <dependency>
+                <groupId>io.swagger.core.v3</groupId>
+                <artifactId>swagger-annotations</artifactId>
+                <version>2.2.22</version>
+            </dependency>
+
+            <dependency>
+                <groupId>com.alibaba</groupId>
+                <artifactId>fastjson</artifactId>
+                <version>1.2.79</version>
+            </dependency>
+        </dependencies>
+    </dependencyManagement>
+
+    <build>
+        <plugins>
+            <plugin>
+                <groupId>org.springframework.boot</groupId>
+                <artifactId>spring-boot-maven-plugin</artifactId>
+            </plugin>
+        </plugins>
+    </build>
+
+</project>

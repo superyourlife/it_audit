@@ -1,0 +1,32 @@
+.decision {
+  border: 1px solid #ffefe1;
+  border-radius: 3px;
+  width: 100%;
+  :global {
+    .kui-radio-group {
+      display: flex;
+      flex-direction: column;
+      justify-content: flex-start;
+      align-items: flex-start;
+      padding: 12px 10px;
+    }
+  }
+  &.is-error {
+    border-color: var(--kui-color-danger);
+  }
+}
+.decision + .decision {
+  margin-top: 10px;
+}
+.decision-desc {
+  display: flex;
+  align-items: center;
+  height: 32px;
+  background: #ffefe1;
+  border-radius: 3px 3px 0px 0px;
+  padding: 5px 10px;
+}
+
+.error-text {
+  color: var(--kui-color-danger);
+}

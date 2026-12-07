@@ -1,0 +1,451 @@
+// Figma 4094:72257：仅应用于“人员和资金投入”，复用现有数据与交互。
+.asset-page.people-page {
+  --blue: #3573f3;
+  --blue-dark: #2865df;
+  --bg: #f4f5f5;
+  --line: #e7e8e9;
+  --text: #36373a;
+  --muted: #909298;
+
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-content: start;
+  gap: 10px 0;
+  padding: 0 10px 16px;
+
+  // 将现有年度选择器与一级分类排在同一行，保持其他分类的 DOM 与布局。
+  .main {
+    display: contents;
+
+    > * {
+      grid-column: 1 / -1;
+    }
+
+    > .section-head {
+      grid-column: 2;
+      grid-row: 1;
+      margin: 0;
+      padding: 16px 20px;
+      background: #fff;
+
+      h1 {
+        display: none;
+      }
+    }
+  }
+
+  .selector-bar {
+    grid-column: 1;
+    grid-row: 1;
+    min-width: 0;
+    min-height: 72px;
+    gap: 8px;
+    padding: 16px 20px;
+    border: 0;
+
+    label {
+      font-size: 14px;
+      font-weight: 400;
+      white-space: nowrap;
+    }
+  }
+
+  .selector-meta {
+    display: none;
+  }
+
+  .category-select.el-select {
+    width: 360px;
+    min-width: 180px;
+    max-width: 100%;
+    height: 40px;
+  }
+
+  .category-select .el-select__wrapper {
+    min-height: 40px;
+    border-radius: 2px;
+  }
+
+  .year-controls {
+    font-size: 12px;
+
+    label {
+      color: #5b5d62;
+    }
+
+    .el-select__wrapper {
+      min-height: 28px;
+      border-radius: 2px;
+      font-size: 12px;
+    }
+  }
+
+  .tabs {
+    order: 1;
+    gap: 0;
+    min-height: 42px;
+    margin: 0 0 -10px;
+    padding: 12px 24px 0;
+    border: 0;
+    border-bottom: 1px solid var(--line);
+  }
+
+  .tab {
+    position: relative;
+    margin: 0 8px 0 0;
+    padding: 6px 12px;
+    border: 0;
+    border-radius: 4px 4px 0 0;
+    color: #5b5d62;
+    font-size: 12px;
+    line-height: 18px;
+
+    + .tab::before {
+      content: "";
+      position: absolute;
+      top: 7px;
+      left: -5px;
+      height: 16px;
+      border-left: 1px solid var(--line);
+    }
+
+    &.active {
+      color: var(--blue);
+      background: #eef3fb;
+      font-weight: 700;
+    }
+  }
+
+  .filter-card {
+    order: 2;
+    margin: 0;
+    padding: 12px 16px;
+    border: 0;
+    border-radius: 0;
+  }
+
+  .filter-title {
+    display: none;
+  }
+
+  .filter-grid {
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr)) auto;
+    align-items: center;
+    gap: 12px 24px;
+  }
+
+  .filter-field {
+    width: auto;
+    flex-direction: row;
+    align-items: center;
+    gap: 8px;
+
+    @for $column from 1 through 4 {
+      &:nth-child(4n + #{$column}) {
+        grid-column: $column;
+      }
+    }
+
+    > span {
+      flex: none;
+      max-width: 48%;
+      color: #5b5d62;
+      line-height: 18px;
+    }
+
+    > .el-input,
+    > .el-select {
+      flex: 1;
+      width: 0;
+      min-width: 0;
+    }
+
+    .el-input__wrapper,
+    .el-select__wrapper {
+      min-height: 28px;
+      padding: 0 8px;
+      border-radius: 2px;
+      font-size: 12px;
+    }
+
+    .el-input__inner {
+      width: 100%;
+      height: 28px;
+      padding: 0;
+      border: 0;
+    }
+  }
+
+  .filter-actions {
+    grid-column: -2 / -1;
+    grid-row: 1;
+  }
+
+  .btn {
+    height: 28px;
+    padding: 0 15px;
+    border-radius: 2px;
+    color: #5b5d62;
+    font-size: 12px;
+
+    &.primary {
+      color: #fff;
+    }
+  }
+
+  .statistics-panel {
+    order: 3;
+    margin: 0;
+  }
+
+  .map-layout {
+    // 两侧共用按地图比例计算的高度，表格行数不参与容器高度计算。
+    --people-panel-height: max(448px, calc((100cqw - 32px) * 589 / 1594));
+    container-type: inline-size;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    align-items: start;
+    gap: 12px 32px;
+    margin: 0;
+    padding: 12px 16px;
+    border: 0;
+    border-radius: 0;
+  }
+
+  .map-tools {
+    grid-column: 1 / -1;
+    height: 20px;
+
+    h2 {
+      padding-left: 8px;
+      border-left: 3px solid var(--blue);
+      font-size: 14px;
+      font-weight: 700;
+      line-height: 20px;
+    }
+
+    .text-btn {
+      padding: 0;
+      font-size: 12px;
+    }
+  }
+
+  .map-panel {
+    position: relative;
+    width: 100%;
+    height: var(--people-panel-height);
+  }
+
+  .people-map-inset {
+    position: absolute;
+    right: 0;
+    bottom: 0;
+    width: 17.6%;
+    height: 33.5%;
+    pointer-events: none;
+  }
+
+  .map-layout .map-frame {
+    height: 100%;
+    min-height: 0;
+    background: transparent;
+    border-radius: 0;
+  }
+
+  .year-card {
+    display: block;
+    box-sizing: border-box;
+    height: var(--people-panel-height);
+    overflow-y: auto;
+    overflow-x: hidden;
+    scrollbar-gutter: stable;
+    border: 1px solid var(--line);
+    border-radius: 12px;
+
+    &:focus-visible {
+      outline: 2px solid var(--blue);
+      outline-offset: -2px;
+    }
+  }
+
+  .year-table {
+    height: auto;
+
+    th:not(.el-table__cell),
+    td:not(.el-table__cell) {
+      height: 64px;
+      padding: 10px 16px;
+      border-right: 1px solid var(--line);
+      border-bottom: 1px solid var(--line);
+      color: #5b5d62;
+      font-size: 16px;
+      font-weight: 400;
+      line-height: 24px;
+
+      &:first-child {
+        width: 33.3333%;
+      }
+
+      &:last-child {
+        border-right: 0;
+      }
+    }
+
+    thead th:not(.el-table__cell) {
+      position: sticky;
+      top: 0;
+      z-index: 1;
+      background: #eef3fb;
+      color: var(--text);
+      font-weight: 700;
+    }
+
+    tbody th:not(.el-table__cell) {
+      background: #eef3fb;
+      white-space: normal;
+      overflow-wrap: anywhere;
+    }
+  }
+
+  .dashboard-scope {
+    display: none;
+  }
+
+  .field-card {
+    order: 4;
+    margin: 0;
+    padding: 12px 16px;
+    border: 0;
+    border-radius: 0;
+  }
+
+  .table-card {
+    order: 5;
+    padding: 0 16px;
+    border: 0;
+    border-radius: 0;
+
+    .table-header {
+      padding: 12px 0;
+      border: 0;
+    }
+
+    .table-title {
+      padding-left: 8px;
+      border-left: 3px solid var(--blue);
+      font-size: 14px;
+      line-height: 20px;
+    }
+
+    .table-header .btn {
+      border-color: #e4edff;
+      background: #e4edff;
+      color: var(--blue);
+
+      &:last-child {
+        border-color: var(--blue);
+        background: var(--blue);
+        color: #fff;
+      }
+    }
+
+    .el-table {
+      --el-table-header-bg-color: #eef3fb;
+      --el-table-border-color: var(--line);
+      --el-table-text-color: #5b5d62;
+      --el-table-header-text-color: #36373a;
+      --el-table-row-hover-bg-color: #f5f8ff;
+
+      th.el-table__cell,
+      td.el-table__cell {
+        padding: 5px 0;
+      }
+
+      .cell {
+        line-height: 22px;
+      }
+    }
+  }
+
+  .scope-line {
+    order: 6;
+  }
+}
+
+@media (max-width: 1500px) {
+  .asset-page.people-page {
+    .filter-grid {
+      grid-template-columns: repeat(2, minmax(0, 1fr)) auto;
+    }
+
+    .filter-field:nth-child(odd) {
+      grid-column: 1;
+    }
+
+    .filter-field:nth-child(even) {
+      grid-column: 2;
+    }
+
+    .year-table th:not(.el-table__cell),
+    .year-table td:not(.el-table__cell) {
+      font-size: 14px;
+    }
+  }
+}
+
+@media (max-width: 1400px) {
+  .asset-page.people-page {
+    .map-layout {
+      --people-panel-height: clamp(360px, calc(100cqw * 589 / 797), 589px);
+      grid-template-columns: minmax(0, 1fr);
+    }
+  }
+}
+
+@media (max-width: 1150px) {
+  .asset-page.people-page {
+    grid-template-columns: minmax(0, 1fr);
+
+    .main > .section-head {
+      grid-column: 1;
+      grid-row: 2;
+      margin-top: -10px;
+      padding-top: 0;
+      justify-content: flex-start;
+    }
+
+    .selector-bar {
+      flex-wrap: nowrap;
+    }
+  }
+}
+
+@media (max-width: 800px) {
+  .asset-page.people-page {
+    .filter-grid {
+      grid-template-columns: minmax(0, 1fr);
+    }
+
+    .filter-field:nth-child(n) {
+      flex: none;
+      grid-column: 1;
+    }
+
+    .filter-actions {
+      grid-column: auto;
+      grid-row: auto;
+      justify-content: flex-end;
+    }
+
+    .map-layout {
+      --people-panel-height: clamp(280px, calc(100cqw * 589 / 797), 589px);
+      gap: 12px;
+    }
+
+    .year-table th:not(.el-table__cell),
+    .year-table td:not(.el-table__cell) {
+      padding: 8px;
+      font-size: 12px;
+    }
+  }
+}

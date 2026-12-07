@@ -1,0 +1,26 @@
+.lc-list-item {
+  display: flex;
+  align-items: center;
+  color: #333333;
+  margin-bottom: 12px;
+
+  .label {
+    flex: 0 0 calc(100% - 42px);
+    margin-right: 5px;
+    background-color: #edeff3;
+    border-radius: 4px;
+    padding: 0 5px;
+    border: 1px solid transparent;
+    cursor: pointer;
+    overflow: hidden;
+    text-overflow: ellipsis;
+
+    &:hover {
+      border-color: #0066ff;
+    }
+
+    &.empty {
+      color: #999999;
+    }
+  }
+}

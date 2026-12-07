@@ -1,0 +1,284 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.szkingdom.audit.module.techrisk.dao.TechRiskMetricDao">
+
+  <resultMap id="MetricMap" type="com.szkingdom.audit.module.techrisk.pojo.TechRiskMetric">
+    <id column="ID" property="id"/>
+    <result column="DOMAIN_ID" property="domainId"/>
+    <result column="TYPE_ID" property="typeId"/>
+    <result column="METRIC_NAME" property="metricName"/>
+    <result column="METRIC_CODE" property="metricCode"/>
+    <result column="DATA_TYPE" property="dataType"/>
+    <result column="METRIC_DESC" property="metricDesc"/>
+    <result column="SOURCE_TYPE" property="sourceType"/>
+    <result column="METRIC_USAGE" property="metricUsage"/>
+    <result column="HANDLER_CODE" property="handlerCode"/>
+    <result column="STAT_HANDLER_CODE" property="statHandlerCode"/>
+    <result column="STAT_SOURCE_TYPE" property="statSourceType"/>
+    <result column="REF_SCORE_METRIC_ID" property="referencedScoringMetricId"/>
+    <result column="FORMULA_CONTENT" property="formulaContent"/>
+    <result column="VERIFY_STATUS" property="verifyStatus"/>
+    <result column="CALC_DESC" property="calcDesc"/>
+    <result column="COMPLIANCE_REQUIREMENT" property="complianceRequirement"/>
+    <result column="COMPLIANCE_VALUE" property="complianceValue"/>
+    <result column="DISPLAY_UNIT" property="displayUnit"/>
+    <result column="RESULT_TYPE" property="resultType"/>
+    <result column="ENUM_OPTIONS" property="enumOptions"/>
+    <result column="DETAIL_VISIBLE" property="detailVisible"/>
+    <result column="STATE" property="state"/>
+    <result column="CREATED_USER_NO" property="createdUserNo"/>
+    <result column="GMT_CREATED" property="gmtCreated"/>
+    <result column="MODIFIED_USER_NO" property="modifiedUserNo"/>
+    <result column="GMT_MODIFIED" property="gmtModified"/>
+    <result column="REVISION" property="revision"/>
+  </resultMap>
+
+  <resultMap id="MetricVoMap" type="com.szkingdom.audit.module.techrisk.pojo.vo.TechRiskMetricVo"
+      extends="MetricMap">
+    <result column="TYPE_NAME" property="typeName"/>
+    <result column="TYPE_SORT_NO" property="typeSortNo"/>
+    <result column="PARENT_TYPE_NAME" property="parentTypeName"/>
+    <result column="PARENT_TYPE_SORT_NO" property="parentTypeSortNo"/>
+  </resultMap>
+
+  <sql id="metricColumns">
+    M.ID, M.DOMAIN_ID, M.TYPE_ID, M.METRIC_NAME, M.METRIC_CODE, M.DATA_TYPE,
+    M.METRIC_DESC, M.SOURCE_TYPE, M.METRIC_USAGE, M.HANDLER_CODE, M.STAT_HANDLER_CODE,
+    M.STAT_SOURCE_TYPE, M.REF_SCORE_METRIC_ID,
+    M.FORMULA_CONTENT,
+    M.VERIFY_STATUS, M.STATE,
+    M.CALC_DESC, M.COMPLIANCE_REQUIREMENT, M.COMPLIANCE_VALUE, M.DISPLAY_UNIT,
+    M.RESULT_TYPE, M.ENUM_OPTIONS, M.DETAIL_VISIBLE,
+    M.CREATED_USER_NO, M.GMT_CREATED, M.MODIFIED_USER_NO, M.GMT_MODIFIED, M.REVISION
+  </sql>
+
+  <select id="selectByQuery" resultMap="MetricVoMap">
+    SELECT
+      <include refid="metricColumns" />,
+      T.TYPE_NAME, T.SORT_NO TYPE_SORT_NO, TP.TYPE_NAME PARENT_TYPE_NAME, TP.SORT_NO PARENT_TYPE_SORT_NO
+    FROM TB_M_TR_METRIC M
+    LEFT JOIN TB_M_TR_METRIC_TYPE T ON T.ID = M.TYPE_ID
+    LEFT JOIN TB_M_TR_METRIC_TYPE TP ON TP.ID = T.PARENT_ID
+    <where>
+      <if test="query.domainId != null and query.domainId != ''">
+        AND M.DOMAIN_ID = #{query.domainId}
+      </if>
+      <if test="query.typeId != null and query.typeId != ''">
+        AND M.TYPE_ID = #{query.typeId}
+      </if>
+      <if test="query.typeIds != null and query.typeIds.size() > 0">
+        AND M.TYPE_ID IN
+        <foreach collection="query.typeIds" item="typeId" open="(" separator="," close=")">
+          #{typeId}
+        </foreach>
+      </if>
+      <if test="query.keyword != null and query.keyword != ''">
+        AND (M.METRIC_NAME LIKE CONCAT('%', #{query.keyword}, '%')
+          OR M.METRIC_CODE LIKE CONCAT('%', #{query.keyword}, '%'))
+      </if>
+      <if test="query.state != null and query.state != ''">
+        AND M.STATE = #{query.state}
+      </if>
+      <if test="query.verifyStatus != null and query.verifyStatus != ''">
+        AND M.VERIFY_STATUS = #{query.verifyStatus}
+      </if>
+      <if test="query.usageMask != null">
+        AND M.METRIC_USAGE = #{query.usageMask}
+      </if>
+    </where>
+    ORDER BY M.GMT_CREATED DESC
+  </select>
+
+  <select id="selectPageByQuery" resultMap="MetricVoMap">
+    SELECT
+      <include refid="metricColumns" />,
+      T.TYPE_NAME, T.SORT_NO TYPE_SORT_NO, TP.TYPE_NAME PARENT_TYPE_NAME, TP.SORT_NO PARENT_TYPE_SORT_NO
+    FROM TB_M_TR_METRIC M
+    LEFT JOIN TB_M_TR_METRIC_TYPE T ON T.ID = M.TYPE_ID
+    LEFT JOIN TB_M_TR_METRIC_TYPE TP ON TP.ID = T.PARENT_ID
+    <where>
+      <if test="domainId != null and domainId != ''">
+        AND M.DOMAIN_ID = #{domainId}
+      </if>
+      <if test="typeId != null and typeId != ''">
+        AND M.TYPE_ID = #{typeId}
+      </if>
+      <if test="typeIds != null and typeIds.size() > 0">
+        AND M.TYPE_ID IN
+        <foreach collection="typeIds" item="typeId" open="(" separator="," close=")">
+          #{typeId}
+        </foreach>
+      </if>
+      <if test="keyword != null and keyword != ''">
+        AND (M.METRIC_NAME LIKE CONCAT('%', #{keyword}, '%')
+          OR M.METRIC_CODE LIKE CONCAT('%', #{keyword}, '%'))
+      </if>
+      <if test="state != null and state != ''">
+        AND M.STATE = #{state}
+      </if>
+      <if test="verifyStatus != null and verifyStatus != ''">
+        AND M.VERIFY_STATUS = #{verifyStatus}
+      </if>
+      <if test="usageMask != null">
+        AND M.METRIC_USAGE = #{usageMask}
+      </if>
+    </where>
+    ORDER BY M.GMT_CREATED DESC
+  </select>
+
+  <select id="selectById" resultMap="MetricMap">
+    SELECT <include refid="metricColumns" />
+    FROM TB_M_TR_METRIC M
+    WHERE M.ID = #{id}
+  </select>
+
+  <select id="selectByIds" resultMap="MetricMap">
+    SELECT <include refid="metricColumns" />
+    FROM TB_M_TR_METRIC M
+    WHERE M.ID IN
+    <foreach collection="ids" item="id" open="(" separator="," close=")">
+      #{id}
+    </foreach>
+  </select>
+
+  <select id="selectByDomainAndCode" resultMap="MetricMap">
+    SELECT <include refid="metricColumns" />
+    FROM TB_M_TR_METRIC M
+    WHERE M.DOMAIN_ID = #{domainId}
+      AND M.METRIC_CODE = #{metricCode}
+  </select>
+
+  <select id="selectActiveByDomain" resultMap="MetricMap">
+    SELECT <include refid="metricColumns" />
+    FROM TB_M_TR_METRIC M
+    WHERE M.DOMAIN_ID = #{domainId}
+      AND M.STATE = '1'
+  </select>
+
+  <insert id="insert">
+    INSERT INTO TB_M_TR_METRIC (
+      ID, DOMAIN_ID, TYPE_ID, METRIC_NAME, METRIC_CODE, DATA_TYPE, METRIC_DESC,
+      SOURCE_TYPE, METRIC_USAGE, HANDLER_CODE, STAT_HANDLER_CODE, STAT_SOURCE_TYPE,
+      REF_SCORE_METRIC_ID, FORMULA_CONTENT,
+      VERIFY_STATUS, STATE,
+      CALC_DESC, COMPLIANCE_REQUIREMENT, COMPLIANCE_VALUE, DISPLAY_UNIT,
+      RESULT_TYPE, ENUM_OPTIONS, DETAIL_VISIBLE,
+      CREATED_USER_NO, GMT_CREATED,
+      MODIFIED_USER_NO, GMT_MODIFIED, REVISION
+    ) VALUES (
+      #{entity.id}, #{entity.domainId}, #{entity.typeId}, #{entity.metricName},
+      #{entity.metricCode}, #{entity.dataType}, #{entity.metricDesc},
+      #{entity.sourceType}, #{entity.metricUsage}, #{entity.handlerCode},
+      #{entity.statHandlerCode}, #{entity.statSourceType}, #{entity.referencedScoringMetricId},
+      #{entity.formulaContent},
+      #{entity.verifyStatus}, #{entity.state},
+      #{entity.calcDesc}, #{entity.complianceRequirement}, #{entity.complianceValue},
+      #{entity.displayUnit}, #{entity.resultType}, #{entity.enumOptions},
+      COALESCE(#{entity.detailVisible}, '1'),
+      #{entity.createdUserNo}, #{entity.gmtCreated}, #{entity.modifiedUserNo},
+      #{entity.gmtModified}, #{entity.revision}
+    )
+  </insert>
+
+  <update id="update">
+    UPDATE TB_M_TR_METRIC
+    SET TYPE_ID = #{entity.typeId},
+        METRIC_NAME = #{entity.metricName},
+        METRIC_CODE = #{entity.metricCode},
+        DATA_TYPE = #{entity.dataType},
+        METRIC_DESC = #{entity.metricDesc},
+        SOURCE_TYPE = #{entity.sourceType},
+        METRIC_USAGE = #{entity.metricUsage},
+        HANDLER_CODE = #{entity.handlerCode},
+        STAT_HANDLER_CODE = #{entity.statHandlerCode},
+        STAT_SOURCE_TYPE = #{entity.statSourceType},
+        REF_SCORE_METRIC_ID = #{entity.referencedScoringMetricId},
+        FORMULA_CONTENT = #{entity.formulaContent},
+        VERIFY_STATUS = #{entity.verifyStatus},
+        STATE = #{entity.state},
+        CALC_DESC = #{entity.calcDesc},
+        COMPLIANCE_REQUIREMENT = #{entity.complianceRequirement},
+        COMPLIANCE_VALUE = #{entity.complianceValue},
+        DISPLAY_UNIT = #{entity.displayUnit},
+        RESULT_TYPE = #{entity.resultType},
+        ENUM_OPTIONS = #{entity.enumOptions},
+        DETAIL_VISIBLE = COALESCE(#{entity.detailVisible}, '1'),
+        MODIFIED_USER_NO = #{entity.modifiedUserNo},
+        GMT_MODIFIED = #{entity.gmtModified},
+        REVISION = REVISION + 1
+    WHERE ID = #{entity.id}
+      AND REVISION = #{entity.revision}
+  </update>
+
+  <update id="updateVerifyStatus">
+    UPDATE TB_M_TR_METRIC
+    SET VERIFY_STATUS = #{entity.verifyStatus},
+        MODIFIED_USER_NO = #{entity.modifiedUserNo},
+        GMT_MODIFIED = #{entity.gmtModified},
+        REVISION = REVISION + 1
+    WHERE ID = #{entity.id}
+      AND REVISION = #{entity.revision}
+  </update>
+
+  <update id="updateVerifyStatuses">
+    UPDATE TB_M_TR_METRIC
+    SET VERIFY_STATUS = 'PENDING',
+        MODIFIED_USER_NO = CASE ID
+        <foreach collection="list" item="item">
+          WHEN #{item.id} THEN #{item.modifiedUserNo}
+        </foreach>
+        END,
+        GMT_MODIFIED = CASE ID
+        <foreach collection="list" item="item">
+          WHEN #{item.id} THEN #{item.gmtModified}
+        </foreach>
+        END,
+        REVISION = REVISION + 1
+    WHERE
+    <foreach collection="list" item="item" open="(" separator=" OR " close=")">
+      (ID = #{item.id} AND REVISION = #{item.revision})
+    </foreach>
+  </update>
+
+  <update id="markNormalBatch">
+    UPDATE TB_M_TR_METRIC
+    SET VERIFY_STATUS = 'NORMAL',
+        MODIFIED_USER_NO = CASE ID
+        <foreach collection="list" item="item">
+          WHEN #{item.id} THEN #{item.modifiedUserNo}
+        </foreach>
+        END,
+        GMT_MODIFIED = CASE ID
+        <foreach collection="list" item="item">
+          WHEN #{item.id} THEN #{item.gmtModified}
+        </foreach>
+        END,
+        REVISION = REVISION + 1
+    WHERE
+    <foreach collection="list" item="item" open="(" separator=" OR " close=")">
+      (ID = #{item.id} AND REVISION = #{item.revision})
+    </foreach>
+  </update>
+
+  <update id="deactivate">
+    UPDATE TB_M_TR_METRIC
+    SET STATE = '0',
+        VERIFY_STATUS = 'PENDING',
+        MODIFIED_USER_NO = #{entity.modifiedUserNo},
+        GMT_MODIFIED = #{entity.gmtModified},
+        REVISION = REVISION + 1
+    WHERE ID = #{entity.id}
+      AND REVISION = #{entity.revision}
+  </update>
+  <update id="reactivate">
+    UPDATE TB_M_TR_METRIC
+    SET STATE = '1',
+        VERIFY_STATUS = 'PENDING',
+        MODIFIED_USER_NO = #{entity.modifiedUserNo},
+        GMT_MODIFIED = #{entity.gmtModified},
+        REVISION = REVISION + 1
+    WHERE ID = #{entity.id}
+      AND REVISION = #{entity.revision}
+      AND STATE = '0'
+  </update>
+</mapper>

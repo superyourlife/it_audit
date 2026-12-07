@@ -1,0 +1,50 @@
+.rd-list-setter {
+  .toolbar {
+    font-size: 14px;
+    font-family: PingFangSC-Regular, PingFang SC;
+    font-weight: 400;
+    color: #0066ff;
+    line-height: 20px;
+    display: flex;
+    align-items: center;
+    cursor: pointer;
+
+    .label {
+      margin-left: 15px;
+    }
+  }
+}
+
+.rd-list-setter-popper {
+  height: calc(100% - 50px);
+  overflow: auto;
+  padding: 0!important;
+
+  .title {
+    position: sticky;
+    top: 0;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    font-size: 14px;
+    font-family: PingFangSC-Semibold, PingFang SC;
+    font-weight: 500;
+    color: #303030;
+    line-height: 20px;
+    z-index: 9;
+    background: #fff;
+    padding: 12px;
+    .txt {
+      flex: 0 0 calc(100% - 20px);
+      margin-right: 4px;
+    }
+  }
+  .content {
+    padding: 12px;
+  }
+  //.el-collapse-item > .el-collapse-item__header {
+  //  position: sticky;
+  //  top: 44px;
+  //  z-index: 9;
+  //}
+}

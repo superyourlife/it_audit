@@ -1,0 +1,4 @@
+interface:
+  display_name: "AIGC Git Commit"
+  short_description: "按前后端改动范围生成规范的 AIGC Git 提交信息"
+  default_prompt: "Use $aigc-git-commit to inspect staged changes and create a compliant Git commit."

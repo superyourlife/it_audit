@@ -1,0 +1,15 @@
+.hyperlink-menu {
+  position: absolute;
+  padding: 10px;
+  background-color: #ffffff;
+  box-shadow: 4px 6px 10px #eeeeee;
+  border: 1px solid #aaaaaa;
+  border-radius: 6px;
+  z-index: 10;
+  .link-item {
+    color: #0066ff;
+    text-decoration: underline;
+    margin-bottom: 6px;
+    cursor: pointer;
+  }
+}

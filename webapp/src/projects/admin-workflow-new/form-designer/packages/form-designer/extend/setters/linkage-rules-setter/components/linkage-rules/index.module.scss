@@ -1,0 +1,36 @@
+.linkage-rules {
+  .empty-wrap {
+    display: flex;
+    flex-direction: column;
+    width: 100%;
+    height: 100%;
+    justify-content: center;
+    align-items: center;
+    padding-top: 30px;
+    .empty-img,
+    .empty-desc {
+      margin: 15px;
+    }
+  }
+  :global {
+    .kui-dialog {
+      .el-scrollbar__view {
+        height: 100%;
+      }
+    }
+  }
+  .rule-list {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: space-between;
+    .rule-item {
+      width: calc(50% - 10px);
+      border: 1px solid #eee;
+      border-left: 3px solid var(--kui-color-success);
+      padding: 20px;
+    }
+  }
+  .add-btn-in-rule-list {
+    margin: 20px 0 20px 10px;
+  }
+}

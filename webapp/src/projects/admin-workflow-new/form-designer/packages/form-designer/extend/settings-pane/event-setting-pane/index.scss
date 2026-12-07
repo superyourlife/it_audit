@@ -1,0 +1,115 @@
+.lc-event-setting-pane {
+  padding: 0 20px;
+  height: 100%;
+  overflow: auto;
+  .bind-btn {
+    width: 260px;
+    height: 32px;
+    background: #ffffff !important;
+    border-radius: 5px;
+    border: 1px solid #cccccc !important;
+
+    font-size: 14px;
+    font-family: PingFangSC-Medium, PingFang SC;
+    font-weight: 500;
+    color: #7e7e7e;
+
+    &:hover {
+      border: 1px solid #0066ff !important;
+      color: #0066ff !important;
+    }
+  }
+
+  .bind-events-list {
+    margin-top: 16px;
+    .card {
+      padding: 10px 16px;
+      margin-bottom: 10px;
+      background: #ffffff;
+      border-radius: 4px;
+      border: 1px solid #e0e0e0;
+      display: flex;
+      .left {
+        flex: 0 0 calc(100% - 80px);
+        .event-name {
+          font-size: 14px;
+          font-family: PingFangSC-Medium, PingFang SC;
+          font-weight: 500;
+          height: 20px;
+          line-height: 20px;
+          color: #333333;
+          overflow: hidden;
+          text-overflow: ellipsis;
+          white-space: nowrap;
+        }
+        .event-func {
+          margin-top: 10px;
+          font-size: 14px;
+          font-family: PingFangSC-Regular, PingFang SC;
+          font-weight: 400;
+          height: 20px;
+          line-height: 20px;
+          color: #0066ff;
+          overflow: hidden;
+          text-overflow: ellipsis;
+          white-space: nowrap;
+          cursor: pointer;
+          .method-name {
+            margin-left: 6px;
+          }
+        }
+      }
+      .right {
+        flex: 0 0 80px;
+        text-align: right;
+        display: flex;
+        align-items: center;
+        .tool {
+          cursor: pointer;
+          font-size: 16px;
+          &:not(:last-child) {
+            margin-right: 19px;
+          }
+        }
+      }
+    }
+  }
+}
+
+.lc-event-list {
+  max-height: 400px;
+  overflow-y: auto;
+  .item {
+    height: 32px;
+
+    display: flex;
+    align-items: center;
+    padding: 0 8px;
+
+    &.binded {
+      color: #999999;
+      pointer-events: none;
+      cursor: not-allowed;
+    }
+
+    &:hover {
+      background: #edeff3;
+      border-radius: 2px;
+      .tools {
+        display: block;
+      }
+    }
+
+    .label {
+      flex: 0 0 calc(100% - 100px);
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+
+    .tools {
+      display: none;
+      flex: 0 0 100px;
+    }
+  }
+}

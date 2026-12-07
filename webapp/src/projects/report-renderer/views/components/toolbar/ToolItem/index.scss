@@ -1,0 +1,12 @@
+.tool-item {
+  display: flex;
+  align-items: center;
+  padding: 2px 4px;
+  height: 28px;
+  border-radius: 4px;
+  position: relative;
+  cursor: pointer;
+  + .tool-item {
+    margin-left: 10px;
+  }
+}

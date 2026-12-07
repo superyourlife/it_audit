@@ -1,0 +1,8 @@
+package com.szkingdom.module.safeManage.vo.request;
+
+import lombok.Data;
+
+@Data
+public class AppSecurityIdRequest {
+    private String id;
+}

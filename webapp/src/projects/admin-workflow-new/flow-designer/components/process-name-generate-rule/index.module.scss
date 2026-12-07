@@ -1,0 +1,102 @@
+.generate-rule-btn {
+  :global(.kui-icon-operation) {
+    color: var(--kui-color-primary);
+  }
+}
+.process-name-generate-rule-dialog {
+  .rule-wrapper {
+    background-color: #f9fafc;
+    padding: 16px;
+    border-radius: 3px;
+    .preview-text {
+      color: var(--kui-color-primary);
+      margin-bottom: 16px;
+      .preview-text-value {
+        color: #364459;
+      }
+    }
+    .rule-list {
+      display: flex;
+      overflow-y: auto;
+      .rule-item {
+        border: 1px solid #e0e1e4;
+        height: 40px;
+        padding: 12px 14px;
+        display: flex;
+        align-items: center;
+        flex: 1;
+        cursor: pointer;
+        white-space: nowrap;
+        i {
+          margin-right: 8px;
+        }
+      }
+      .rule-item + .rule-item {
+        margin-left: 12px;
+      }
+    }
+  }
+  .rule-result {
+    .rule-item {
+      width: 220px;
+      flex-shrink: 0;
+      padding-bottom: 50px;
+      .rule-item-cell {
+        padding: 0 30px 6px 20px;
+        border-bottom: 1px solid #edf0f6;
+        &:hover {
+          .delete-icon {
+            display: block;
+          }
+        }
+      }
+      .rule-item-label {
+        position: relative;
+        text-align: center;
+        line-height: 54px;
+        background-color: #f7f9fb;
+      }
+      .rule-item-options {
+        // width: 100%;
+        padding: 12px 10px 0 10px;
+        :global(.kui-input),
+        :global(.kui-select) {
+          width: 100% !important;
+        }
+      }
+      .drag-icon {
+        position: absolute;
+        left: 12px;
+        top: 12px;
+        cursor: move;
+      }
+      .delete-icon {
+        display: none;
+        position: absolute;
+        top: -6px;
+        right: -6px;
+        color: var(--kui-color-danger);
+        cursor: pointer;
+      }
+    }
+    .rule-item:not(:last-child) {
+      border-right: 1px solid #edf0f6;
+    }
+    :global(.kui-drag-list) {
+      padding-top: 20px;
+      display: flex;
+      overflow-x: auto;
+    }
+    .empty {
+      padding-top: 35px;
+      text-align: center;
+      .empty-bg {
+        height: 120px;
+        background: url("./no-rule.svg") center center no-repeat;
+      }
+      .empty-text {
+        color: #7e8590;
+      }
+    }
+  }
+}

@@ -1,0 +1,50 @@
+.theme-card {
+  position: relative;
+  border: 1px solid transparent;
+  cursor: pointer;
+  .preview-box {
+    height: 120px;
+    img {
+      width: 100%;
+      height: 100%;
+    }
+  }
+  .name {
+    background-color: #fff;
+    padding: 6px;
+    font-size: 12px;
+  }
+  .sel-box {
+    display: none;
+    position: absolute;
+    right: 0;
+    top: 0;
+    width: 0;
+    height: 0;
+    border-top: 20px solid #0066ff;
+    border-left: 20px solid transparent;
+  }
+  .sel-icon {
+    width: 8px;
+    height: 8px;
+    color: #fff;
+    display: none;
+    position: absolute;
+    top: 2px;
+    right: 2px;
+    justify-content: center;
+    align-items: center;
+  }
+  &.sel {
+    border-color: #0066ff;
+    .sel-box {
+      display: block;
+    }
+    .sel-icon {
+      display: flex;
+    }
+  }
+  &:hover {
+    border-color: #0066ff;
+  }
+}

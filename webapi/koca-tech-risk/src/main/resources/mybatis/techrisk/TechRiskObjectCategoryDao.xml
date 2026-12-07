@@ -1,0 +1,228 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
+    "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.szkingdom.audit.module.techrisk.dao.TechRiskObjectCategoryDao">
+
+    <resultMap id="ObjectCategoryMap"
+        type="com.szkingdom.audit.module.techrisk.pojo.TechRiskObjectCategory">
+        <id column="ID" property="id"/>
+        <result column="DOMAIN_ID" property="domainId"/>
+        <result column="PARENT_ID" property="parentId"/>
+        <result column="CATEGORY_NAME" property="categoryName"/>
+        <result column="CATEGORY_CODE" property="categoryCode"/>
+        <result column="SORT_NO" property="sortNo"/>
+        <result column="STATE" property="state"/>
+        <result column="CREATED_USER_NO" property="createdUserNo"/>
+        <result column="GMT_CREATED" property="gmtCreated"/>
+        <result column="MODIFIED_USER_NO" property="modifiedUserNo"/>
+        <result column="GMT_MODIFIED" property="gmtModified"/>
+        <result column="REVISION" property="revision"/>
+    </resultMap>
+
+    <resultMap id="ObjectCategoryVoMap"
+        type="com.szkingdom.audit.module.techrisk.pojo.vo.TechRiskObjectCategoryVo"
+        extends="ObjectCategoryMap">
+        <result column="OBJECT_COUNT" property="objectCount"/>
+        <result column="CHILD_COUNT" property="childCount"/>
+    </resultMap>
+
+    <sql id="columns">
+        ID,
+        DOMAIN_ID,
+        PARENT_ID,
+        CATEGORY_NAME,
+        CATEGORY_CODE,
+        SORT_NO,
+        STATE,
+        CREATED_USER_NO,
+        GMT_CREATED,
+        MODIFIED_USER_NO,
+        GMT_MODIFIED,
+        REVISION
+    </sql>
+
+    <select id="selectByQuery" resultMap="ObjectCategoryVoMap">
+        SELECT
+            C.*,
+            (
+                SELECT COUNT(1)
+                FROM TB_M_TR_OBJECT O
+                WHERE O.CATEGORY_ID = C.ID
+                AND O.STATE = '1'
+            ) OBJECT_COUNT,
+            (
+                SELECT COUNT(1)
+                FROM TB_M_TR_OBJECT_CATEGORY X
+                WHERE X.PARENT_ID = C.ID
+                AND X.STATE = '1'
+            ) CHILD_COUNT
+        FROM TB_M_TR_OBJECT_CATEGORY C
+        <where>
+            <if test="query.domainId != null and query.domainId != ''">
+                AND C.DOMAIN_ID = #{query.domainId}
+            </if>
+            <if test="query.parentId != null and query.parentId != ''">
+                AND C.PARENT_ID = #{query.parentId}
+            </if>
+            <if test="query.keyword != null and query.keyword != ''">
+                AND (
+                    C.CATEGORY_NAME LIKE CONCAT('%', #{query.keyword}, '%')
+                    OR C.CATEGORY_CODE LIKE CONCAT('%', #{query.keyword}, '%')
+                )
+            </if>
+            <if test="query.state != null and query.state != ''">
+                AND C.STATE = #{query.state}
+            </if>
+            <if test="query.state == null or query.state == ''">
+                AND C.STATE = '1'
+            </if>
+        </where>
+        ORDER BY C.SORT_NO, C.GMT_CREATED DESC
+    </select>
+
+    <select id="selectCodesByPrefix" resultType="string">
+        SELECT CATEGORY_CODE
+        FROM TB_M_TR_OBJECT_CATEGORY
+        WHERE DOMAIN_ID = #{domainId}
+        AND CATEGORY_CODE LIKE CONCAT(#{codePrefix}, '%')
+    </select>
+
+    <select id="selectById" resultMap="ObjectCategoryMap">
+        SELECT
+        <include refid="columns"/>
+        FROM TB_M_TR_OBJECT_CATEGORY
+        WHERE ID = #{id}
+    </select>
+
+    <select id="selectByDomain" resultMap="ObjectCategoryMap">
+        SELECT
+        <include refid="columns"/>
+        FROM TB_M_TR_OBJECT_CATEGORY
+        WHERE DOMAIN_ID = #{domainId}
+    </select>
+
+    <select id="selectByDomainAndCode" resultMap="ObjectCategoryMap">
+        SELECT
+        <include refid="columns"/>
+        FROM TB_M_TR_OBJECT_CATEGORY
+        WHERE DOMAIN_ID = #{domainId}
+        AND CATEGORY_CODE = #{categoryCode}
+    </select>
+
+    <insert id="insert">
+        INSERT INTO TB_M_TR_OBJECT_CATEGORY (
+            ID,
+            DOMAIN_ID,
+            PARENT_ID,
+            CATEGORY_NAME,
+            CATEGORY_CODE,
+            SORT_NO,
+            STATE,
+            CREATED_USER_NO,
+            GMT_CREATED,
+            MODIFIED_USER_NO,
+            GMT_MODIFIED,
+            REVISION
+        ) VALUES (
+            #{entity.id},
+            #{entity.domainId},
+            #{entity.parentId},
+            #{entity.categoryName},
+            #{entity.categoryCode},
+            #{entity.sortNo},
+            #{entity.state},
+            #{entity.createdUserNo},
+            #{entity.gmtCreated},
+            #{entity.modifiedUserNo},
+            #{entity.gmtModified},
+            #{entity.revision}
+        )
+    </insert>
+
+    <update id="update">
+        UPDATE TB_M_TR_OBJECT_CATEGORY
+        SET PARENT_ID = #{entity.parentId},
+            CATEGORY_NAME = #{entity.categoryName},
+            CATEGORY_CODE = #{entity.categoryCode},
+            SORT_NO = #{entity.sortNo},
+            STATE = #{entity.state},
+            MODIFIED_USER_NO = #{entity.modifiedUserNo},
+            GMT_MODIFIED = #{entity.gmtModified},
+            REVISION = REVISION + 1
+        WHERE ID = #{entity.id}
+        AND REVISION = #{entity.revision}
+    </update>
+
+    <insert id="insertBatch" parameterType="java.util.List">
+        INSERT INTO TB_M_TR_OBJECT_CATEGORY (
+            ID,
+            DOMAIN_ID,
+            PARENT_ID,
+            CATEGORY_NAME,
+            CATEGORY_CODE,
+            SORT_NO,
+            STATE,
+            CREATED_USER_NO,
+            GMT_CREATED,
+            MODIFIED_USER_NO,
+            GMT_MODIFIED,
+            REVISION
+        ) VALUES
+        <foreach collection="list" item="item" separator=",">
+            (
+                #{item.id},
+                #{item.domainId},
+                #{item.parentId},
+                #{item.categoryName},
+                #{item.categoryCode},
+                #{item.sortNo},
+                #{item.state},
+                #{item.createdUserNo},
+                #{item.gmtCreated},
+                #{item.modifiedUserNo},
+                #{item.gmtModified},
+                #{item.revision}
+            )
+        </foreach>
+    </insert>
+
+    <update id="updateBatch" parameterType="java.util.List">
+        <foreach collection="list" item="item" separator=";">
+            UPDATE TB_M_TR_OBJECT_CATEGORY
+            SET PARENT_ID = #{item.parentId},
+                CATEGORY_NAME = #{item.categoryName},
+                CATEGORY_CODE = #{item.categoryCode},
+                SORT_NO = #{item.sortNo},
+                STATE = #{item.state},
+                MODIFIED_USER_NO = #{item.modifiedUserNo},
+                GMT_MODIFIED = #{item.gmtModified},
+                REVISION = REVISION + 1
+            WHERE ID = #{item.id}
+            AND REVISION = #{item.revision}
+        </foreach>
+    </update>
+
+    <update id="deactivate">
+        UPDATE TB_M_TR_OBJECT_CATEGORY
+        SET STATE = '0',
+            MODIFIED_USER_NO = #{entity.modifiedUserNo},
+            GMT_MODIFIED = #{entity.gmtModified},
+            REVISION = REVISION + 1
+        WHERE ID = #{entity.id}
+        AND REVISION = #{entity.revision}
+    </update>
+
+    <select id="countObjects" resultType="int">
+        SELECT COUNT(1)
+        FROM TB_M_TR_OBJECT
+        WHERE CATEGORY_ID = #{categoryId}
+        AND STATE = '1'
+    </select>
+
+    <select id="countChildren" resultType="int">
+        SELECT COUNT(1)
+        FROM TB_M_TR_OBJECT_CATEGORY
+        WHERE PARENT_ID = #{categoryId}
+        AND STATE = '1'
+    </select>
+</mapper>

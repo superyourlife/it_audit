@@ -1,0 +1,91 @@
+.setting-pane {
+  display: flex;
+  width: 100%;
+
+  $titleHeight: 35px;
+  $commonBorderColor: rgba(231, 231, 231, 1);
+  $barWidth: 26px;
+
+  & .bar {
+    width: $barWidth;
+    min-width: $barWidth;
+    border-left: 1px solid $commonBorderColor;
+    border-right: 1px solid $commonBorderColor;
+    text-align: center;
+
+    & .top-icon {
+      width: $barWidth;
+      height: $titleHeight;
+      line-height: $titleHeight;
+      cursor: pointer;
+      &:hover {
+        color: var(--kui-color-primary-l10);
+      }
+    }
+
+    & .nav-icon {
+      width: 100%;
+      margin: 5px 0 15px 0;
+      cursor: pointer;
+      &:hover {
+        color: var(--kui-color-primary-l10);
+      }
+
+      &.is-active {
+        color: var(--kui-color-primary-l10);
+      }
+    }
+  }
+
+  & .content {
+    flex: 1;
+    overflow: hidden;
+
+    & header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 0 16px;
+      height: $titleHeight;
+      border-bottom: 1px solid $commonBorderColor;
+      user-select: none;
+
+      & .title .el-icon {
+        margin-right: 6px;
+        font-size: 16px;
+      }
+      & .add-icon {
+        font-size: 16px;
+        cursor: pointer;
+        &:hover {
+          color: var(--kui-color-primary-l10);
+        }
+      }
+    }
+
+    & main {
+      height: calc(100% - $titleHeight);
+      width: 100%;
+
+      & .el-tab-pane {
+        height: 100%;
+        overflow-y: auto;
+
+        &::-webkit-scrollbar {
+          display: none;
+        }
+      }
+    }
+  }
+
+  & .not-select {
+    flex: 1;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    height: 100%;
+    font-size: 14px;
+    color: #999;
+    user-select: none;
+  }
+}

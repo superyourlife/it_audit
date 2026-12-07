@@ -1,0 +1,744 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.szkingdom.module.warnNotice.dao.WarnNoticeDao">
+
+    <select id="databaseTime" resultType="java.time.LocalDateTime" useCache="false">
+        select now()
+    </select>
+
+    <sql id="noticeColumns">
+        notice_id noticeId,
+        notice_no noticeNo,
+        title,
+        notice_type noticeType,
+        custom_form customFormJson,
+        urgency_level urgencyLevel,
+        feedback_required feedbackRequired,
+        long_term_flag longTermFlag,
+        deadline_time deadlineTime,
+        tech_audit_required techAuditRequired,
+        notice_status noticeStatus,
+        important_flag importantFlag,
+        remind_nodes remindNodes,
+        custom_remind_type customRemindType,
+        custom_remind_value customRemindValue,
+        custom_remind_unit customRemindUnit,
+        custom_remind_content customRemindContent,
+        content,
+        target_scope_desc targetScopeDesc,
+        target_org_count targetOrgCount,
+        publisher_role_type publisherRoleType,
+        publisher_agency_code publisherAgencyCode,
+        publisher_agency_name publisherAgencyName,
+        publish_time publishTime,
+        created_user_id createdUserId,
+        created_user_name createdUserName,
+        created_at createdAt,
+        updated_at updatedAt
+    </sql>
+
+    <select id="selectRegulatorPage" resultType="com.szkingdom.module.warnNotice.vo.WarnNoticeListVo">
+        select
+            n.notice_id noticeId,
+            n.notice_no noticeNo,
+            n.title,
+            n.notice_type noticeType,
+            n.urgency_level urgencyLevel,
+            n.feedback_required feedbackRequired,
+            n.tech_audit_required techAuditRequired,
+            n.notice_status noticeStatus,
+            n.important_flag importantFlag,
+            n.publish_time publishTime,
+            n.deadline_time deadlineTime,
+            n.created_user_name createdUserName,
+            coalesce(n.target_org_count, 0) targetOrgCount,
+            r.readCount,
+            r.feedbackCount,
+            r.overdueCount
+        from TSGZ_WARN_NOTICE n
+        left join (select
+        notice_id,
+        coalesce(sum(case when read_time is not null then 1 else 0 end), 0) readCount,
+        coalesce(sum(case when feedback_status in ('SUBMITTED','FORM_REVIEW','FORM_PASS','FORM_RETURN','FORM_LATE') then 1 else 0 end), 0) feedbackCount,
+        coalesce(sum(case when feedback_status in ('OVERDUE','FORM_LATE') then 1 else 0 end), 0) overdueCount
+        from TSGZ_WARN_RECEIPT
+        group by notice_id ) r on r.notice_id = n.notice_id
+        where 1 = 1
+        <if test="!dataQualityAllowed">and (n.notice_type is null or n.notice_type != 'DATA_QUALITY')</if>
+        <if test="keyword != null and keyword != ''">
+            and (n.title like #{keyword} or n.notice_no like #{keyword})
+        </if>
+        <if test="noticeStatus != null and noticeStatus != ''">
+            and n.notice_status = #{noticeStatus}
+        </if>
+        <if test="noticeType != null and noticeType != ''">
+            and n.notice_type = #{noticeType}
+        </if>
+        <if test="urgencyLevel != null and urgencyLevel != ''">
+            and n.urgency_level = #{urgencyLevel}
+        </if>
+        <if test="createdUserId != null and createdUserId != ''">
+            and n.created_user_id = #{createdUserId}
+        </if>
+        <if test="startTime != null">
+            and n.publish_time &gt;= #{startTime}
+        </if>
+        <if test="endTime != null">
+            and n.publish_time &lt;= #{endTime}
+        </if>
+        <if test="feedbackStatus != null and feedbackStatus != ''">
+            and exists (
+                select 1
+                from TSGZ_WARN_RECEIPT rf
+                where rf.notice_id = n.notice_id
+                  and rf.feedback_status = #{feedbackStatus}
+            )
+        </if>
+        <if test="agencyName != null and agencyName != ''" >
+            and n.publisher_agency_name like #{agencyName} and publisher_role_type = '证监局'
+        </if>
+        order by coalesce(n.publish_time, n.updated_at, n.created_at) desc
+    </select>
+
+    <select id="queryCCPage" resultType="com.szkingdom.module.warnNotice.vo.WarnNoticeListVo">
+        SELECT
+        n.notice_id noticeId,
+        n.notice_no noticeNo,
+        n.title,
+        n.notice_type noticeType,
+        n.urgency_level urgencyLevel,
+        n.deadline_time deadlineTime,
+        n.publish_time publishTime,
+        case when c.read_time is not null then 'READ' else 'UNREAD' end readStatus
+        from TSGZ_WARN_CC c
+        LEFT JOIN TSGZ_WARN_NOTICE n ON c.notice_id = n.notice_id
+        where c.cc_user_id = #{createdUserId}
+        <if test="keyword != null and keyword != ''">
+            and (n.title like #{keyword} or n.notice_no like #{keyword})
+        </if>
+        <if test="noticeStatus != null and noticeStatus != ''">
+            and n.notice_status = #{noticeStatus}
+        </if>
+        <if test="noticeType != null and noticeType != ''">
+            and n.notice_type = #{noticeType}
+        </if>
+        <if test="urgencyLevel != null and urgencyLevel != ''">
+            and n.urgency_level = #{urgencyLevel}
+        </if>
+        <if test="startTime != null">
+            and n.publish_time &gt;= #{startTime}
+        </if>
+        <if test="endTime != null">
+            and n.publish_time &lt;= #{endTime}
+        </if>
+        <if test="readStatus != null and readStatus == 'READ'">
+            and c.read_time is not null
+        </if>
+        <if test="readStatus != null and readStatus == 'UNREAD'">
+            and c.read_time is null
+        </if>
+        order by n.publish_time desc
+    </select>
+
+    <sql id="institutionAudience">
+        and (n.notice_type is null or n.notice_type != 'DATA_QUALITY'
+        <if test="dataQualityAllowed">
+            or r.org_code = #{formOwnerOrg}
+        </if>)
+    </sql>
+
+    <select id="selectInstitutionPage" resultType="com.szkingdom.module.warnNotice.vo.WarnNoticeReceiptVo">
+        select
+            (n.custom_form is not null) customTask,
+            r.receipt_id receiptId,
+            r.notice_id noticeId,
+            n.notice_no noticeNo,
+            n.title,
+            CASE
+            WHEN n.notice_type = 'MINISTRY_NOTICE' THEN 'NETWORK_RISK'
+            ELSE n.notice_type
+            END AS noticeType,
+            n.urgency_level urgencyLevel,
+            LEFT(n.content, 10) noticeContent,
+            r.org_code orgCode,
+            r.org_name orgName,
+            r.org_type orgType,
+            r.csrc_region_name csrcRegionName,
+            n.publisher_agency_name publisherAgencyName,
+            r.read_time readTime,
+            r.feedback_status feedbackStatus,
+            r.last_urge_time lastUrgeTime,
+            n.publish_time publishTime,
+            r.dispose_conclusion disposeConclusion,
+            n.deadline_time deadlineTime,
+            r.submit_time submitTime,
+            r.is_forward is_forward
+        from TSGZ_WARN_RECEIPT r
+        join TSGZ_WARN_NOTICE n on n.notice_id = r.notice_id
+        where n.notice_status in ('PUBLISHED','COMPLETED')
+          and r.org_code = #{orgCode}
+            and (n.custom_form is null or r.org_code = #{formOwnerOrg})
+            <include refid="institutionAudience"/>
+        <if test="keyword != null and keyword != ''">
+            and (n.title like #{keyword} or n.notice_no like #{keyword})
+        </if>
+        <if test="noticeType != null and noticeType != ''">
+            and n.notice_type = #{noticeType}
+        </if>
+        <if test="cc != null and cc.size() > 0">
+            and notice_type in
+            <foreach collection="cc" item="noticeType" open="(" separator="," close=")">
+                #{noticeType}
+            </foreach>
+        </if>
+        <if test="urgencyLevel != null and urgencyLevel != ''">
+            and n.urgency_level = #{urgencyLevel}
+        </if>
+        <if test="feedbackStatus != null and feedbackStatus.size() > 0">
+            and r.feedback_status in
+            <foreach collection="feedbackStatus" item="status" open="(" separator="," close=")">
+                #{status}
+            </foreach>
+        </if>
+        <if test="readStatus != null and readStatus == 'READ'">
+            and r.read_time is not null
+        </if>
+        <if test="readStatus != null and readStatus == 'UNREAD'">
+            and r.read_time is null
+        </if>
+        <if test="startTime != null">
+            and n.publish_time &gt;= #{startTime}
+        </if>
+        <if test="endTime != null">
+            and n.publish_time &lt;= #{endTime}
+        </if>
+        <if test="submitStartTime != null">
+            and r.submit_time &gt;= #{submitStartTime}
+        </if>
+        <if test="submitEndTime != null">
+            and r.submit_time &lt;= #{submitEndTime}
+        </if>
+        order by n.publish_time desc
+    </select>
+
+    <select id="selectInstitutionTypeSummary" resultType="com.szkingdom.module.warnNotice.vo.WarnNoticeTypeSummaryVo">
+        SELECT n.notice_type AS noticeType, COUNT(*) AS typeCount
+        FROM TSGZ_WARN_RECEIPT r
+        JOIN TSGZ_WARN_NOTICE n ON n.notice_id = r.notice_id
+        WHERE r.org_code = #{formOwnerOrg} AND r.org_code = #{orgCode}
+          AND n.notice_status = 'PUBLISHED' AND n.notice_type != 'DATA_QUALITY'
+          AND r.feedback_status IN ('PENDING', 'OVERDUE', 'REJECT', 'FORM_RETURN', 'FORM_LATE')
+        GROUP BY n.notice_type
+        ORDER BY typeCount DESC, noticeType ASC
+    </select>
+
+    <select id="selectNoticeById" resultType="com.szkingdom.module.warnNotice.model.WarnNotice">
+        select <include refid="noticeColumns" />
+        from TSGZ_WARN_NOTICE
+        where notice_id = #{noticeId}
+    </select>
+
+    <insert id="insertNotice" parameterType="com.szkingdom.module.warnNotice.model.WarnNotice">
+        insert into TSGZ_WARN_NOTICE(
+            notice_id, notice_no, title, notice_type, custom_form, urgency_level, feedback_required,
+            long_term_flag, deadline_time, tech_audit_required, notice_status, important_flag,
+            remind_nodes, custom_remind_type, custom_remind_value, custom_remind_unit,
+            custom_remind_content, content, target_scope_desc, target_org_count,
+            publisher_role_type, publisher_agency_code, publisher_agency_name, publish_time,
+            created_user_id, created_user_name, created_at, updated_at
+        ) values (
+            #{noticeId}, #{noticeNo}, #{title}, #{noticeType}, #{customFormJson}, #{urgencyLevel}, #{feedbackRequired},
+            #{longTermFlag}, #{deadlineTime}, #{techAuditRequired}, #{noticeStatus}, #{importantFlag},
+            #{remindNodes}, #{customRemindType}, #{customRemindValue}, #{customRemindUnit},
+            #{customRemindContent}, #{content}, #{targetScopeDesc}, #{targetOrgCount},
+            #{publisherRoleType}, #{publisherAgencyCode}, #{publisherAgencyName}, #{publishTime},
+            #{createdUserId}, #{createdUserName}, #{createdAt}, #{updatedAt}
+        )
+    </insert>
+
+    <update id="updateNoticeForAudit" parameterType="com.szkingdom.module.warnNotice.model.WarnNotice">
+        update TSGZ_WARN_NOTICE
+        set title = #{title},
+            notice_type = #{noticeType}, custom_form = #{customFormJson},
+            urgency_level = #{urgencyLevel},
+            feedback_required = #{feedbackRequired},
+            long_term_flag = #{longTermFlag},
+            deadline_time = #{deadlineTime},
+            tech_audit_required = #{techAuditRequired},
+            notice_status = #{noticeStatus},
+            important_flag = #{importantFlag},
+            remind_nodes = #{remindNodes},
+            custom_remind_type = #{customRemindType},
+            custom_remind_value = #{customRemindValue},
+            custom_remind_unit = #{customRemindUnit},
+            custom_remind_content = #{customRemindContent},
+            content = #{content},
+            target_scope_desc = #{targetScopeDesc},
+            target_org_count = #{targetOrgCount},
+            publisher_role_type = #{publisherRoleType},
+            publisher_agency_code = #{publisherAgencyCode},
+            publisher_agency_name = #{publisherAgencyName},
+            publish_time = #{publishTime},
+            updated_at = #{updatedAt}
+        where notice_id = #{noticeId}
+          and notice_status = 'AUDIT_REJECTED'
+    </update>
+
+    <update id="updateNoticeAuditResult">
+        update TSGZ_WARN_NOTICE
+        set notice_status = #{noticeStatus},
+            publish_time = #{publishTime},
+            updated_at = #{updatedAt}
+        where notice_id = #{noticeId}
+    </update>
+
+    <update id="updateNoticeCompleted">
+        update TSGZ_WARN_NOTICE
+        set notice_status = 'COMPLETED',
+            updated_at = #{updatedAt}
+        where notice_id = #{noticeId}
+          and notice_status = 'PUBLISHED'
+    </update>
+
+    <insert id="insertReceipt">
+        insert into TSGZ_WARN_RECEIPT(
+            receipt_id, notice_id, org_code, org_name, org_type, csrc_region_name,
+            read_time, feedback_status, last_urge_time, created_at, updated_at,is_forward
+        ) values
+        <foreach collection="list" item="item" separator=",">
+            (#{item.receiptId}, #{item.noticeId}, #{item.orgCode}, #{item.orgName},#{item.orgType},#{item.csrcRegionName},
+            #{item.readTime}, #{item.feedbackStatus}, #{item.lastUrgeTime}, now(), now(),#{item.isForWard})
+        </foreach>
+    </insert>
+
+    <delete id="deleteReceipts">
+        delete from TSGZ_WARN_RECEIPT
+        where notice_id = #{noticeId}
+    </delete>
+
+    <select id="selectReceipts" resultType="com.szkingdom.module.warnNotice.vo.WarnNoticeReceiptVo">
+        select
+            r.receipt_id receiptId,
+            r.notice_id noticeId,
+            n.notice_no noticeNo,
+            n.title,
+            n.notice_type noticeType,
+            n.urgency_level urgencyLevel,
+            r.org_code orgCode,
+            r.org_name orgName,
+            r.org_type orgType,
+            r.csrc_region_name csrcRegionName,
+            n.publisher_agency_name publisherAgencyName,
+            r.read_time readTime,
+            r.feedback_status feedbackStatus,
+            r.last_urge_time lastUrgeTime,
+            n.publish_time publishTime,
+            n.deadline_time deadlineTime,
+            r.submit_time submitTime
+        from TSGZ_WARN_RECEIPT r
+        join TSGZ_WARN_NOTICE n on n.notice_id = r.notice_id
+        where r.notice_id = #{noticeId}
+        order by r.created_at asc
+    </select>
+
+    <select id="selectReceiptsByCondition" resultType="com.szkingdom.module.warnNotice.vo.WarnNoticeReceiptVo">
+        select
+            r.custom_rows customRowsJson, r.custom_revision customRevision,
+            r.receipt_id receiptId,
+            r.notice_id noticeId,
+            n.notice_no noticeNo,
+            n.title,
+            n.notice_type noticeType,
+            n.urgency_level urgencyLevel,
+            r.org_code orgCode,
+            r.org_name orgName,
+            r.org_type orgType,
+            r.csrc_region_name csrcRegionName,
+            n.publisher_agency_name publisherAgencyName,
+            r.read_time readTime,
+            r.feedback_status feedbackStatus,
+            r.last_urge_time lastUrgeTime,
+            n.publish_time publishTime,
+            n.deadline_time deadlineTime,
+            r.submit_time submitTime
+        from TSGZ_WARN_RECEIPT r
+        join TSGZ_WARN_NOTICE n on n.notice_id = r.notice_id
+        where r.notice_id = #{noticeId}
+        <if test="!regulator">and (n.notice_type is null or n.notice_type != 'DATA_QUALITY')</if>
+        <if test="orgName != null and orgName != ''">
+            and position(lower(#{orgName}) in lower(r.org_name)) &gt; 0
+        </if>
+        <if test="readStatus != null and readStatus == 'READ'">
+            and r.read_time is not null
+        </if>
+        <if test="readStatus != null and readStatus == 'UNREAD'">
+            and r.read_time is null
+        </if>
+        <if test="feedbackStatus != null and feedbackStatus != ''">
+            and r.feedback_status = #{feedbackStatus}
+        </if>
+        <if test="orgType != null and orgType != ''">
+            and r.org_type = #{orgType}
+        </if>
+        <if test="isForWard != null and isForWard != ''">
+            and r.is_forward = #{isForWard}
+        </if>
+        order by r.created_at asc
+    </select>
+
+    <select id="selectReceiptsForExport" resultType="com.szkingdom.module.warnNotice.vo.WarnNoticeReceiptVo">
+        select
+            r.custom_rows customRowsJson, r.custom_revision customRevision,
+            r.receipt_id receiptId,
+            r.notice_id noticeId,
+            n.notice_no noticeNo,
+            n.title,
+            n.notice_type noticeType,
+            n.urgency_level urgencyLevel,
+            r.org_code orgCode,
+            r.org_name orgName,
+            r.org_type orgType,
+            coalesce(nullif(d_org_type.dict_item_name, ''), r.org_type) orgTypeName,
+            r.csrc_region_name csrcRegionName,
+            n.publisher_agency_name publisherAgencyName,
+            r.read_time readTime,
+            r.feedback_status feedbackStatus,
+            r.last_urge_time lastUrgeTime,
+            n.publish_time publishTime,
+            n.deadline_time deadlineTime,
+            r.submit_time submitTime,
+            r.feedback_content feedbackContent
+        from TSGZ_WARN_RECEIPT r
+        join TSGZ_WARN_NOTICE n on n.notice_id = r.notice_id
+        left join koca_sys_dictionary_item d_org_type
+            on d_org_type.dict_code = 'ORG_TYPE'
+           and d_org_type.org_code = '-1'
+           and d_org_type.dict_item = r.org_type
+        where r.notice_id = #{noticeId}
+        <if test="isForWard != null and isForWard != ''">
+            and r.is_forward = #{isForWard}
+        </if>
+        order by r.created_at asc
+    </select>
+
+    <select id="selectReceipt" resultType="com.szkingdom.module.warnNotice.vo.WarnNoticeReceiptVo">
+        select *
+        from (
+            select
+                r.receipt_id receiptId,
+                r.notice_id noticeId,
+                n.notice_no noticeNo,
+                n.title,
+                n.notice_type noticeType,
+                n.urgency_level urgencyLevel,
+                r.org_code orgCode,
+                r.org_name orgName,
+                r.org_type orgType,
+                r.csrc_region_name csrcRegionName,
+                n.publisher_agency_name publisherAgencyName,
+                r.read_time readTime,
+                r.feedback_status feedbackStatus,
+                r.last_urge_time lastUrgeTime,
+                n.publish_time publishTime,
+                n.deadline_time deadlineTime,
+                r.submit_time submitTime
+            from TSGZ_WARN_RECEIPT r
+            join TSGZ_WARN_NOTICE n on n.notice_id = r.notice_id
+            where r.receipt_id = #{receiptId}
+        ) s
+    </select>
+
+    <select id="selectReceiptByOrg" resultType="com.szkingdom.module.warnNotice.vo.WarnNoticeReceiptVo">
+        select
+            r.custom_rows customRowsJson, r.custom_revision customRevision,
+            r.receipt_id receiptId,
+            r.notice_id noticeId,
+            n.notice_no noticeNo,
+            n.title,
+            n.notice_type noticeType,
+            n.urgency_level urgencyLevel,
+            r.org_code orgCode,
+            r.org_name orgName,
+            r.org_type orgType,
+            r.csrc_region_name csrcRegionName,
+            n.publisher_agency_name publisherAgencyName,
+            r.read_time readTime,
+            r.feedback_status feedbackStatus,
+            r.last_urge_time lastUrgeTime,
+            n.publish_time publishTime,
+            n.deadline_time deadlineTime,
+            r.submit_time submitTime,
+            r.is_forward isForWard
+        from TSGZ_WARN_RECEIPT r
+        join TSGZ_WARN_NOTICE n on n.notice_id = r.notice_id
+        where r.receipt_id = #{receiptId}
+          and n.notice_status in ('PUBLISHED','COMPLETED')
+    </select>
+
+    <update id="markRead">
+        update TSGZ_WARN_RECEIPT
+        set read_time = coalesce(submit_time, now()),
+            updated_at = now()
+        where receipt_id = #{receiptId}
+          and read_time is null
+    </update>
+
+    <update id="markccRead">
+        update TSGZ_WARN_CC
+        set read_time = now(),
+            updated_at = now()
+        where notice_id = #{noticeId}
+          and read_time is null
+    </update>
+
+    <select id="searchUrgeInfoById" resultType="int">
+        SELECT count(1) from TSGZ_WARN_RECEIPT where notice_id =#{noticeId} and last_urge_time is NOT NULL
+    </select>
+
+    <update id="updateReceiptFeedbackStatus">
+        update TSGZ_WARN_RECEIPT
+        set feedback_status = #{auditStatus},
+            updated_at = now()
+        where notice_id = #{noticeId}
+            and org_code = #{orgCode}
+          and feedback_status != 'PASS'
+    </update>
+
+    <update id="updateUrgeTimeByNotice">
+        update TSGZ_WARN_RECEIPT
+        set last_urge_time = now(),
+            updated_at = now()
+        where notice_id = #{noticeId}
+          and feedback_status in ('PENDING','OVERDUE')
+    </update>
+
+    <update id="updateReceiptFeedback" parameterType="com.szkingdom.module.warnNotice.model.WarnNoticeFeedback">
+        update TSGZ_WARN_RECEIPT
+        set feedback_status = 'SUBMITTED',
+            dispose_conclusion = #{disposeConclusion},
+            finish_time = #{finishTime},
+            contact_name = #{contactName},
+            contact_phone = #{contactPhone},
+            feedback_content = #{feedbackContent},
+            submit_user_id = #{submitUserId},
+            submit_user_name = #{submitUserName},
+            read_time = coalesce(read_time, now()),
+            submit_time = now(),
+            updated_at = now()
+        where receipt_id = #{receiptId}
+          and feedback_status != 'PASS'
+    </update>
+
+    <select id="selectFeedbackByReceipt" resultType="com.szkingdom.module.warnNotice.model.WarnNoticeFeedback">
+        select
+            receipt_id feedbackId,
+            receipt_id receiptId,
+            notice_id noticeId,
+            org_code orgCode,
+            org_name orgName,
+            dispose_conclusion disposeConclusion,
+            finish_time finishTime,
+            contact_name contactName,
+            contact_phone contactPhone,
+            feedback_content feedbackContent,
+            submit_user_id submitUserId,
+            submit_user_name submitUserName,
+            submit_time submitTime,
+            created_at createdAt,
+            updated_at updatedAt
+        from TSGZ_WARN_RECEIPT
+        where receipt_id = #{receiptId}
+          and submit_time is not null
+    </select>
+
+    <select id="selectFeedbacksByNotice" resultType="com.szkingdom.module.warnNotice.vo.WarnNoticeFeedbackVo">
+        select
+            receipt_id feedbackId,
+            receipt_id receiptId,
+            notice_id noticeId,
+            org_code orgCode,
+            org_name orgName,
+            dispose_conclusion disposeConclusion,
+            finish_time finishTime,
+            contact_name contactName,
+            contact_phone contactPhone,
+            feedback_content feedbackContent,
+            submit_user_id submitUserId,
+            submit_user_name submitUserName,
+            submit_time submitTime
+        from TSGZ_WARN_RECEIPT
+        where notice_id = #{noticeId}
+          and submit_time is not null
+        order by submit_time desc
+    </select>
+
+    <update id="updateOverdueReceipts">
+        update TSGZ_WARN_RECEIPT r
+        join TSGZ_WARN_NOTICE n on n.notice_id = r.notice_id
+        set r.feedback_status = case when r.feedback_status = 'FORM_RETURN' then 'FORM_LATE' else 'OVERDUE' end,
+            r.updated_at = now()
+        where n.notice_status = 'PUBLISHED'
+          and n.feedback_required = 'REQUIRED'
+          and n.long_term_flag &lt;&gt; '1'
+          and n.deadline_time is not null
+          and n.deadline_time &lt; now()
+          and r.feedback_status in ('PENDING','FORM_RETURN')
+    </update>
+
+    <insert id="insertAttachment" parameterType="com.szkingdom.module.warnNotice.model.WarnNoticeAttachment">
+        insert into TSGZ_WARN_ATTACHMENT(
+            attachment_id, biz_type, biz_id, file_id, file_name, file_type,
+            file_size, file_url, created_user_id, created_user_name, created_at
+        ) values (
+            #{attachmentId}, #{bizType}, #{bizId}, #{fileId}, #{fileName}, #{fileType},
+            #{fileSize}, #{fileUrl}, #{createdUserId}, #{createdUserName}, #{createdAt}
+        )
+    </insert>
+
+    <delete id="deleteAttachments">
+        delete from TSGZ_WARN_ATTACHMENT
+        where biz_id = #{bizId}
+          and biz_type = #{bizType}
+    </delete>
+
+    <select id="selectAttachments" resultType="com.szkingdom.module.warnNotice.vo.WarnNoticeAttachmentVo">
+        select
+            attachment_id attachmentId,
+            biz_type bizType,
+            biz_id bizId,
+            file_id fileId,
+            file_name fileName,
+            file_type fileType,
+            file_size fileSize,
+            file_url fileUrl,
+            created_user_name createdUserName,
+            created_at createdAt
+        from TSGZ_WARN_ATTACHMENT
+        where biz_id = #{bizId}
+          and biz_type = #{bizType}
+        order by created_at asc
+    </select>
+
+    <insert id="insertAudit" parameterType="com.szkingdom.module.warnNotice.model.WarnNoticeAudit">
+        insert into TSGZ_WARN_AUDIT(
+            audit_id, notice_id, audit_result, audit_opinion, auditor_user_id,
+            auditor_role, auditor_agency_code, auditor_agency_name, audit_time
+        ) values (
+            #{auditId}, #{noticeId}, #{auditResult}, #{auditOpinion}, #{auditorUserId},
+            #{auditorRole}, #{auditorAgencyCode}, #{auditorAgencyName}, now()
+        )
+    </insert>
+
+    <select id="selectAudits" resultType="com.szkingdom.module.warnNotice.vo.WarnNoticeAuditVo">
+        select
+            audit_id auditId,
+            notice_id noticeId,
+            audit_result auditResult,
+            audit_opinion auditOpinion,
+            auditor_role auditorRole,
+            auditor_agency_code auditorAgencyName,
+            audit_time auditTime
+        from TSGZ_WARN_AUDIT
+        where notice_id = #{noticeId}
+        <if test="orgCode != null and orgCode != ''">
+            and auditor_agency_code = #{orgCode}
+        </if>
+        order by audit_time desc
+    </select>
+
+    <delete id="delAudit">
+        delete from TSGZ_WARN_AUDIT
+        where notice_id = #{noticeId} and auditor_agency_code = #{orgCode}
+    </delete>
+
+    <insert id="batchInsertCc">
+        INSERT INTO TSGZ_WARN_CC (cc_id, notice_id, cc_user_id, created_at)
+        VALUES
+        <foreach collection="ccList" item="item" separator=",">
+            (#{item.ccId}, #{item.noticeId}, #{item.ccTargetCode}, #{item.createdAt})
+        </foreach>
+    </insert>
+
+    <delete id="deleteCc">
+        delete from TSGZ_WARN_CC
+        where notice_id = #{noticeId}
+    </delete>
+
+    <select id="countUnsubmittedReceipts" resultType="int">
+        select count(1)
+        from TSGZ_WARN_RECEIPT r
+        join TSGZ_WARN_NOTICE n on n.notice_id = r.notice_id
+        where r.notice_id = #{noticeId}
+          and n.feedback_required = 'REQUIRED'
+          and r.feedback_status &lt;&gt; 'SUBMITTED'
+    </select>
+
+    <select id="selectTypeSummary" resultType="com.szkingdom.module.warnNotice.vo.WarnNoticeTypeSummaryVo">
+        SELECT stat_item AS noticeType,
+               CASE stat_item
+                   WHEN 'totalCount' THEN stat.totalcount
+                   WHEN 'notRead' THEN stat.notread
+                   WHEN 'pendingCount' THEN stat.pending_count
+                   WHEN 'submittedCount' THEN stat.submitted_count
+                   END   AS typeCount
+        FROM (
+                SELECT COUNT(*)                             AS totalcount,
+                    SUM(r.read_time IS NULL)             AS notread,
+                    SUM(r.feedback_status = 'PENDING')   AS pending_count,
+                    SUM(r.feedback_status in ('SUBMITTED','FORM_REVIEW','FORM_PASS','FORM_RETURN','FORM_LATE')) AS submitted_count
+                FROM TSGZ_WARN_RECEIPT r
+                LEFT JOIN TSGZ_WARN_NOTICE n
+                ON n.notice_id = r.notice_id
+                 WHERE r.org_code = #{orgCode} AND n.notice_status IN ('PUBLISHED', 'COMPLETED')
+            and (n.custom_form is null or r.org_code = #{formOwnerOrg})
+            <include refid="institutionAudience"/>
+             ) stat
+                 CROSS JOIN (
+            SELECT 'totalCount' AS stat_item
+            UNION ALL
+            SELECT 'notRead'
+            UNION ALL
+            SELECT 'pendingCount'
+            UNION ALL
+            SELECT 'submittedCount'
+        ) items
+    </select>
+    <select id="assignedCc" resultType="int">
+        select count(*) from TSGZ_WARN_CC where notice_id=#{id} and cc_user_id=#{user}
+    </select>
+    <select id="lockFormNotice" resultType="string">
+        select notice_status from TSGZ_WARN_NOTICE where notice_id = #{id} for update
+    </select>
+    <select id="formDraft" resultType="string">
+        select custom_draft from TSGZ_WARN_RECEIPT where receipt_id = #{id}
+    </select>
+    <select id="formEvents" resultType="map">
+        select event_type as node, actor, opinion, event_time as eventTime from TSGZ_WARN_FORM_EVENT
+        where receipt_id = #{id} order by revision
+    </select>
+    <update id="writeForm">
+        update TSGZ_WARN_RECEIPT set custom_revision = custom_revision + 1, updated_at = now(),
+        <choose>
+          <when test="action == 'DRAFT'">custom_draft = #{json}</when>
+          <when test="action == 'SUBMIT'">custom_draft = null, custom_rows = #{json}, read_time = coalesce(read_time, now()), submit_time = now(),
+            submit_user_name = #{actor}, submit_user_id = #{userId}, feedback_status = 'FORM_REVIEW'</when>
+          <otherwise>feedback_status = #{action}</otherwise>
+        </choose>
+        where receipt_id = #{id} and custom_revision = #{revision}
+        <choose>
+          <when test="action == 'DRAFT' or action == 'SUBMIT'">
+            and feedback_status in ('PENDING','OVERDUE','FORM_RETURN','FORM_LATE') and org_code = #{org}
+          </when>
+          <otherwise>and feedback_status = 'FORM_REVIEW'</otherwise>
+        </choose>
+    </update>
+    <insert id="formEvent">
+        insert into TSGZ_WARN_FORM_EVENT(event_id,receipt_id,event_type,actor,opinion,revision,event_time)
+        values(#{eventId},#{id},#{node},#{actor},#{opinion},#{revision},now())
+    </insert>
+    <update id="completeForm">
+        update TSGZ_WARN_NOTICE set notice_status='COMPLETED', updated_at=now()
+        where notice_id=#{id} and notice_status='PUBLISHED' and not exists (
+          select 1 from TSGZ_WARN_RECEIPT where notice_id=#{id} and feedback_status != 'FORM_PASS')
+    </update>
+</mapper>

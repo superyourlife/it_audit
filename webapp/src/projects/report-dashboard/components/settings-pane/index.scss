@@ -1,0 +1,29 @@
+.bi-settings-pane {
+  font-size: 14px;
+  padding: 0 12px;
+  user-select: none;
+  margin-top: -10px;
+  & + .bi-settings-pane {
+    margin-top: 0;
+  }
+  .bi-setter-item {
+    margin-top: 6px;
+    padding-left: 6px;
+    font-size: 12px;
+    &__header {
+      display: flex;
+      align-items: center;
+      margin-bottom: 6px;
+      color: rgba(0, 0, 0, .7);
+    }
+    &__content {
+      margin-bottom: 12px;
+      .el-slider__input {
+        width: 50px;
+      }
+    }
+  }
+  .el-collapse-item__content {
+    padding-bottom: 12px;
+  }
+}

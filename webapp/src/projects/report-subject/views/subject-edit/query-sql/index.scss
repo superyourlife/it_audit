@@ -1,0 +1,77 @@
+.rs-query-sql {
+  & .sql-editor,
+  .cm-editor {
+    width: 100%;
+    height: 100%;
+  }
+
+  & .rs-table-select {
+    height: calc(100% - 65px);
+
+    .el-tree {
+      height: calc(100% - 55px);
+      overflow-y: auto;
+      scrollbar-width: none;
+    }
+  }
+
+  & .left {
+    position: relative;
+
+    & .nl2sql-wrapper {
+      position: absolute;
+      left: 0;
+      bottom: 0;
+      display: flex;
+      align-items: center;
+      width: 100%;
+      height: 50px;
+      padding: 0 12px;
+      transition: background ease 0.2s;
+      border-top-left-radius: 2px;
+      border-top-right-radius: 2px;
+
+      &.is-edit {
+        background-color: #fff;
+      }
+
+      & .trigger {
+        margin-left: 12px;
+        box-shadow: 0 2px 0 rgba(0, 0, 0, 0.015);
+        user-select: none;
+        cursor: pointer;
+      }
+
+      & .prompt-input {
+        flex: 1;
+
+        & .search-loading {
+          user-select: none;
+          color: linear-gradient(
+            278.57deg,
+            #df3aff 0%,
+            #306bff 53.14%,
+            #01dbff 108.11%
+          );
+          background: linear-gradient(
+            278.57deg,
+            #df3aff 0%,
+            #306bff 53.14%,
+            #01dbff 108.11%
+          );
+          -webkit-background-clip: text;
+          -webkit-text-fill-color: transparent;
+        }
+
+        & .el-input-group__append {
+          cursor: pointer;
+        }
+
+        & .rs-svg-icon {
+          width: 18px;
+          height: 18px;
+        }
+      }
+    }
+  }
+}

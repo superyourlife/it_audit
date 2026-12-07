@@ -1,0 +1,87 @@
+.flow-chart {
+  display: flex;
+  height: 100%;
+  flex-direction: column;
+  :global {
+    #kui-pd-container {
+      flex: 1;
+    }
+  }
+}
+.kui-process-designer {
+}
+.flow-chart-legend {
+  display: flex;
+  bottom: 12px;
+  left: 12px;
+  position: absolute;
+  z-index: 1000;
+  // align-items: center;
+  // justify-content: center;
+  // height: 50px;
+  // // color: #8e9095;
+  // font-size: 12px;
+  .flow-chart-legend-inner{
+    background-color: #fff;
+    border: 1px solid #ddd;
+    border-radius: 4px;
+    min-height: 32px;
+    min-width: 32px;
+    font-size: 12px;
+    .flow-chart-legend-header{
+      background-color: #f8f8f8;
+      display: flex;
+      justify-content: space-between;
+      font-size: 14px;
+      padding: 8px 8px;
+      line-height: 14px;
+    .header-icon{
+        cursor: pointer;
+        min-height: 32px;
+        min-width: 32px;
+        display: flex;
+        font-size: 12px;
+      }
+    }
+  }
+  .flow-chart-legend-item {
+    display: flex;
+    align-items: center;
+    margin: 8px;
+    &::before {
+      content: "";
+      display: block;
+      // position: absolute;
+      margin-right: 8px;
+      height: 12px;
+      width: 20px;
+      border-radius: 2px;
+      border: 1px solid rgba(0, 0, 0, 0.1);
+    }
+    &.done {
+      &::before {
+        border-color: #1fac65;
+        background-color: #f6fdfa;
+      }
+    }
+    &.current {
+      &::before {
+        border-color: #0288f0;
+      }
+    }
+    &.todo {
+      &::before {
+        border-color: #bfc7d3;
+      }
+    }
+    &.error {
+      &::before {
+        border-color: #f04730;
+        background-color: #fff7f5;
+      }
+    }
+  }
+  // .flow-chart-legend-item + .flow-chart-legend-item {
+  //   margin-left: 60px;
+  // }
+}

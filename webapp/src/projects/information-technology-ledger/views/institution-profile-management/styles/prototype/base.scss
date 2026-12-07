@@ -1,0 +1,880 @@
+/* Source: D:/download/资产分类统计20261021/index.html, <style> block.
+ * Source CSS SHA-256: 7a9bf62475e3e76c14f902e391879557a602b3f3f6bf02cfa5a008dae672e476
+ * Mechanical adaptations: module namespace; body minimum width removed;
+ * Element Plus table cells excluded from prototype native-table selectors.
+ * Do not copy prototype mock-data scripts or business counting rules.
+ */
+
+.asset-page {
+  --blue: #1f63b7;
+  --blue-dark: #1958a8;
+  --bg: #edf3f9;
+  --line: #dbe5f1;
+  --primary: var(--blue);
+  --text: #24354a;
+  --muted: #748399;
+  --green: #18997c;
+  --radius: 8px;
+}
+
+:where(.asset-page) * {
+  box-sizing: border-box;
+  margin: 0;
+  padding: 0;
+  letter-spacing: 0;
+}
+
+.asset-page {
+  font-family: "Microsoft YaHei", "PingFang SC", Arial, sans-serif;
+  min-width: 0;
+  color: var(--text);
+  background: var(--bg);
+  font-size: 13px;
+}
+
+:where(.asset-page) button,
+:where(.asset-page) input,
+:where(.asset-page) select {
+  font: inherit;
+}
+
+:where(.asset-page) button,
+:where(.asset-page) select {
+  cursor: pointer;
+}
+
+:where(.asset-page) button:disabled {
+  opacity: 0.4;
+  cursor: default;
+}
+
+:where(.asset-page) button:focus-visible,
+:where(.asset-page) a:focus-visible,
+:where(.asset-page) canvas:focus-visible {
+  outline: 2px solid var(--blue);
+  outline-offset: 3px;
+}
+
+:where(.asset-page) .header {
+  height: 66px;
+  padding: 0 32px;
+  background: #fff;
+  border-bottom: 2px solid var(--blue);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  position: sticky;
+  top: 0;
+  z-index: 20;
+  box-shadow: 0 2px 10px #1f63b710;
+}
+
+:where(.asset-page) .selector-bar {
+  background: #fff;
+  border-bottom: 1px solid var(--line);
+  padding: 13px 32px;
+  display: flex;
+  align-items: center;
+  gap: 16px;
+}
+
+:where(.asset-page) .selector-bar label {
+  font-weight: 600;
+}
+
+:where(.asset-page) .category-select {
+  min-width: 300px;
+  height: 38px;
+  border: 1px solid var(--line);
+  border-radius: 5px;
+  padding: 0 12px;
+  color: var(--text);
+  background: #fff;
+  font-size: 14px;
+}
+
+:where(.asset-page) .selector-meta {
+  margin-left: auto;
+  display: flex;
+  gap: 18px;
+  color: var(--muted);
+}
+
+:where(.asset-page) .selector-meta b {
+  color: var(--green);
+  font-weight: 400;
+}
+
+:where(.asset-page) .main {
+  padding: 20px 32px 36px;
+  min-width: 0;
+}
+
+:where(.asset-page) .section-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 12px;
+  gap: 16px;
+}
+
+:where(.asset-page) .section-head h1 {
+  font-size: 17px;
+  font-weight: 600;
+}
+
+:where(.asset-page) .section-head .context {
+  color: var(--muted);
+  font-size: 12px;
+}
+
+:where(.asset-page) .toolbar {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+  flex-wrap: wrap;
+}
+
+:where(.asset-page) .toolbar label {
+  color: var(--muted);
+}
+
+:where(.asset-page) .toolbar select {
+  height: 30px;
+  border: 1px solid var(--line);
+  border-radius: 4px;
+  padding: 0 8px;
+  background: #fff;
+  color: var(--text);
+}
+
+:where(.asset-page) .text-btn {
+  border: 0;
+  background: none;
+  color: var(--blue);
+  padding: 6px 8px;
+}
+
+:where(.asset-page) .chart-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 16px;
+  margin-bottom: 20px;
+}
+
+:where(.asset-page) .chart-grid.three {
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+}
+
+:where(.asset-page) .chart-grid.single {
+  grid-template-columns: minmax(0, 1fr);
+}
+
+:where(.asset-page) .chart-card {
+  background: white;
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  padding: 16px 20px;
+  min-width: 0;
+  box-shadow: 0 2px 8px #1f63b708;
+}
+
+:where(.asset-page) .chart-title {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 22px;
+  margin-bottom: 12px;
+  font-size: 13px;
+  font-weight: 600;
+  line-height: 1.6;
+}
+
+:where(.asset-page) .chart-title:before {
+  content: "";
+  width: 3px;
+  height: 14px;
+  background: var(--blue);
+  flex-shrink: 0;
+}
+
+:where(.asset-page) .chart-title .unit {
+  margin-left: auto;
+  color: var(--muted);
+  font-size: 11px;
+  font-weight: 400;
+  white-space: nowrap;
+}
+
+:where(.asset-page) .chart-wrap {
+  height: 205px;
+  position: relative;
+  min-width: 0;
+}
+
+:where(.asset-page) .chart-wrap canvas {
+  width: 100% !important;
+  height: 100% !important;
+}
+
+:where(.asset-page) .chart-note {
+  font-size: 11px;
+  color: var(--muted);
+  line-height: 1.6;
+  margin-top: 9px;
+  min-height: 18px;
+}
+
+:where(.asset-page) .chart-note.pending {
+  color: #9b741d;
+}
+
+:where(.asset-page) .chart-empty {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  color: var(--muted);
+  background: #ffffffec;
+  pointer-events: none;
+}
+
+:where(.asset-page) .map-layout {
+  display: grid;
+  grid-template-columns: minmax(0, 1.55fr) minmax(520px, 1fr);
+  gap: 18px;
+  align-items: stretch;
+  background: #fff;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  padding: 16px 18px;
+  margin-bottom: 20px;
+}
+
+:where(.asset-page) .map-panel {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+
+:where(.asset-page) .map-frame {
+  height: 355px;
+  position: relative;
+  min-width: 0;
+}
+
+:where(.asset-page) .map-layout .map-frame {
+  flex: 1;
+  height: auto;
+  min-height: 468px;
+  background: #d6eef8;
+  border-radius: 6px;
+}
+
+:where(.asset-page) .map-frame canvas {
+  width: 100%;
+  height: 100%;
+  cursor: pointer;
+}
+
+:where(.asset-page) .map-tools {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  height: 28px;
+}
+
+:where(.asset-page) .map-tools strong {
+  font-size: 14px;
+}
+
+:where(.asset-page) .year-card {
+  position: relative;
+  min-width: 0;
+  border: 1px solid #d3e3f4;
+  border-radius: 10px;
+  background: #fff;
+  overflow: hidden;
+  display: flex;
+}
+
+:where(.asset-page) .year-table {
+  width: 100%;
+  height: 100%;
+  border-collapse: collapse;
+  table-layout: fixed;
+}
+
+:where(.asset-page) .year-table th:not(.el-table__cell):first-child,
+:where(.asset-page) .year-table td:not(.el-table__cell):first-child {
+  width: 46%;
+}
+
+:where(.asset-page) .year-table th:not(.el-table__cell),
+:where(.asset-page) .year-table td:not(.el-table__cell) {
+  white-space: nowrap;
+  padding: 0 16px;
+  font-size: 13px;
+  border-bottom: 1px solid #e7eef6;
+}
+
+:where(.asset-page) .year-table thead th:not(.el-table__cell) {
+  height: 48px;
+  background: #e7f2fc;
+  color: #1a5cab;
+  font-weight: 600;
+  text-align: right;
+  padding-top: 8px;
+}
+
+:where(.asset-page) .year-table thead th:not(.el-table__cell):first-child {
+  text-align: left;
+  color: #24354a;
+}
+
+:where(.asset-page) .year-table tbody th:not(.el-table__cell) {
+  text-align: left;
+  font-weight: 400;
+  color: #24354a;
+}
+
+:where(.asset-page) .year-table td:not(.el-table__cell) {
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+  color: #24354a;
+  background: #fff;
+}
+
+:where(.asset-page) .year-table tbody tr:nth-child(even) th:not(.el-table__cell) {
+  background: #f3f8fd;
+}
+
+:where(.asset-page) .year-table tbody tr:last-child th:not(.el-table__cell),
+:where(.asset-page) .year-table tbody tr:last-child td:not(.el-table__cell) {
+  border-bottom: 0;
+}
+
+:where(.asset-page) .metric-title {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 12px;
+  min-height: 28px;
+}
+
+:where(.asset-page) .metric-title strong {
+  font-size: 14px;
+}
+
+:where(.asset-page) .metric-title span {
+  color: var(--muted);
+  font-size: 11px;
+}
+
+:where(.asset-page) .metric-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 0 24px;
+}
+
+:where(.asset-page) .metric {
+  padding: 12px 0 10px;
+  border-bottom: 1px solid #edf1f6;
+  min-width: 0;
+}
+
+:where(.asset-page) .metric-label {
+  color: #5e718a;
+  font-size: 12px;
+}
+
+:where(.asset-page) .metric-number {
+  font-size: 22px;
+  font-weight: 600;
+  color: var(--blue);
+  margin-top: 5px;
+  white-space: nowrap;
+}
+
+:where(.asset-page) .metric-number small {
+  font-size: 11px;
+  color: var(--muted);
+  font-weight: 400;
+  margin-left: 5px;
+}
+
+:where(.asset-page) .metric-before {
+  font-size: 11px;
+  color: var(--muted);
+  margin-top: 5px;
+  display: flex;
+  justify-content: space-between;
+  gap: 5px;
+  flex-wrap: wrap;
+}
+
+:where(.asset-page) .metric-before .change {
+  color: var(--green);
+}
+
+:where(.asset-page) .chart-scroll {
+  overflow-x: auto;
+  overflow-y: hidden;
+}
+
+:where(.asset-page) .chart-inner {
+  height: 190px;
+  position: relative;
+}
+
+:where(.asset-page) .tabs {
+  background: #fff;
+  border: 1px solid var(--line);
+  border-bottom: 2px solid var(--line);
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0 5px;
+  padding: 0 14px;
+  margin-bottom: 16px;
+}
+
+:where(.asset-page) .tab {
+  border: 0;
+  background: none;
+  padding: 13px 14px;
+  color: #607089;
+  border-bottom: 2px solid transparent;
+  margin-bottom: -2px;
+  max-width: 100%;
+  white-space: normal;
+  line-height: 1.5;
+}
+
+:where(.asset-page) .tab.active {
+  color: var(--blue);
+  border-bottom-color: var(--blue);
+  font-weight: 600;
+}
+
+:where(.asset-page) .tab:hover {
+  color: var(--blue);
+  background: #f7faff;
+}
+
+:where(.asset-page) .subtabs {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px 18px;
+  padding: 0 14px 14px;
+  margin-top: -4px;
+  margin-bottom: 16px;
+  border-bottom: 1px solid var(--line);
+}
+
+:where(.asset-page) .tabs[hidden],
+:where(.asset-page) .subtabs[hidden] {
+  display: none;
+}
+
+:where(.asset-page) .subtab-label {
+  font-size: 12px;
+  color: var(--muted);
+}
+
+:where(.asset-page) .subtab {
+  border: 0;
+  border-bottom: 2px solid transparent;
+  background: none;
+  color: #607089;
+  padding: 8px 2px;
+  line-height: 1.5;
+  font-size: 12px;
+}
+
+:where(.asset-page) .subtab:hover {
+  color: var(--blue);
+}
+
+:where(.asset-page) .subtab.active {
+  color: var(--blue);
+  border-bottom-color: var(--blue);
+  font-weight: 600;
+}
+
+:where(.asset-page) .filter-card {
+  background: #fff;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  padding: 16px 20px;
+  margin-bottom: 16px;
+}
+
+:where(.asset-page) .filter-title {
+  font-size: 13px;
+  font-weight: 600;
+  margin-bottom: 12px;
+  color: #536780;
+}
+
+:where(.asset-page) .filter-grid {
+  display: flex;
+  align-items: flex-end;
+  flex-wrap: wrap;
+  gap: 12px 16px;
+}
+
+:where(.asset-page) .filter-item {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+}
+
+:where(.asset-page) .filter-item label {
+  font-size: 12px;
+  color: var(--muted);
+}
+
+:where(.asset-page) input,
+:where(.asset-page) select {
+  height: 34px;
+  border: 1px solid var(--line);
+  border-radius: 4px;
+  padding: 0 10px;
+  background: #fff;
+  color: var(--text);
+  outline: none;
+}
+
+:where(.asset-page) input:focus,
+:where(.asset-page) select:focus {
+  border-color: var(--blue);
+  box-shadow: 0 0 0 2px #1f63b712;
+}
+
+:where(.asset-page) .filter-item input {
+  width: 175px;
+}
+
+:where(.asset-page) .filter-item select {
+  min-width: 150px;
+  max-width: 240px;
+}
+
+:where(.asset-page) .date-range {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+}
+
+:where(.asset-page) .date-range input {
+  width: 141px;
+}
+
+:where(.asset-page) .btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  height: 34px;
+  border-radius: 4px;
+  border: 1px solid var(--line);
+  padding: 0 16px;
+  background: #fff;
+  color: #566780;
+  white-space: nowrap;
+}
+
+:where(.asset-page) .btn.primary {
+  background: var(--blue);
+  border-color: var(--blue);
+  color: #fff;
+}
+
+:where(.asset-page) .btn:hover {
+  border-color: var(--blue);
+  color: var(--blue);
+}
+
+:where(.asset-page) .btn.primary:hover {
+  background: var(--blue-dark);
+  color: #fff;
+}
+
+:where(.asset-page) .icon {
+  font-family: Arial, sans-serif;
+  font-size: 16px;
+  line-height: 1;
+}
+
+:where(.asset-page) .active-filter {
+  margin-top: 10px;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  flex-wrap: wrap;
+  color: var(--blue);
+  font-size: 12px;
+}
+
+:where(.asset-page) .active-filter:empty {
+  display: none;
+}
+
+:where(.asset-page) .table-card {
+  background: #fff;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  overflow: hidden;
+}
+
+:where(.asset-page) .table-header {
+  padding: 14px 20px;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  border-bottom: 1px solid var(--line);
+  gap: 16px;
+}
+
+:where(.asset-page) .table-title {
+  font-size: 14px;
+  font-weight: 600;
+}
+
+:where(.asset-page) .table-count {
+  font-size: 12px;
+  color: var(--muted);
+  margin-left: 12px;
+  font-weight: 400;
+}
+
+:where(.asset-page) .table-wrap {
+  overflow: auto;
+  max-height: 580px;
+}
+
+:where(.asset-page) table {
+  width: 100%;
+  border-collapse: separate;
+  border-spacing: 0;
+  font-size: 12px;
+}
+
+:where(.asset-page) th:not(.el-table__cell) {
+  padding: 11px 14px;
+  text-align: left;
+  background: #f6f9fe;
+  color: #576a83;
+  font-weight: 600;
+  border-bottom: 1px solid var(--line);
+  white-space: normal;
+  min-width: 135px;
+  max-width: 230px;
+  line-height: 1.6;
+  position: sticky;
+  top: 0;
+  z-index: 2;
+}
+
+:where(.asset-page) td:not(.el-table__cell) {
+  padding: 12px 14px;
+  border-bottom: 1px solid #edf2f7;
+  white-space: normal;
+  min-width: 135px;
+  max-width: 260px;
+  line-height: 1.7;
+  overflow-wrap: anywhere;
+}
+
+:where(.asset-page) tbody tr:hover td:not(.el-table__cell) {
+  background: #f8fbff;
+}
+
+:where(.asset-page) th:not(.el-table__cell):first-child,
+:where(.asset-page) td:not(.el-table__cell):first-child {
+  min-width: 52px;
+  width: 52px;
+  text-align: center;
+}
+
+:where(.asset-page) th:not(.el-table__cell):nth-child(2),
+:where(.asset-page) td:not(.el-table__cell):nth-child(2) {
+  min-width: 225px;
+}
+
+:where(.asset-page) th:not(.el-table__cell).action,
+:where(.asset-page) td:not(.el-table__cell).action {
+  position: sticky;
+  right: 0;
+  min-width: 96px;
+  background: #fff;
+  box-shadow: -3px 0 5px #24354a06;
+  z-index: 3;
+}
+
+:where(.asset-page) th:not(.el-table__cell).action {
+  background: #f6f9fe;
+}
+
+:where(.asset-page) .detail-link {
+  background: none;
+  border: 0;
+  color: var(--blue);
+  padding: 3px 0;
+  white-space: nowrap;
+}
+
+:where(.asset-page) .value-tag {
+  display: inline-block;
+  background: #edf4fe;
+  color: var(--blue);
+  padding: 1px 6px;
+  border-radius: 3px;
+  margin: 2px 4px 2px 0;
+  font-size: 11px;
+}
+
+:where(.asset-page) .empty-cell {
+  text-align: center !important;
+  height: 120px;
+  color: var(--muted);
+}
+
+:where(.asset-page) .number {
+  text-align: right;
+  white-space: nowrap;
+}
+
+:where(.asset-page) .pagination {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 13px 20px;
+  border-top: 1px solid var(--line);
+  font-size: 12px;
+  color: var(--muted);
+  gap: 16px;
+}
+
+:where(.asset-page) .scope-line {
+  font-size: 11px;
+  color: var(--muted);
+  margin-top: 10px;
+  line-height: 1.7;
+}
+
+@media (min-width: 1700px) {
+  :where(.asset-page) .chart-grid.many {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+  }
+  :where(.asset-page) .chart-grid.many .chart-wrap {
+    height: 220px;
+  }
+}
+
+:where(.asset-page) .field-card {
+  background: #fff;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  padding: 14px 20px;
+  margin-bottom: 16px;
+}
+
+:where(.asset-page) .field-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin-bottom: 10px;
+}
+
+:where(.asset-page) .field-title {
+  font-size: 13px;
+  font-weight: 600;
+  color: #536780;
+}
+
+:where(.asset-page) .field-actions {
+  display: flex;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+:where(.asset-page) .field-actions .btn {
+  height: 30px;
+  padding: 0 12px;
+  font-size: 12px;
+}
+
+:where(.asset-page) .field-grid {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  max-height: 128px;
+  overflow-y: auto;
+  padding: 2px 4px 2px 2px;
+}
+
+:where(.asset-page) .field-option {
+  min-height: 30px;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 4px 10px;
+  border: 1px solid var(--line);
+  border-radius: 4px;
+  background: #f8faff;
+  color: #607089;
+  font-size: 12px;
+  cursor: pointer;
+  max-width: 280px;
+  min-width: 0;
+}
+
+:where(.asset-page) .field-option input {
+  width: 14px;
+  height: 14px;
+  padding: 0;
+  flex-shrink: 0;
+  accent-color: var(--blue);
+}
+
+:where(.asset-page) .field-option span {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+:where(.asset-page) .field-option:has(input:checked) {
+  border-color: #c7d9fb;
+  background: #eaf2fe;
+  color: var(--blue);
+}
+
+@media print {
+  :where(.asset-page) .header {
+    position: static;
+  }
+  :where(.asset-page) .filter-card,
+  :where(.asset-page) .field-card,
+  :where(.asset-page) .toolbar,
+  :where(.asset-page) .action,
+  :where(.asset-page) .pagination {
+    display: none !important;
+  }
+  :where(.asset-page) .main {
+    padding: 12px;
+  }
+  :where(.asset-page) .table-wrap {
+    max-height: none;
+    overflow: visible;
+  }
+  .asset-page {
+    min-width: 0;
+  }
+  :where(.asset-page) .chart-card {
+    break-inside: avoid;
+  }
+}

@@ -1,0 +1,11 @@
+.wf-textarea {
+  margin-right: 0 !important;
+  padding: 0 18px !important;
+  :global {
+    .el-form-item__content {
+      .kui-input {
+        flex: 1;
+      }
+    }
+  }
+}

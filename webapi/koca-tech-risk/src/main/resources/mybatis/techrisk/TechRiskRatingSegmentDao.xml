@@ -1,0 +1,55 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
+    "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.szkingdom.audit.module.techrisk.dao.TechRiskRatingSegmentDao">
+    <resultMap id="RatingSegmentMap"
+        type="com.szkingdom.audit.module.techrisk.pojo.TechRiskRatingSegment">
+        <id column="ID" property="id"/>
+        <result column="STANDARD_ID" property="standardId"/>
+        <result column="GRADE_NAME" property="gradeName"/>
+        <result column="LOWER_SCORE" property="lowerScore"/>
+        <result column="LOWER_INCLUSIVE" property="lowerInclusiveFlag"/>
+        <result column="UPPER_SCORE" property="upperScore"/>
+        <result column="UPPER_INCLUSIVE" property="upperInclusiveFlag"/>
+        <result column="SORT_NO" property="sortNo"/>
+        <result column="COLOR_VALUE" property="colorValue"/>
+    </resultMap>
+    <select id="selectById" resultMap="RatingSegmentMap">
+        SELECT ID, STANDARD_ID, GRADE_NAME, LOWER_SCORE, LOWER_INCLUSIVE,
+            UPPER_SCORE, UPPER_INCLUSIVE, SORT_NO, COLOR_VALUE
+        FROM TB_M_TR_RATING_SEGMENT
+        WHERE ID = #{id}
+    </select>
+    <select id="selectByStandardId" resultMap="RatingSegmentMap">
+        SELECT ID, STANDARD_ID, GRADE_NAME, LOWER_SCORE, LOWER_INCLUSIVE,
+            UPPER_SCORE, UPPER_INCLUSIVE, SORT_NO, COLOR_VALUE
+        FROM TB_M_TR_RATING_SEGMENT
+        WHERE STANDARD_ID = #{standardId}
+        ORDER BY SORT_NO
+    </select>
+    <select id="selectByStandardIds" resultMap="RatingSegmentMap">
+        SELECT ID, STANDARD_ID, GRADE_NAME, LOWER_SCORE, LOWER_INCLUSIVE,
+            UPPER_SCORE, UPPER_INCLUSIVE, SORT_NO, COLOR_VALUE
+        FROM TB_M_TR_RATING_SEGMENT
+        WHERE STANDARD_ID IN
+        <foreach collection="standardIds" item="standardId" open="(" separator="," close=")">
+            #{standardId}
+        </foreach>
+        ORDER BY STANDARD_ID, SORT_NO
+    </select>
+    <delete id="deleteByStandardId">
+        DELETE FROM TB_M_TR_RATING_SEGMENT
+        WHERE STANDARD_ID = #{standardId}
+    </delete>
+    <insert id="insertBatch">
+        INSERT INTO TB_M_TR_RATING_SEGMENT (
+            ID, STANDARD_ID, GRADE_NAME, LOWER_SCORE, LOWER_INCLUSIVE,
+            UPPER_SCORE, UPPER_INCLUSIVE, SORT_NO, COLOR_VALUE
+        ) VALUES
+        <foreach collection="entities" item="entity" separator=",">
+            (#{entity.id}, #{entity.standardId}, #{entity.gradeName},
+            #{entity.lowerScore}, #{entity.lowerInclusiveFlag}, #{entity.upperScore},
+            #{entity.upperInclusiveFlag}, #{entity.sortNo}, #{entity.colorValue})
+        </foreach>
+    </insert>
+</mapper>

@@ -1,0 +1,24 @@
+.tableFormMappingContainer {
+  height: 100%;
+  width: 100%;
+  .infoBanner {
+    box-shadow: rgba(33, 35, 38, 0.1) 0px 10px 10px -5px;
+    display: flex;
+    align-items: center;
+    padding: 0 20px;
+    span {
+      font-weight: bold;
+      font-size: 14px;
+      color: rgba(50, 97, 255);
+      margin-right: 12px;
+    }
+    p {
+      font-size: 12px;
+      margin: 0;
+      color: rgba(153, 163, 164);
+    }
+  }
+  .bodyContainer {
+    height: calc(100% - 40px);
+  }
+}

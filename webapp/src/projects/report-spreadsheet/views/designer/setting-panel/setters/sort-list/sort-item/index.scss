@@ -1,0 +1,23 @@
+.sort-item {
+  border: 1px solid #aaaaaa;
+  margin-bottom: 10px;
+  .header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 2px 4px;
+    border-bottom: 1px solid #aaaaaa;
+    color: #797979;
+
+    .title {
+      flex: 1 1 auto;
+      font-size: 12px;
+    }
+    .close {
+      cursor: pointer;
+    }
+  }
+  .content {
+    padding: 4px 6px;
+  }
+}

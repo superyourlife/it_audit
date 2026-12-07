@@ -1,0 +1,14 @@
+<svg id="图层_1" data-name="图层 1" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 16 16">
+  <defs>
+    <style>
+      .cls-1 {
+        fill: #455670;
+      }
+    </style>
+  </defs>
+  <title>add</title>
+  <g id="分组-3">
+    <path id="矩形" class="cls-1" d="M2,7H14a1,1,0,0,1,1,1h0a1,1,0,0,1-1,1H2A1,1,0,0,1,1,8H1A1,1,0,0,1,2,7Z"/>
+    <path id="矩形-2" data-name="矩形" class="cls-1" d="M8,1H8A1,1,0,0,1,9,2V14a1,1,0,0,1-1,1H8a1,1,0,0,1-1-1V2A1,1,0,0,1,8,1Z"/>
+  </g>
+</svg>

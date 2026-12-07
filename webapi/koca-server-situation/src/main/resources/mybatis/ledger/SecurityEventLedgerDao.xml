@@ -1,0 +1,352 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.szkingdom.module.ledger.dao.SecurityEventLedgerDao">
+
+    <resultMap id="SecurityEventLedgerMap" type="com.szkingdom.module.ledger.model.SecurityEventLedger">
+        <id column="ID" property="id"/>
+        <result column="EVENT_NO" property="eventNo"/>
+        <result column="ORG_CODE" property="orgCode"/>
+        <result column="CSRC_REGION_NAME" property="csrcRegionName"/>
+        <result column="EVENT_TYPE" property="eventType"/>
+        <result column="AI_MODEL_RELATED" property="aiModelRelated"/>
+        <result column="CHANGE_RELATED" property="changeRelated"/>
+        <result column="EVENT_DESC" property="eventDesc"/>
+        <result column="EVENT_REASON" property="eventReason"/>
+        <result column="EVENT_HANDLING" property="eventHandling"/>
+        <result column="OCCURRED_AT" property="occurredAt"/>
+        <result column="DURATION_TEXT" property="durationText"/>
+        <result column="REPORT_AT" property="reportAt"/>
+        <result column="SUMMARY_REPORT_AT" property="summaryReportAt"/>
+        <result column="EVENT_LEVEL" property="eventLevel"/>
+        <result column="AFFECTED_SYSTEMS" property="affectedSystems"/>
+        <result column="COMPLAINTS" property="complaints"/>
+        <result column="COMPENSATION_AMOUNT" property="compensationAmount"/>
+        <result column="PUBLIC_OPINION" property="publicOpinion"/>
+        <result column="REGULATORY_MEASURE_FORM" property="regulatoryMeasureForm"/>
+        <result column="REGULATORY_MEASURE_TARGET" property="regulatoryMeasureTarget"/>
+        <result column="PENALTY_DETAIL" property="penaltyDetail"/>
+        <result column="CREATED_BY" property="createdBy"/>
+        <result column="CREATED_AT" property="createdAt"/>
+        <result column="UPDATED_BY" property="updatedBy"/>
+        <result column="UPDATED_AT" property="updatedAt"/>
+    </resultMap>
+
+    <resultMap id="SecurityEventVoMap" type="com.szkingdom.module.ledger.vo.response.SecurityEventVo">
+        <id column="ID" property="id"/>
+        <result column="EVENT_NO" property="eventNo"/>
+        <result column="ORG_CODE" property="orgCode"/>
+        <result column="ORG_NAME" property="orgName"/>
+        <result column="ORG_TYPE" property="orgType"/>
+        <result column="ORG_TYPE_NAME" property="orgTypeName"/>
+        <result column="CSRC_REGION_NAME" property="csrcRegionName"/>
+        <result column="EVENT_TYPE" property="eventType"/>
+        <result column="EVENT_TYPE_NAME" property="eventTypeName"/>
+        <result column="AI_MODEL_RELATED" property="aiModelRelated"/>
+        <result column="AI_MODEL_RELATED_NAME" property="aiModelRelatedName"/>
+        <result column="CHANGE_RELATED" property="changeRelated"/>
+        <result column="CHANGE_RELATED_NAME" property="changeRelatedName"/>
+        <result column="EVENT_DESC" property="eventDesc"/>
+        <result column="EVENT_REASON" property="eventReason"/>
+        <result column="EVENT_HANDLING" property="eventHandling"/>
+        <result column="OCCURRED_AT" property="occurredAt"/>
+        <result column="DURATION_TEXT" property="durationText"/>
+        <result column="REPORT_AT" property="reportAt"/>
+        <result column="SUMMARY_REPORT_AT" property="summaryReportAt"/>
+        <result column="EVENT_LEVEL" property="eventLevel"/>
+        <result column="EVENT_LEVEL_NAME" property="eventLevelName"/>
+        <result column="AFFECTED_SYSTEMS" property="affectedSystems"/>
+        <result column="COMPLAINTS" property="complaints"/>
+        <result column="COMPENSATION_AMOUNT" property="compensationAmount"/>
+        <result column="PUBLIC_OPINION" property="publicOpinion"/>
+        <result column="REGULATORY_MEASURE_FORM" property="regulatoryMeasureForm"/>
+        <result column="REGULATORY_MEASURE_TARGET" property="regulatoryMeasureTarget"/>
+        <result column="PENALTY_DETAIL" property="penaltyDetail"/>
+        <result column="CREATED_BY" property="createdBy"/>
+        <result column="CREATED_AT" property="createdAt"/>
+        <result column="UPDATED_BY" property="updatedBy"/>
+        <result column="UPDATED_AT" property="updatedAt"/>
+    </resultMap>
+
+    <sql id="BaseColumns">
+        e.ID,
+        e.EVENT_NO,
+        e.ORG_CODE,
+        o.org_full_name AS ORG_NAME,
+        o.org_type AS ORG_TYPE,
+        coalesce(nullif(d_org_type.dict_item_name, ''), o.org_type) AS ORG_TYPE_NAME,
+        e.CSRC_REGION_NAME,
+        e.EVENT_TYPE,
+        coalesce(nullif(d_event_type.dict_item_name, ''), e.EVENT_TYPE) AS EVENT_TYPE_NAME,
+        e.AI_MODEL_RELATED,
+        case e.AI_MODEL_RELATED when 'Y' then '是' when 'N' then '否' else e.AI_MODEL_RELATED end AS AI_MODEL_RELATED_NAME,
+        e.CHANGE_RELATED,
+        case e.CHANGE_RELATED when 'Y' then '是' when 'N' then '否' else e.CHANGE_RELATED end AS CHANGE_RELATED_NAME,
+        e.EVENT_DESC,
+        e.EVENT_REASON,
+        e.EVENT_HANDLING,
+        e.OCCURRED_AT,
+        e.DURATION_TEXT,
+        e.REPORT_AT,
+        e.SUMMARY_REPORT_AT,
+        e.EVENT_LEVEL,
+        coalesce(nullif(d_event_level.dict_item_name, ''), e.EVENT_LEVEL) AS EVENT_LEVEL_NAME,
+        e.AFFECTED_SYSTEMS,
+        e.COMPLAINTS,
+        e.COMPENSATION_AMOUNT,
+        e.PUBLIC_OPINION,
+        e.REGULATORY_MEASURE_FORM,
+        e.REGULATORY_MEASURE_TARGET,
+        e.PENALTY_DETAIL,
+        e.CREATED_BY,
+        e.CREATED_AT,
+        e.UPDATED_BY,
+        e.UPDATED_AT
+    </sql>
+
+    <sql id="BaseFrom">
+        FROM TSGZ_LEDGER_SECURITY_EVENT e
+        LEFT JOIN koca_org_info_base o
+          ON o.org_code = e.ORG_CODE
+        LEFT JOIN koca_sys_dictionary_item d_event_type
+          ON d_event_type.dict_code = 'SEC_EVENT_TYPE'
+         AND d_event_type.org_code = '-1'
+         AND d_event_type.dict_item = e.EVENT_TYPE
+        LEFT JOIN koca_sys_dictionary_item d_event_level
+          ON d_event_level.dict_code = 'SEC_EVENT_LEVEL'
+         AND d_event_level.org_code = '-1'
+         AND d_event_level.dict_item = e.EVENT_LEVEL
+        LEFT JOIN koca_sys_dictionary_item d_org_type
+          ON d_org_type.dict_code = 'ORG_TYPE'
+         AND d_org_type.org_code = '-1'
+         AND d_org_type.dict_item = o.org_type
+    </sql>
+
+    <sql id="PageWhere">
+        WHERE e.DELETED_FLAG = 'N'
+        <if test="orgCode != null and orgCode != ''">
+            AND e.ORG_CODE = #{orgCode}
+        </if>
+        <if test="orgNameOrCode != null and orgNameOrCode != ''">
+            AND (o.org_full_name LIKE #{orgNameOrCode}
+                OR o.org_name LIKE #{orgNameOrCode}
+                OR e.ORG_CODE LIKE #{orgNameOrCode})
+        </if>
+        <if test="orgType != null and orgType != ''">
+            AND (o.org_type = #{orgType}
+                OR d_org_type.dict_item_name = #{orgType})
+        </if>
+        <if test="csrcRegionName != null and csrcRegionName != ''">
+            AND e.CSRC_REGION_NAME = #{csrcRegionName}
+        </if>
+        <if test="eventType != null and eventType != ''">
+            AND e.EVENT_TYPE = #{eventType}
+        </if>
+        <if test="eventLevel != null and eventLevel != ''">
+            AND e.EVENT_LEVEL = #{eventLevel}
+        </if>
+        <if test="aiModelRelated != null and aiModelRelated != ''">
+            AND e.AI_MODEL_RELATED = #{aiModelRelated}
+        </if>
+        <if test="changeRelated != null and changeRelated != ''">
+            AND e.CHANGE_RELATED = #{changeRelated}
+        </if>
+        <if test="occurredStartTime != null">
+            AND e.OCCURRED_AT &gt;= #{occurredStartTime}
+        </if>
+        <if test="occurredEndTime != null">
+            AND e.OCCURRED_AT &lt;= #{occurredEndTime}
+        </if>
+        <if test="keyword != null and keyword != ''">
+            AND (
+                e.AFFECTED_SYSTEMS LIKE #{keyword}
+                OR e.EVENT_DESC LIKE #{keyword}
+                OR e.EVENT_REASON LIKE #{keyword}
+                OR e.EVENT_HANDLING LIKE #{keyword}
+                OR e.COMPLAINTS LIKE #{keyword}
+                OR e.PUBLIC_OPINION LIKE #{keyword}
+                OR e.PENALTY_DETAIL LIKE #{keyword}
+            )
+        </if>
+    </sql>
+
+    <select id="selectPage" parameterType="com.szkingdom.module.ledger.vo.request.SecurityEventPageRequest" resultMap="SecurityEventVoMap">
+        SELECT
+        <include refid="BaseColumns"/>
+        <include refid="BaseFrom"/>
+        <include refid="PageWhere"/>
+        ORDER BY e.OCCURRED_AT DESC, e.ID DESC
+    </select>
+
+    <select id="selectForExport" parameterType="com.szkingdom.module.ledger.vo.request.SecurityEventPageRequest" resultMap="SecurityEventVoMap">
+        SELECT
+        <include refid="BaseColumns"/>
+        <include refid="BaseFrom"/>
+        <include refid="PageWhere"/>
+        ORDER BY e.OCCURRED_AT DESC, e.ID DESC
+    </select>
+
+    <select id="selectById" resultMap="SecurityEventLedgerMap">
+        SELECT
+        ID,
+        EVENT_NO,
+        ORG_CODE,
+        CSRC_REGION_NAME,
+        EVENT_TYPE,
+        AI_MODEL_RELATED,
+        CHANGE_RELATED,
+        EVENT_DESC,
+        EVENT_REASON,
+        EVENT_HANDLING,
+        OCCURRED_AT,
+        DURATION_TEXT,
+        REPORT_AT,
+        SUMMARY_REPORT_AT,
+        EVENT_LEVEL,
+        AFFECTED_SYSTEMS,
+        COMPLAINTS,
+        COMPENSATION_AMOUNT,
+        PUBLIC_OPINION,
+        REGULATORY_MEASURE_FORM,
+        REGULATORY_MEASURE_TARGET,
+        PENALTY_DETAIL,
+        CREATED_BY,
+        CREATED_AT,
+        UPDATED_BY,
+        UPDATED_AT
+        FROM TSGZ_LEDGER_SECURITY_EVENT
+        WHERE ID = #{id}
+          AND DELETED_FLAG = 'N'
+    </select>
+
+    <insert id="insert">
+        INSERT INTO TSGZ_LEDGER_SECURITY_EVENT (
+            ID,
+            EVENT_NO,
+            ORG_CODE,
+            CSRC_REGION_NAME,
+            EVENT_TYPE,
+            AI_MODEL_RELATED,
+            CHANGE_RELATED,
+            EVENT_DESC,
+            EVENT_REASON,
+            EVENT_HANDLING,
+            OCCURRED_AT,
+            DURATION_TEXT,
+            REPORT_AT,
+            SUMMARY_REPORT_AT,
+            EVENT_LEVEL,
+            AFFECTED_SYSTEMS,
+            COMPLAINTS,
+            COMPENSATION_AMOUNT,
+            PUBLIC_OPINION,
+            REGULATORY_MEASURE_FORM,
+            REGULATORY_MEASURE_TARGET,
+            PENALTY_DETAIL,
+            DELETED_FLAG,
+            CREATED_BY,
+            CREATED_AT,
+            UPDATED_BY,
+            UPDATED_AT
+        ) VALUES (
+            #{id},
+            #{eventNo},
+            #{orgCode},
+            #{csrcRegionName},
+            #{eventType},
+            #{aiModelRelated},
+            #{changeRelated},
+            #{eventDesc},
+            #{eventReason},
+            #{eventHandling},
+            #{occurredAt},
+            #{durationText},
+            #{reportAt},
+            #{summaryReportAt},
+            #{eventLevel},
+            #{affectedSystems},
+            #{complaints},
+            #{compensationAmount},
+            #{publicOpinion},
+            #{regulatoryMeasureForm},
+            #{regulatoryMeasureTarget},
+            #{penaltyDetail},
+            'N',
+            #{createdBy},
+            #{createdAt},
+            #{updatedBy},
+            #{updatedAt}
+        )
+    </insert>
+
+    <update id="update">
+        UPDATE TSGZ_LEDGER_SECURITY_EVENT
+        SET ORG_CODE = #{orgCode},
+            CSRC_REGION_NAME = #{csrcRegionName},
+            EVENT_TYPE = #{eventType},
+            AI_MODEL_RELATED = #{aiModelRelated},
+            CHANGE_RELATED = #{changeRelated},
+            EVENT_DESC = #{eventDesc},
+            EVENT_REASON = #{eventReason},
+            EVENT_HANDLING = #{eventHandling},
+            OCCURRED_AT = #{occurredAt},
+            DURATION_TEXT = #{durationText},
+            REPORT_AT = #{reportAt},
+            SUMMARY_REPORT_AT = #{summaryReportAt},
+            EVENT_LEVEL = #{eventLevel},
+            AFFECTED_SYSTEMS = #{affectedSystems},
+            COMPLAINTS = #{complaints},
+            COMPENSATION_AMOUNT = #{compensationAmount},
+            PUBLIC_OPINION = #{publicOpinion},
+            REGULATORY_MEASURE_FORM = #{regulatoryMeasureForm},
+            REGULATORY_MEASURE_TARGET = #{regulatoryMeasureTarget},
+            PENALTY_DETAIL = #{penaltyDetail},
+            UPDATED_BY = #{updatedBy},
+            UPDATED_AT = #{updatedAt}
+        WHERE ID = #{id}
+          AND DELETED_FLAG = 'N'
+    </update>
+
+    <update id="logicalDelete">
+        UPDATE TSGZ_LEDGER_SECURITY_EVENT
+        SET DELETED_FLAG = 'Y',
+            UPDATED_BY = #{updatedBy},
+            UPDATED_AT = now()
+        WHERE ID = #{id}
+          AND DELETED_FLAG = 'N'
+    </update>
+
+    <update id="logicalDeleteBatch">
+        UPDATE TSGZ_LEDGER_SECURITY_EVENT
+        SET DELETED_FLAG = 'Y',
+            UPDATED_BY = #{updatedBy},
+            UPDATED_AT = now()
+        WHERE DELETED_FLAG = 'N'
+          AND ID IN
+          <foreach collection="ids" item="id" open="(" separator="," close=")">
+              #{id}
+          </foreach>
+    </update>
+
+    <select id="selectDictItems" resultType="com.szkingdom.module.dataReport.vo.response.DictItemInfo">
+        SELECT t.dict_code AS dictCode,
+               d.dict_name AS dictName,
+               t.dict_item AS itemCode,
+               t.dict_item_name AS itemName,
+               t.dict_ord AS ord,
+               NULLIF(t.parent_dict_item, '-1') AS parentItemCode,
+               p.dict_item_name AS parentItemName
+        FROM koca_sys_dictionary_item t
+        LEFT JOIN koca_sys_dictionary d
+          ON d.dict_code = t.dict_code
+        LEFT JOIN koca_sys_dictionary_item p
+          ON p.dict_code = t.dict_code
+         AND p.org_code = '-1'
+         AND p.dict_item = NULLIF(t.parent_dict_item, '-1')
+        WHERE t.dict_code IN
+        <foreach collection="dictCodes" item="dictCode" open="(" separator="," close=")">
+            #{dictCode}
+        </foreach>
+          AND t.org_code = '-1'
+        ORDER BY t.dict_code, t.dict_ord
+    </select>
+</mapper>

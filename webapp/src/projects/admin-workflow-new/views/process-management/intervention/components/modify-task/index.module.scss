@@ -1,0 +1,112 @@
+.modify-assignee {
+  .user-task {
+    border-radius: 4px;
+    border: 1px solid #edf0f6;
+    &.complete {
+      .operate-status {
+        color: var(--kui-color-success);
+      }
+    }
+    &.change-assignee {
+      .operate-status {
+        color: var(--kui-color-warning);
+      }
+    }
+    &.remove-assignee {
+      .operate-status {
+        color: var(--kui-color-danger);
+      }
+    }
+    :global {
+      .kui-radio-group .el-radio,
+      .kui-radio.el-radio {
+        margin-right: 20px;
+      }
+      .el-form-item {
+        margin-bottom: 12px;
+        margin-top: 12px;
+      }
+      .el-form-item + .el-form-item {
+        margin-top: 0;
+      }
+    }
+  }
+  .user-task + .user-task {
+    margin-top: 10px;
+  }
+  .task-name {
+    border-top-left-radius: 4px;
+    border-top-right-radius: 4px;
+    line-height: 30px;
+    background-color: #f7f9fb;
+    font-size: 12px;
+    font-weight: bold;
+    padding: 0 8px;
+  }
+  .task-content {
+    // border: 1px solid #edf0f6;
+    padding: 8px;
+    font-size: 12px;
+    .task-content-item {
+      display: flex;
+      height: 36px;
+      padding: 0 4px 0 8px;
+      align-items: center;
+      background-color: #fafafa;
+      border-radius: 2px;
+      .operate-user {
+        display: flex;
+        align-items: center;
+      }
+      .operate-user-name {
+        // margin: 0 5px;
+        margin-left: 5px;
+      }
+      .operate-btn {
+        color: var(--kui-color-primary);
+        // margin-left: auto;
+
+        // margin-right: 0;
+      }
+      .operate-btn2 {
+        width: 28px;
+        align-items: center;
+        justify-content: center;
+      }
+      .operate-btn,
+      .operate-btn2 {
+        height: 28px;
+        line-height: 28px;
+        font-size: 12px;
+        padding: 0 8px;
+        // padding: ;
+        text-align: center;
+        cursor: pointer;
+        border-radius: 4px;
+        &:hover {
+          background-color: #edf0f6;
+        }
+      }
+      .operate-status {
+        margin-left: auto;
+        margin-right: 36px;
+      }
+    }
+    .task-content-item + .task-content-item {
+      margin-top: 4px;
+    }
+    // margin: ;
+    // padding-right: 12px;
+  }
+  .user-selector {
+    display: none;
+  }
+}
+.user-list-popover {
+  display: flex;
+  flex-wrap: wrap;
+  max-height: 150px;
+  .user-item {
+    margin: 0 8px 8px 0;
+  }
+}

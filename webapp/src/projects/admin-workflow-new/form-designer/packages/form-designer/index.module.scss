@@ -1,0 +1,107 @@
+:global {
+  .lc-left-area {
+    width: 260px !important;
+  }
+
+  .lc-drag-container {
+    .lc-drag-content:nth-of-type(1) {
+      display: none;
+      height: 0 !important;
+    }
+
+    .lc-drag-content:nth-of-type(2) {
+      height: 100% !important;
+      overflow: hidden;
+    }
+  }
+
+  .lc-components-list .lc-components-main .lc-component-list-collapse-contain {
+    display: grid;
+    grid-gap: 6px;
+    grid-template-columns: 1fr 1fr;
+    background: transparent;
+    padding: 0;
+  }
+
+  .lc-component-asset-item,
+  .lc-busi-component-asset-item,
+  .lc-sec-component-asset-item {
+    display: flex;
+    align-items: center;
+    width: calc(100% - 3px);
+    height: 32px;
+    line-height: 32px;
+    padding: 0 10px;
+    border-radius: 4px;
+    background: #f8f9fc;
+    cursor: move;
+    overflow: hidden;
+
+    .lc-component-asset-item-icon .lc-svg-icon {
+      width: 16px;
+      height: 16px;
+      margin-right: 6px;
+    }
+
+    .lc-component-asset-item-label {
+      font-size: 12px;
+      font-weight: 400;
+      color: #000c;
+      flex: 1;
+      overflow: hidden;
+      white-space: nowrap;
+      text-overflow: ellipsis;
+      margin-top: 0;
+      text-align: left;
+    }
+  }
+
+  .lc-busi-component-asset-item,
+  .lc-sec-component-asset-item {
+    .lc-component-asset-item-icon {
+      width: 16px;
+      height: 16px;
+      margin-right: 6px;
+    }
+  }
+
+  // 隐藏组件库的tab
+  .lc-components-pane {
+    .el-tabs__content {
+      .el-tabs__header.is-top {
+        display: none;
+      }
+    }
+  }
+
+  .lc-components-pane .lc-comp-libs-tabs>.el-tabs__content {
+    height: 100%;
+    padding-bottom: 12px;
+  }
+
+  .setter-content {
+
+    .el-select,
+    .el-input {
+      width: 100%;
+    }
+
+    .el-select .el-select__wrapper {
+      min-height: 28px;
+      background-color: #edeff3;
+    }
+
+    .lc-number .el-input {
+      height: 28px;
+    }
+  }
+
+  .table-edit-wrapper {
+    width: 100%;
+  }
+}
+
+:root {
+  --van-field-disabled-text-color: #555555;
+  --van-field-input-disabled-text-color: #555555;
+}

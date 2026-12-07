@@ -1,0 +1,43 @@
+.data-preview-box {
+  height: 100%;
+  & .toolbar {
+    display: flex;
+    align-items: center;
+    margin: 0 0 20px 0;
+  }
+
+  & .total-setter {
+    display: inline-flex;
+    align-items: center;
+    margin-right: 10px;
+
+    & .label {
+      margin-right: 6px;
+    }
+
+    & .refresh {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      width: 32px;
+      height: 32px;
+      border-radius: 3px;
+      box-shadow: rgb(224, 225, 228) 0px 0px 0px 1px inset;
+      background: #fff;
+      transform: translateX(-1px);
+      cursor: pointer;
+    }
+  }
+
+  & .table-header-column {
+    display: flex;
+    align-items: center;
+    & .el-icon {
+      margin-right: 6px;
+    }
+  }
+
+  .kui-table-wrapper {
+    height: calc(100% - 60px);
+  }
+}

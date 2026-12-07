@@ -1,0 +1,37 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.szkingdom.module.dataReport.dao.RegionCodeDao">
+
+    <resultMap id="BaseResultMap" type="com.szkingdom.module.dataReport.model.RegionCode">
+        <id column="REGION_CODE" property="regionCode" jdbcType="VARCHAR" />
+        <result column="PARENT_REGION_CODE" property="parentRegionCode" jdbcType="VARCHAR" />
+        <result column="REGION_NAME" property="regionName" jdbcType="VARCHAR" />
+        <result column="REGION_SHORT_NAME" property="regionShortName" jdbcType="VARCHAR" />
+        <result column="REGION_LEVEL" property="regionLevel" jdbcType="VARCHAR" />
+        <result column="REGION_TYPE" property="regionType" jdbcType="VARCHAR" />
+        <result column="SORT_NO" property="sortNo" jdbcType="INTEGER" />
+        <result column="ENABLED_FLAG" property="enabledFlag" jdbcType="VARCHAR" />
+        <result column="EFFECTIVE_DATE" property="effectiveDate" jdbcType="DATE" />
+        <result column="EXPIRE_DATE" property="expireDate" jdbcType="DATE" />
+        <result column="CREATED_USER_ID" property="createdUserId" jdbcType="VARCHAR" />
+        <result column="CREATED_AT" property="createdAt" jdbcType="TIMESTAMP" />
+        <result column="UPDATED_USER_ID" property="updatedUserId" jdbcType="VARCHAR" />
+        <result column="UPDATED_AT" property="updatedAt" jdbcType="TIMESTAMP" />
+    </resultMap>
+
+    <sql id="Base_Column_List">
+        REGION_CODE, PARENT_REGION_CODE, REGION_NAME, REGION_SHORT_NAME, REGION_LEVEL, REGION_TYPE, SORT_NO, ENABLED_FLAG, EFFECTIVE_DATE, EXPIRE_DATE, CREATED_USER_ID, CREATED_AT, UPDATED_USER_ID, UPDATED_AT
+    </sql>
+
+    <select id="selectProvinceAndCity" resultMap="BaseResultMap">
+        SELECT REGION_CODE,
+               PARENT_REGION_CODE,
+               REGION_NAME,
+               REGION_LEVEL
+        FROM TSGZ_REGION_CODE
+        WHERE REGION_LEVEL IN ('PROVINCE', 'CITY')
+        ORDER BY CASE WHEN SORT_NO IS NULL THEN 1 ELSE 0 END,
+                 SORT_NO,
+                 REGION_CODE
+    </select>
+</mapper>

@@ -1,0 +1,116 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
+    "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.szkingdom.audit.module.techrisk.dao.securityorg.TechRiskSecurityOrgDao">
+
+    <select id="selectSyncOrganizations"
+        resultType="com.szkingdom.audit.module.techrisk.pojo.TechRiskOrganizationSourceItem">
+        SELECT
+            O.ORG_CODE orgCode,
+            O.ORG_NAME orgName,
+            O.ORG_FULL_NAME orgFullName,
+            D.DICT_ITEM_NAME categoryName,
+            O.CSRC_REGION_NAME regionName
+        FROM koca_org_info_base O
+        LEFT JOIN koca_sys_dictionary_item D
+            ON D.DICT_CODE = 'ORG_TYPE'
+            AND D.ORG_CODE = '-1'
+            AND D.DICT_ITEM = O.ORG_TYPE
+        WHERE O.UNIFIED_SOCIAL_CREDIT_CODE IS NOT NULL
+            AND TRIM(O.UNIFIED_SOCIAL_CREDIT_CODE) != ''
+        ORDER BY O.ORG_CODE
+    </select>
+
+    <select id="selectCiUnitFlags"
+        resultType="com.szkingdom.audit.module.techrisk.dao.securityorg.TechRiskSecurityOrgDao$CiUnitFlagRow">
+        SELECT O.ORG_CODE AS orgCode,
+               O.IS_CI_UNIT AS ciUnitFlag
+        FROM koca_org_info_base O
+        WHERE O.ORG_CODE IN
+        <foreach collection="orgCodes" item="orgCode" open="(" separator="," close=")">
+            #{orgCode}
+        </foreach>
+        ORDER BY O.ORG_CODE
+    </select>
+
+    <select id="selectSecurityEventCounts"
+        resultType="com.szkingdom.audit.module.techrisk.dao.securityorg.TechRiskSecurityOrgDao$SecurityEventCountRow">
+        SELECT E.ORG_CODE AS orgCode,
+               COUNT(1) AS eventCount
+        FROM TSGZ_LEDGER_SECURITY_EVENT E
+        WHERE E.DELETED_FLAG = 'N'
+          AND E.ORG_CODE IN
+        <foreach collection="orgCodes" item="orgCode" open="(" separator="," close=")">
+            #{orgCode}
+        </foreach>
+          AND E.OCCURRED_AT &gt;= #{startTime}
+        <choose>
+            <when test="endExclusive">
+                AND E.OCCURRED_AT &lt; #{endTime}
+            </when>
+            <otherwise>
+                AND E.OCCURRED_AT &lt;= #{endTime}
+            </otherwise>
+        </choose>
+        GROUP BY E.ORG_CODE
+        ORDER BY E.ORG_CODE
+    </select>
+
+    <select id="selectValues"
+        resultType="com.szkingdom.audit.module.techrisk.dao.securityorg.TechRiskSecurityOrgDao$IndicatorValueRow">
+        SELECT ORG_CODE AS orgCode,
+               PARENT_ID AS parentId,
+               INDICATOR_CODE AS metricCode,
+               INDICATOR_VALUE AS indicatorValue
+        FROM TSGZ_INDICATOR_DATA
+        WHERE ORG_CODE IN
+        <foreach collection="orgCodes" item="orgCode" open="(" separator="," close=")">
+            #{orgCode}
+        </foreach>
+          AND REPORT_YEAR = #{reportYear}
+          AND
+        <foreach collection="indicatorCodes" item="indicatorCode" open="(" separator=" OR " close=")">
+            (INDICATOR_CODE = #{indicatorCode}
+             OR INDICATOR_CODE LIKE CONCAT(#{indicatorCode}, '__'))
+        </foreach>
+        ORDER BY ID DESC
+    </select>
+
+    <sql id="latestKvValues">
+        WITH latest_report AS (
+            SELECT S.ORG_CODE, MAX(S.REPORT_YEAR) AS REPORT_YEAR
+            FROM TSGZ_INDICATOR_DATA S
+            WHERE S.REPORT_PERIOD = '年报'
+              AND S.ORG_CODE IN
+            <foreach collection="orgCodes" item="orgCode" open="(" separator="," close=")">
+                #{orgCode}
+            </foreach>
+            GROUP BY S.ORG_CODE
+        )
+        SELECT R.ORG_CODE AS orgCode,
+               R.REPORT_YEAR AS reportYear,
+               D.PARENT_ID AS parentId,
+               D.INDICATOR_CODE AS metricCode,
+               D.INDICATOR_VALUE AS indicatorValue
+        FROM latest_report R
+        LEFT JOIN TSGZ_INDICATOR_DATA D ON D.ORG_CODE = R.ORG_CODE
+            AND D.REPORT_YEAR = R.REPORT_YEAR
+            AND D.REPORT_PERIOD = '年报'
+            AND
+            <foreach collection="indicatorCodes" item="indicatorCode" open="(" separator=" OR " close=")">
+                (D.INDICATOR_CODE = #{indicatorCode}
+                 OR D.INDICATOR_CODE LIKE CONCAT(#{indicatorCode}, '__'))
+            </foreach>
+        ORDER BY D.ID DESC
+    </sql>
+
+    <select id="selectLatestAnnualValues"
+        resultType="com.szkingdom.audit.module.techrisk.dao.securityorg.TechRiskSecurityOrgDao$IndicatorValueRow">
+        <include refid="latestKvValues"/>
+    </select>
+
+    <select id="selectLatestRealtimeValues"
+        resultType="com.szkingdom.audit.module.techrisk.dao.securityorg.TechRiskSecurityOrgDao$IndicatorValueRow">
+        <include refid="latestKvValues"/>
+    </select>
+</mapper>

@@ -1,0 +1,20 @@
+.callback-item-dialog {
+  min-width: 800px;
+  .kui-icon-minus-circle {
+    color: var(--el-color-error);
+  }
+  .cell {
+    .kui-button + .kui-button {
+      margin-left: 0px;
+    }
+  }
+  .callback-item-body {
+    display: flex;
+    .left-side {
+      width: 160px;
+    }
+    .content {
+      flex: 1;
+    }
+  }
+}

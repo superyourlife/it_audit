@@ -1,0 +1,317 @@
+* {
+  margin: 0;
+  padding: 0;
+}
+body {
+  background: linear-gradient(0deg, #eaf0fa 0%, #edf0f6 100%);
+}
+a {
+  text-decoration: none;
+  color: inherit;
+}
+ul {
+  list-style-type: none;
+  padding: 0;
+  margin: 0;
+}
+li {
+  list-style-type: none;
+}
+.container {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  min-height: 100vh;
+  font-size: 16px;
+}
+.container .container-top {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 960px;
+  height: 80px;
+  background: #8797ae;
+  border-radius: 12px 12px 0px 0px;
+  color: #f5f5f5;
+}
+.container .container-top .container-top__tip {
+  color: #3f1b02;
+  background: #f3b03a;
+}
+.container .container-top .container-top__tip.new-version {
+  color: #76fbce;
+  background: transparent;
+}
+.container .container-content {
+  width: 960px;
+  padding: 32px 0;
+  background: #f9fbff;
+}
+.container .container-content .container-content__version {
+  display: flex;
+  width: 80%;
+  height: 180px;
+  margin: 20px auto;
+}
+.container .container-content .container-content__version.hidden {
+  display: none;
+}
+.container .container-content .container-content__version .container-content__version-left {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 6px;
+  width: 50%;
+  height: 100%;
+  border-radius: 10px 0 0 10px;
+  background: linear-gradient(180deg, #f3f8fc 0%, #c0d9eb 100%);
+  clip-path: polygon(0 0, 100% 0, calc(100% - 40px) 100%, 0 100%);
+  margin-left: 17px;
+  padding: 40px 0 0 80px;
+  box-sizing: border-box;
+  color: #559fd9;
+}
+.container .container-content .container-content__version .container-content__version-right {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 6px;
+  width: 50%;
+  height: 100%;
+  border-radius: 0 10px 10px 0;
+  background: linear-gradient(180deg, #eff5e7 0%, #dbeeea 100%);
+  clip-path: polygon(40px 0, 100% 0, 100% 100%, 0 100%);
+  margin-left: -35px;
+  padding: 40px 80px 0 0;
+  box-sizing: border-box;
+  color: #4ba286;
+}
+.container .container-content .container-content__version .short-line {
+  width: 30px;
+  height: 4px;
+  border-radius: 2px;
+  background: #8a97ac;
+}
+.container .container-content .windows,
+.container .container-content .mac,
+.container .container-content .linux {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 15px;
+  height: 100%;
+}
+.container .container-content .windows .container-content__text,
+.container .container-content .mac .container-content__text,
+.container .container-content .linux .container-content__text {
+  color: #1f1f1f;
+  font-size: 20px;
+  font-weight: 500;
+}
+.container .container-content .windows .container-content__btn,
+.container .container-content .mac .container-content__btn,
+.container .container-content .linux .container-content__btn {
+  height: 40px;
+  line-height: 40px;
+}
+.container .container-content .windows .container-content__btn .download-btn,
+.container .container-content .mac .container-content__btn .download-btn,
+.container .container-content .linux .container-content__btn .download-btn {
+  height: 22px;
+  line-height: 22px;
+  padding: 9px 19px;
+  border-radius: 21px;
+  font-weight: 500;
+  cursor: pointer;
+  margin: 0 6px;
+}
+.container .container-content .windows .container-content__btn .btn-left-container,
+.container .container-content .mac .container-content__btn .btn-left-container,
+.container .container-content .linux .container-content__btn .btn-left-container,
+.container .container-content .windows .container-content__btn .btn-right-container,
+.container .container-content .mac .container-content__btn .btn-right-container,
+.container .container-content .linux .container-content__btn .btn-right-container {
+  position: relative;
+}
+.container .container-content .windows .container-content__btn .btn-left-container .arrow-container,
+.container .container-content .mac .container-content__btn .btn-left-container .arrow-container,
+.container .container-content .linux .container-content__btn .btn-left-container .arrow-container,
+.container
+  .container-content
+  .windows
+  .container-content__btn
+  .btn-right-container
+  .arrow-container,
+.container .container-content .mac .container-content__btn .btn-right-container .arrow-container,
+.container .container-content .linux .container-content__btn .btn-right-container .arrow-container {
+  display: inline-flex;
+  justify-content: center;
+  align-items: center;
+  width: 14px;
+  height: 14px;
+  transform-origin: 63% 37%;
+  transform: rotate(135deg);
+  transition: 0.3s;
+}
+.container
+  .container-content
+  .windows
+  .container-content__btn
+  .btn-left-container
+  .arrow-container.up,
+.container .container-content .mac .container-content__btn .btn-left-container .arrow-container.up,
+.container
+  .container-content
+  .linux
+  .container-content__btn
+  .btn-left-container
+  .arrow-container.up,
+.container
+  .container-content
+  .windows
+  .container-content__btn
+  .btn-right-container
+  .arrow-container.up,
+.container .container-content .mac .container-content__btn .btn-right-container .arrow-container.up,
+.container
+  .container-content
+  .linux
+  .container-content__btn
+  .btn-right-container
+  .arrow-container.up {
+  transform: rotate(315deg);
+}
+.container
+  .container-content
+  .windows
+  .container-content__btn
+  .btn-left-container
+  .arrow-container
+  .arrow,
+.container
+  .container-content
+  .mac
+  .container-content__btn
+  .btn-left-container
+  .arrow-container
+  .arrow,
+.container
+  .container-content
+  .linux
+  .container-content__btn
+  .btn-left-container
+  .arrow-container
+  .arrow,
+.container
+  .container-content
+  .windows
+  .container-content__btn
+  .btn-right-container
+  .arrow-container
+  .arrow,
+.container
+  .container-content
+  .mac
+  .container-content__btn
+  .btn-right-container
+  .arrow-container
+  .arrow,
+.container
+  .container-content
+  .linux
+  .container-content__btn
+  .btn-right-container
+  .arrow-container
+  .arrow {
+  display: inline-block;
+  width: 8px;
+  height: 8px;
+  border-top: 1px solid rgba(0, 0, 0, 0.6);
+  border-right: 1px solid rgba(0, 0, 0, 0.6);
+}
+.container .container-content .windows .container-content__btn .container-content__btn-left,
+.container .container-content .mac .container-content__btn .container-content__btn-left,
+.container .container-content .linux .container-content__btn .container-content__btn-left,
+.container .container-content .linux .container-content__btn .container-content__btn-right {
+  border: 1px solid #0066ff;
+  color: #0066ff;
+}
+.container .container-content .windows .container-content__btn .container-content__btn-right,
+.container .container-content .mac .container-content__btn .container-content__btn-right {
+  border: 1px solid #545454;
+  color: #545454;
+}
+.container .container-content .linux .container-content__btn {
+  display: flex;
+  justify-content: center;
+}
+.container .container-content .linux .container-content__btn ul {
+  position: absolute;
+  top: 36px;
+  left: 42px;
+  width: 92px;
+  height: 80px;
+  padding: 6px;
+  background: #ffffff;
+  box-shadow: 0px 1px 8px 0px rgba(0, 0, 0, 0.1);
+  border-radius: 6px;
+  font-size: 14px;
+  transition: 0.3s;
+  display: none;
+}
+.container .container-content .linux .container-content__btn ul.show {
+  display: block;
+}
+.container .container-content .linux .container-content__btn ul li {
+  width: 92px;
+  height: 40px;
+  line-height: 40px;
+  border-radius: 8px;
+  padding-left: 10px;
+  box-sizing: border-box;
+  color: rgba(0, 0, 0, 0.94);
+  cursor: pointer;
+}
+.container .container-content .linux .container-content__btn ul li:hover {
+  background: #f7f9fb;
+}
+.container .container-content .linux .container-content__btn ul li a {
+  display: block;
+}
+.container-bottom {
+  width: 960px;
+  min-height: 90px;
+  background: #f9fbff;
+  border-radius: 0px 0px 12px 12px;
+  font-size: 14px;
+}
+.container-bottom .operate {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 16px;
+  height: 110px;
+  color: #444444;
+}
+.container-bottom .operate .view-sys-type {
+  cursor: pointer;
+}
+.container-bottom .operate .divider {
+  width: 1px;
+  height: 18px;
+  background: #e6e6e6;
+}
+.container-bottom .operate .view-guide {
+  color: #0066ff;
+  cursor: pointer;
+}
+.container-bottom .img-container img {
+  width: 960px;
+  padding: 0 90px 30px 90px;
+  box-sizing: border-box;
+  display: none;
+}
+.container-bottom .img-container img.show {
+  display: block;
+}

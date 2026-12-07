@@ -1,0 +1,153 @@
+.lc-sketch {
+  position: relative;
+  background-color: #fff;
+  &-backdrop {
+    position: absolute;
+    top: 18px;
+    left: 18px;
+    bottom: 0;
+    right: 0;
+    background-color: #fafcfe;
+    background-size: 36px 36px;
+    background-image: url(../../../assets/img/backdrop.png);
+    background-repeat: repeat repeat;
+  }
+  &-wrapper {
+    position: absolute;
+    transform-origin: left top;
+    right: 0;
+    bottom: 0;
+  }
+  &-ruler {
+    position: absolute;
+    background: #fff;
+    z-index: 9;
+    &.top {
+      border-bottom: 1px solid #d8d8d8;
+    }
+    &.left {
+      border-right: 1px solid #d8d8d8;
+    }
+  }
+  &-reference {
+    position: absolute;
+    background-color: red;
+    z-index: 9;
+    &:not(.fixed-line) {
+      pointer-events: none;
+    }
+    &.top {
+      width: 1px;
+      top: 0;
+      bottom: 0;
+      .lc-sketch-reference-delete {
+        position: absolute;
+        top: 25px;
+        left: -16px;
+        color: darkgray;
+        font-size: 12px;
+        cursor: pointer;
+      }
+      .lc-sketch-reference-value {
+        transform: translateX(calc(-100% - 4px));
+        background: #bad7fb;
+      }
+      &.fixed-line {
+        .lc-sketch-reference-value {
+          top: 18px;
+          background: unset;
+          color: darkgray;
+          font-size: 12px;
+          transform: unset;
+        }
+      }
+    }
+    &.left {
+      height: 1px;
+      left: 0;
+      right: 0;
+      .lc-sketch-reference-delete {
+        position: absolute;
+        left: 25px;
+        top: -16px;
+        color: darkgray;
+        font-size: 12px;
+        cursor: pointer;
+      }
+      .lc-sketch-reference-value {
+        transform: translateY(calc(-100% - 4px));
+        background: #bad7fb;
+      }
+      &.fixed-line {
+        .lc-sketch-reference-value {
+          left: 18px;
+          background: unset;
+          color: darkgray;
+          font-size: 10px;
+          transform: unset;
+        }
+      }
+    }
+    &-value {
+      position: absolute;
+      padding: 0 2px;
+      margin-left: 4px;
+      margin-top: 4px;
+      background: white;
+    }
+  }
+  &-locate-line {
+    position: absolute;
+    pointer-events: none;
+    &.vertical {
+      top: 0;
+      border-right: 1px dashed #0066ff;
+    }
+    &.horizontal {
+      left: 0;
+      border-bottom: 1px dashed #0066ff;
+    }
+  }
+  &-locate-line-value {
+    position: absolute;
+    color: #0066ff;
+    pointer-events: none;
+    transform: translate3d(-100%, -100%, 0);
+  }
+  &-scale-toolbar {
+    position: absolute;
+    transform: translate(-100%, -100%);
+    margin-top: -20px;
+    margin-left: -20px;
+    padding: 4px;
+    display: flex;
+    align-items: center;
+    border-radius: 10px;
+    background-color: #f5f5f5;
+    box-shadow: rgba(17, 17, 26, 0.1) 0px 4px 16px, rgba(17, 17, 26, 0.05) 0px 8px 32px;
+    &-icon {
+      width: 28px !important;
+      height: 28px !important;
+      border-radius: 8px;
+      cursor: pointer;
+      &.icon-checked {
+        background-color: #e9f1fe;
+      }
+      &:hover {
+        background-color: #e9f1fe;
+      }
+    }
+    &-label {
+      margin: 0 4px;
+      padding: 0 8px;
+      line-height: 28px;
+      text-align: center;
+      width: 55px;
+      height: 28px;
+      border-radius: 8px;
+      &:hover {
+        background-color: #e9f1fe;
+      }
+    }
+  }
+}

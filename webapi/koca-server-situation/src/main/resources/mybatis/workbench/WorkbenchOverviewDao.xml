@@ -1,0 +1,47 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.szkingdom.module.workbench.dao.WorkbenchOverviewDao">
+    <select id="selectWarningCategories" resultType="com.szkingdom.module.workbench.vo.response.WorkbenchOverviewVo$WarningCategory">
+        select notice_type noticeType, count(distinct notice_id) count
+        from TSGZ_WARN_NOTICE
+        where notice_status = 'PUBLISHED' and notice_type != 'DATA_QUALITY'
+        group by notice_type order by notice_type
+    </select>
+
+    <select id="selectLatestWarnings" resultType="com.szkingdom.module.warnNotice.vo.WarnNoticeListVo">
+        select n.notice_id noticeId, n.title, n.notice_type noticeType, n.notice_status noticeStatus,
+               n.deadline_time deadlineTime, n.publish_time publishTime,
+               (select count(distinct r.org_code) from TSGZ_WARN_RECEIPT r
+                where r.notice_id = n.notice_id) targetOrgCount,
+               (select count(distinct r.org_code) from TSGZ_WARN_RECEIPT r
+                where r.notice_id = n.notice_id and r.read_time is not null) readCount,
+               (select count(distinct r.org_code) from TSGZ_WARN_RECEIPT r
+                where r.notice_id = n.notice_id and r.feedback_status in ('SUBMITTED','FORM_REVIEW','FORM_RETURN','FORM_LATE','FORM_PASS')) feedbackCount,
+               (select count(distinct r.org_code) from TSGZ_WARN_RECEIPT r
+                where r.notice_id = n.notice_id and r.feedback_status in ('OVERDUE','FORM_LATE')) overdueCount
+        from TSGZ_WARN_NOTICE n
+        where n.notice_status in ('PENDING_AUDIT', 'AUDIT_REJECTED', 'PUBLISHED', 'COMPLETED')
+        order by coalesce(n.publish_time, n.updated_at, n.created_at) desc, n.notice_id desc
+        limit 4
+    </select>
+
+    <select id="selectLatestFillNotices" resultType="com.szkingdom.module.workNotice.vo.response.WorkNoticeListVo">
+        select notice_id noticeId, title, start_time startTime, deadline_time deadlineTime,
+               notice_status noticeStatus, created_at createdAt
+        from TSGZ_NOTICE_INFO
+        where notice_type = 'BS_NOTICE'
+        order by created_at desc, notice_id desc limit 6
+    </select>
+
+    <select id="selectDailyAuditCounts" resultType="com.szkingdom.module.workbench.vo.response.WorkbenchOverviewVo$DailyMetrics">
+        select cast(l.operate_date as date) as "date",
+               coalesce(sum(case when l.api_code = '/auth/login' then 1 else 0 end), 0) loginCount,
+               count(distinct l.operate_user_code) visitorCount
+        from koca_biz_log l
+        where l.operate_date &gt;= #{period.start} and l.operate_date &lt; #{period.endExclusive}
+        <include refid="com.szkingdom.module.operationStatistics.dao.OperationStatisticsDao.userScope">
+            <property name="userColumn" value="l.operate_user_code"/>
+        </include>
+        group by cast(l.operate_date as date) order by cast(l.operate_date as date)
+    </select>
+</mapper>

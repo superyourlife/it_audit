@@ -1,0 +1,24 @@
+.editable-component {
+  & .el-input {
+    font-size: 14px;
+    font-weight: 400;
+    text-align: left;
+    color: rgba(0, 0, 0, 0.8);
+    width: 200px;
+
+    & .el-input__wrapper {
+      padding: 0 3px;
+    }
+  }
+  & .read-component {
+    cursor: pointer;
+    width: 200px;
+    & .label {
+      font-size: 14px;
+      font-weight: bold;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+  }
+}

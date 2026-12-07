@@ -1,0 +1,11 @@
+.action-item {
+  display: flex;
+  :global {
+    .kui-select + .kui-select {
+      margin-left: 8px;
+    }
+  }
+}
+.sub-title {
+  font-weight: bold;
+}

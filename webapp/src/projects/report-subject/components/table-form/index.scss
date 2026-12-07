@@ -1,0 +1,48 @@
+.json-param-table-form {
+  & .json-table {
+    & .required {
+      color: red;
+      padding: 0 3px;
+    }
+
+    & [class*="el-table__row--level"] {
+      & .ghost-expand {
+        display: none !important;
+      }
+
+      & .el-form-item__error {
+        left: 11px !important;
+      }
+    }
+
+    & .el-table__row {
+      & .el-table__cell {
+        & .el-form-item {
+          width: 100%;
+        }
+        &:nth-child(1) {
+          & .el-form-item__content {
+            position: relative;
+            & .el-form-item__error {
+              position: absolute;
+              bottom: 0;
+              left: 31px;
+            }
+          }
+          & .ghost-expand {
+            display: inline-block;
+            width: 20px;
+            height: 1px;
+          }
+        }
+      }
+    }
+  }
+
+  &.el-form--inline .el-form-item {
+    margin: 2px 0;
+
+    & .el-form-item__error {
+    }
+  }
+}

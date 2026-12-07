@@ -1,0 +1,167 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<project xmlns="http://maven.apache.org/POM/4.0.0"
+         xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+         xsi:schemaLocation="http://maven.apache.org/POM/4.0.0 http://maven.apache.org/xsd/maven-4.0.0.xsd">
+    <modelVersion>4.0.0</modelVersion>
+
+    <groupId>org.example</groupId>
+    <artifactId>koca-workflow</artifactId>
+    <version>1.0-SNAPSHOT</version>
+
+    <properties>
+        <!--JDK版本-->
+        <java.version>17</java.version>
+        <maven.compiler.source>17</maven.compiler.source>
+        <maven.compiler.target>17</maven.compiler.target>
+    </properties>
+
+    <parent>
+        <groupId>com.szkingdom.koca.parent</groupId>
+        <artifactId>koca-parent</artifactId>
+        <version>7.0.1</version>
+        <relativePath/>
+    </parent>
+
+    <dependencies>
+        <!--框架-->
+        <dependency>
+            <groupId>com.szkingdom.koca.cloud</groupId>
+            <artifactId>koca-cloud-msa-starter</artifactId>
+            <exclusions>
+                <exclusion>
+                    <!-- 提供com.ctc.wstx.stax.WstxInputFactory，导致flowable的XMLInputFactory.newInstance()加载出该类-->
+                    <groupId>com.fasterxml.woodstox</groupId>
+                    <artifactId>woodstox-core</artifactId>
+                </exclusion>
+                <exclusion>
+                    <artifactId>spring-cloud-starter-netflix-eureka-client</artifactId>
+                    <groupId>org.springframework.cloud</groupId>
+                </exclusion>
+            </exclusions>
+        </dependency>
+        <!--nacos配置中心-->
+        <dependency>
+            <groupId>com.alibaba.cloud</groupId>
+            <artifactId>spring-cloud-starter-alibaba-nacos-config</artifactId>
+            <version>2021.1</version>
+        </dependency>
+        <dependency>
+            <groupId>com.alibaba.cloud</groupId>
+            <artifactId>spring-cloud-starter-alibaba-nacos-discovery</artifactId>
+        </dependency>
+
+        <!--springboot启动时连接nacos-->
+        <dependency>
+            <groupId>org.springframework.cloud</groupId>
+            <artifactId>spring-cloud-starter-bootstrap</artifactId>
+            <version>3.0.5</version>
+        </dependency>
+        <!--工作流适配koca模块-->
+        <!--   流程管理依赖     -->
+        <dependency>
+            <groupId>com.szkingdom.koca.admin</groupId>
+            <artifactId>koca-admin-workflow-boot-starter</artifactId>
+        </dependency>
+
+        <dependency>
+            <groupId>com.szkingdom.koca.admin</groupId>
+            <artifactId>koca-admin-user</artifactId>
+        </dependency>
+
+        <dependency>
+            <groupId>com.szkingdom.koca.admin</groupId>
+            <artifactId>koca-admin-workflow-adapter</artifactId>
+            <exclusions>
+                <exclusion>
+                    <groupId>com.szkingdom.koca.admin</groupId>
+                    <artifactId>koca-admin-user</artifactId>
+                </exclusion>
+            </exclusions>
+        </dependency>
+
+        <dependency>
+            <groupId>com.szkingdom.koca.admin</groupId>
+            <artifactId>koca-admin-workflow-page</artifactId>
+        </dependency>
+        <!-- 解决 SpringBoot3 找不到 javax.servlet 问题 -->
+        <dependency>
+            <groupId>javax.servlet</groupId>
+            <artifactId>javax.servlet-api</artifactId>
+            <version>4.0.1</version>
+            <scope>provided</scope>
+        </dependency>
+
+
+
+        <dependency>
+            <groupId>com.szkingdom.koca.boot</groupId>
+            <artifactId>koca-boot-starter-actuator</artifactId>
+        </dependency>
+        <dependency>
+            <groupId>com.szkingdom.koca.base</groupId>
+            <artifactId>koca-client</artifactId>
+        </dependency>
+        <dependency>
+            <groupId>com.szkingdom.koca.base</groupId>
+            <artifactId>koca-auth-web</artifactId>
+        </dependency>
+        <dependency>
+            <groupId>com.szkingdom.koca.boot</groupId>
+            <artifactId>koca-boot-starter-auth</artifactId>
+        </dependency>
+        <!--业务操作流水 客户端依赖-->
+        <!--<dependency>-->
+        <!--    <groupId>com.szkingdom.koca.admin</groupId>-->
+        <!--    <artifactId>koca-admin-biz-log-client</artifactId>-->
+        <!--</dependency>-->
+
+        <!-- Redis Session 依赖 -->
+        <dependency>
+            <groupId>org.springframework.boot</groupId>
+            <artifactId>spring-boot-starter-data-redis</artifactId>
+        </dependency>
+        <dependency>
+            <groupId>org.springframework.session</groupId>
+            <artifactId>spring-session-data-redis</artifactId>
+        </dependency>
+        <!--以及redis链接的包(或者lettuce)-->
+        <dependency>
+            <groupId>redis.clients</groupId>
+            <artifactId>jedis</artifactId>
+        </dependency>
+
+        <!-- mysql驱动包-->
+        <dependency>
+            <groupId>com.mysql</groupId>
+            <artifactId>mysql-connector-j</artifactId>
+        </dependency>
+
+        <!-- oracle驱动包-->
+        <dependency>
+            <groupId>com.oracle</groupId>
+            <artifactId>ojdbc7</artifactId>
+        </dependency>
+
+        <!-- mssql驱动包-->
+        <dependency>
+            <groupId>com.microsoft.sqlserver</groupId>
+            <artifactId>mssql-jdbc</artifactId>
+        </dependency>
+        <!-- 人大金仓驱动包-->
+        <dependency>
+            <groupId>com.kingbase</groupId>
+            <artifactId>kingbase8</artifactId>
+            <version>8.6.0</version>
+        </dependency>
+    </dependencies>
+
+    <build>
+        <plugins>
+            <plugin>
+                <groupId>org.springframework.boot</groupId>
+                <artifactId>spring-boot-maven-plugin</artifactId>
+            </plugin>
+        </plugins>
+    </build>
+
+</project>

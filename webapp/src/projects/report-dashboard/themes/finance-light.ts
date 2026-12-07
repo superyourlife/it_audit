@@ -1,0 +1,33 @@
+export default {
+  name: "reportDashboard.materials.global.themes.financeLight",
+  value: "finance-light",
+  colors: [
+    "#E2B890",
+    "#294C60",
+    "#E04D43",
+    "#324BCC",
+    "#9CADC8",
+    "#9D0800",
+    "#AD7F45",
+    "#3C4579",
+    "#97A1A6",
+    "#57A1B1",
+  ],
+  palette: {
+    backgroundColor: "rgba(255,255,255,1)",
+    rendererBgColor: "rgba(250,250,250,1)",
+    overlayBgColor: "rgba(246,247,250,1)",
+    borderColor: "rgba(229,230,235,1)",
+    shadowColor: "rgba(0,0,0,0.1)",
+    primaryFontColor: "rgba(29,33,41,1)",
+    secondaryFontColor: "#676B72",
+    axisLabelFontColor: "#737A87",
+    axisGridColor: "#f1f2f5",
+    axisDomainColor: "#d9dde4",
+    mapAreaColor: "rgba(240,242,245,1)",
+    mapHighlightAreaColor: "#294C60",
+    mapBorderColor: "#737A87",
+    // 鼠标 Hover 背景颜色
+    hoverBackgroundColor: "#f1f2f5",
+  },
+};

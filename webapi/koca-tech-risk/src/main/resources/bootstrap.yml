@@ -1,0 +1,30 @@
+spring:
+  application:
+    name: koca-tech-risk
+  config:
+    import:
+      - nacos:jdbc.yml?group=DEFAULT_GROUP&refreshEnabled=true
+      - nacos:mybatis.yml?group=DEFAULT_GROUP&refreshEnabled=true
+      - nacos:otherconfig.yml?group=DEFAULT_GROUP&refreshEnabled=true
+      - nacos:registry.yml?group=DEFAULT_GROUP&refreshEnabled=true
+      - nacos:custom-config.yml?group=DEFAULT_GROUP&refreshEnabled=true
+      - nacos:koca-tech-risk.yaml?group=DEFAULT_GROUP&refreshEnabled=true
+  cloud:
+    nacos:
+      config:
+        server-addr: 192.168.75.13:8848
+        file-extension: yaml
+        namespace: 8c5a2fc4-ad29-4f05-998b-0b0cf1343422
+
+# 关闭 Spring MVC 接口列表上报（配合 RegistryMetadataConfig 移除 bexApiListProvider），
+# 避免注册元数据 services_ext 超过 Nacos 单条 1024 字节限制（ErrCode:400）
+koca:
+  discovery:
+    instance:
+      api-provider:
+        request-mapping:
+          enabled: false
+# 打开sql日志
+mybatis:
+  configuration:
+    log-impl: org.apache.ibatis.logging.stdout.StdOutImpl

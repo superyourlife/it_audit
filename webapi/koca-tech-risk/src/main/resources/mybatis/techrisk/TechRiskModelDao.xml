@@ -1,0 +1,58 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.szkingdom.audit.module.techrisk.dao.TechRiskModelDao">
+    <sql id="tenantCondition"><choose><when test="tenantId != null and tenantId != ''">TENANT_ID = #{tenantId}</when><otherwise>TENANT_ID IS NULL</otherwise></choose></sql>
+    <sql id="modelTenantCondition"><choose><when test="tenantId != null and tenantId != ''">M.TENANT_ID = #{tenantId}</when><otherwise>M.TENANT_ID IS NULL</otherwise></choose></sql>
+    <sql id="entityTenantCondition"><choose><when test="entity.tenantId != null and entity.tenantId != ''">TENANT_ID = #{entity.tenantId}</when><otherwise>TENANT_ID IS NULL</otherwise></choose></sql>
+    <resultMap id="ModelMap" type="com.szkingdom.audit.module.techrisk.pojo.TechRiskModel">
+        <id column="ID" property="id"/><result column="TENANT_ID" property="tenantId"/>
+        <result column="DOMAIN_ID" property="domainId"/><result column="MODEL_NAME" property="modelName"/>
+        <result column="MODEL_CODE" property="modelCode"/><result column="MODEL_DESC" property="modelDesc"/>
+        <result column="DRAFT_VER_ID" property="draftVersionId"/><result column="ACTIVE_VER_ID" property="activeVersionId"/>
+        <result column="STATE" property="state"/><result column="CREATED_USER_NO" property="createdUserNo"/>
+        <result column="GMT_CREATED" property="gmtCreated"/><result column="MODIFIED_USER_NO" property="modifiedUserNo"/>
+        <result column="GMT_MODIFIED" property="gmtModified"/><result column="REVISION" property="revision"/>
+    </resultMap>
+    <select id="selectByQuery" resultType="com.szkingdom.audit.module.techrisk.pojo.vo.TechRiskModelListVo">
+        SELECT M.ID id, M.MODEL_NAME name, M.MODEL_CODE code, M.DOMAIN_ID domainId,
+               D.DOMAIN_NAME domainName, COALESCE(V.VERSION_NO, '-') AS "version",
+               COALESCE(T.STRATEGY_NAME, '-') strategy,
+               CASE WHEN M.ACTIVE_VER_ID IS NOT NULL THEN '已生效' ELSE '草稿' END status,
+               CASE WHEN B.ID IS NOT NULL THEN '运行中' ELSE '空闲' END execution
+        FROM TB_M_TR_MODEL M
+        JOIN TB_M_TR_DOMAIN D ON D.ID = M.DOMAIN_ID
+        LEFT JOIN TB_M_TR_MODEL_VER V ON V.ID = M.ACTIVE_VER_ID
+        LEFT JOIN TB_M_TR_TIME_STRATEGY T ON T.ID = V.TIME_STRATEGY_ID
+        LEFT JOIN TB_M_TR_RUN_BATCH B ON B.MODEL_ID = M.ID
+            AND (B.TENANT_ID = M.TENANT_ID OR (B.TENANT_ID IS NULL AND M.TENANT_ID IS NULL))
+            AND B.BATCH_STATUS IN ('PENDING', 'RUNNING', 'TERMINATING')
+        WHERE <include refid="modelTenantCondition"/> AND M.STATE = '1'
+        <if test="query.modelId != null and query.modelId != ''">AND M.ID = #{query.modelId}</if>
+        <if test="query.domainId != null and query.domainId != ''">AND M.DOMAIN_ID = #{query.domainId}</if>
+        <if test="query.keyword != null and query.keyword != ''">
+            AND (M.MODEL_NAME LIKE '%' || #{query.keyword} || '%' OR M.MODEL_CODE LIKE '%' || #{query.keyword} || '%')
+        </if>
+        <if test="query.state == 'DRAFT'">AND M.ACTIVE_VER_ID IS NULL</if>
+        <if test="query.state == 'ACTIVE'">AND M.ACTIVE_VER_ID IS NOT NULL</if>
+        ORDER BY M.GMT_CREATED DESC
+    </select>
+    <select id="selectById" resultMap="ModelMap">
+        SELECT * FROM TB_M_TR_MODEL WHERE <include refid="tenantCondition"/> AND ID = #{id}
+    </select>
+    <select id="selectByCode" resultMap="ModelMap">
+        SELECT * FROM TB_M_TR_MODEL WHERE <include refid="tenantCondition"/> AND DOMAIN_ID = #{domainId} AND MODEL_CODE = #{modelCode}
+    </select>
+    <insert id="insert">
+        INSERT INTO TB_M_TR_MODEL (ID,TENANT_ID,DOMAIN_ID,MODEL_NAME,MODEL_CODE,MODEL_DESC,DRAFT_VER_ID,
+          ACTIVE_VER_ID,STATE,CREATED_USER_NO,GMT_CREATED,MODIFIED_USER_NO,GMT_MODIFIED,REVISION)
+        VALUES (#{entity.id},#{entity.tenantId},#{entity.domainId},#{entity.modelName},#{entity.modelCode},
+          #{entity.modelDesc},#{entity.draftVersionId},#{entity.activeVersionId},#{entity.state},
+          #{entity.createdUserNo},#{entity.gmtCreated},#{entity.modifiedUserNo},#{entity.gmtModified},#{entity.revision})
+    </insert>
+    <update id="update">
+        UPDATE TB_M_TR_MODEL SET MODEL_NAME=#{entity.modelName},MODEL_DESC=#{entity.modelDesc},
+          DRAFT_VER_ID=#{entity.draftVersionId},ACTIVE_VER_ID=#{entity.activeVersionId},
+          MODIFIED_USER_NO=#{entity.modifiedUserNo},GMT_MODIFIED=#{entity.gmtModified},REVISION=REVISION+1
+        WHERE <include refid="entityTenantCondition"/> AND ID=#{entity.id} AND REVISION=#{entity.revision}
+    </update>
+</mapper>

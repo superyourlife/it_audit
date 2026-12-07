@@ -1,0 +1,81 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.szkingdom.module.safeManage.dao.AppSecurityNewsDao">
+    <resultMap id="RecordMap" type="com.szkingdom.module.safeManage.model.AppSecurityNews">
+        <id column="ID" property="id"/>
+        <result column="CREATED_BY" property="createdBy"/>
+        <result column="CREATED_AT" property="createdAt"/>
+        <result column="UPDATED_BY" property="updatedBy"/>
+        <result column="UPDATED_AT" property="updatedAt"/>
+        <result column="TITLE" property="title"/>
+        <result column="NEWS_TYPE" property="type"/>
+        <result column="PUBLISH_DATE" property="date"/>
+        <result column="CONTENT" property="content"/>
+    </resultMap>
+    <sql id="Columns">ID, CREATED_BY, CREATED_AT, UPDATED_BY, UPDATED_AT, TITLE, NEWS_TYPE, PUBLISH_DATE, CONTENT</sql>
+    <sql id="PageWhere">
+        WHERE DELETED_FLAG = 'N'
+        <if test="title != null and title != ''">
+            AND TITLE LIKE CONCAT('%', #{title}, '%')
+        </if>
+        <if test="type != null and type != ''">
+            AND NEWS_TYPE = #{type}
+        </if>
+        <if test="dateFrom != null">
+            AND PUBLISH_DATE &gt;= #{dateFrom}
+        </if>
+        <if test="dateTo != null">
+            AND PUBLISH_DATE &lt;= #{dateTo}
+        </if>
+    </sql>
+    <select id="selectPage" resultMap="RecordMap">
+        SELECT ID, CREATED_BY, CREATED_AT, UPDATED_BY, UPDATED_AT, TITLE, NEWS_TYPE, PUBLISH_DATE
+        FROM TSGZ_APP_NEWS
+        <include refid="PageWhere"/>
+        ORDER BY PUBLISH_DATE DESC, CREATED_AT DESC, ID DESC
+    </select>
+    <select id="selectForExport" resultMap="RecordMap">
+        SELECT <include refid="Columns"/> FROM TSGZ_APP_NEWS
+        <include refid="PageWhere"/>
+        ORDER BY PUBLISH_DATE DESC, CREATED_AT DESC, ID DESC
+    </select>
+    <select id="selectById" resultMap="RecordMap">
+        SELECT <include refid="Columns"/> FROM TSGZ_APP_NEWS
+        WHERE ID = #{id} AND DELETED_FLAG = 'N'
+    </select>
+    <update id="update">
+        UPDATE TSGZ_APP_NEWS SET
+            TITLE = #{title},
+            NEWS_TYPE = #{type},
+            PUBLISH_DATE = #{date},
+            CONTENT = #{content},
+            UPDATED_BY = #{updatedBy}, UPDATED_AT = #{updatedAt}
+        WHERE ID = #{id} AND DELETED_FLAG = 'N'
+    </update>
+    <update id="logicalDelete">
+        UPDATE TSGZ_APP_NEWS
+        SET DELETED_FLAG = 'Y', UPDATED_BY = #{user}, UPDATED_AT = CURRENT_TIMESTAMP
+        WHERE ID = #{id} AND DELETED_FLAG = 'N'
+    </update>
+    <insert id="insert">
+        INSERT INTO TSGZ_APP_NEWS (ID, CREATED_BY, CREATED_AT, UPDATED_BY, UPDATED_AT, TITLE, NEWS_TYPE, PUBLISH_DATE, CONTENT, DELETED_FLAG)
+        VALUES (#{id}, #{createdBy}, #{createdAt}, #{updatedBy}, #{updatedAt}, #{title}, #{type}, #{date}, #{content}, 'N')
+    </insert>
+    <select id="selectAttachments" resultType="com.szkingdom.module.safeManage.model.AppSecurityAttachment">
+        SELECT ATTACHMENT_ID AS attachmentId, FILE_ID AS fileId, FILE_NAME AS fileName,
+               FILE_TYPE AS fileType, FILE_SIZE AS fileSize
+        FROM TSGZ_APP_NEWS_ATTACHMENT WHERE NEWS_ID = #{newsId} ORDER BY SOURCE_ORDER, ATTACHMENT_ID
+    </select>
+    <delete id="deleteAttachments">
+        DELETE FROM TSGZ_APP_NEWS_ATTACHMENT WHERE NEWS_ID = #{newsId}
+    </delete>
+    <insert id="insertAttachments">
+        INSERT INTO TSGZ_APP_NEWS_ATTACHMENT
+        (ATTACHMENT_ID, NEWS_ID, FILE_ID, FILE_NAME, FILE_TYPE, FILE_SIZE, SOURCE_ORDER)
+        VALUES
+        <foreach collection="rows" item="row" index="i" separator=",">
+            (#{row.attachmentId}, #{newsId}, #{row.fileId}, #{row.fileName}, #{row.fileType}, #{row.fileSize}, #{i})
+        </foreach>
+    </insert>
+</mapper>
+

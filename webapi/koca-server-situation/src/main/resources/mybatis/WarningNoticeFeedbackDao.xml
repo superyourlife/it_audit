@@ -1,0 +1,393 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.szkingdom.module.warningnotice.dao.WarningNoticeFeedbackDao">
+
+    <sql id="tenantFilterF">
+        <choose>
+            <when test="tenantId != null and tenantId != ''">
+                and f.tenant_id = #{tenantId,jdbcType=VARCHAR}
+            </when>
+            <otherwise>
+                and f.tenant_id is null
+            </otherwise>
+        </choose>
+    </sql>
+
+    <sql id="tenantFilterR">
+        <choose>
+            <when test="tenantId != null and tenantId != ''">
+                and r.tenant_id = #{tenantId,jdbcType=VARCHAR}
+            </when>
+            <otherwise>
+                and r.tenant_id is null
+            </otherwise>
+        </choose>
+    </sql>
+
+    <sql id="tenantFilterN">
+        <choose>
+            <when test="tenantId != null and tenantId != ''">
+                and n.tenant_id = #{tenantId,jdbcType=VARCHAR}
+            </when>
+            <otherwise>
+                and n.tenant_id is null
+            </otherwise>
+        </choose>
+    </sql>
+
+    <sql id="auditListColumns">
+        f.feedback_id feedbackId,
+        r.receipt_id receiptId,
+        n.notice_id noticeId,
+        n.notice_no noticeNo,
+        n.title,
+        n.notice_type noticeType,
+        r.org_code orgCode,
+        r.org_name orgName,
+        f.dispose_conclusion disposeConclusion,
+        f.finish_time finishTime,
+        f.contact_name contactName,
+        f.contact_phone contactPhone,
+        f.feedback_content feedbackContent,
+        f.audit_status auditStatus,
+        r.process_instance_id processInstanceId,
+        r.workflow_status workflowStatus,
+        r.workflow_node workflowNode,
+        a.audit_opinion auditOpinion,
+        a.auditor_name auditorName,
+        n.publish_time publishTime,
+        n.deadline_time deadlineTime,
+        f.submit_time submitTime,
+        a.audit_time auditTime
+    </sql>
+
+    <sql id="latestAuditJoin">
+        left join TB_IT_AUDIT_WN_AUDIT a on a.feedback_id = f.feedback_id
+            <choose>
+                <when test="tenantId != null and tenantId != ''">
+                    and a.tenant_id = #{tenantId,jdbcType=VARCHAR}
+                </when>
+                <otherwise>
+                    and a.tenant_id is null
+                </otherwise>
+            </choose>
+            and not exists (
+                select 1
+                from TB_IT_AUDIT_WN_AUDIT a2
+                where a2.feedback_id = a.feedback_id
+            <choose>
+                <when test="tenantId != null and tenantId != ''">
+                    and a2.tenant_id = #{tenantId,jdbcType=VARCHAR}
+                </when>
+                <otherwise>
+                    and a2.tenant_id is null
+                </otherwise>
+            </choose>
+                  and (
+                      a2.audit_time &gt; a.audit_time
+                      or (a2.audit_time = a.audit_time and a2.audit_id &gt; a.audit_id)
+                  )
+            )
+    </sql>
+
+    <sql id="feedbackColumns">
+        feedback_id feedbackId,
+        tenant_id tenantId,
+        receipt_id receiptId,
+        notice_id noticeId,
+        org_code orgCode,
+        org_name orgName,
+        dispose_conclusion disposeConclusion,
+        finish_time finishTime,
+        contact_name contactName,
+        contact_phone contactPhone,
+        feedback_content feedbackContent,
+        submit_status submitStatus,
+        audit_status auditStatus,
+        process_instance_id processInstanceId,
+        workflow_node workflowNode,
+        submitter_no submitterNo,
+        submitter_name submitterName,
+        submit_time submitTime,
+        create_time createTime,
+        update_time updateTime
+    </sql>
+
+    <select id="selectAuditPage" resultType="com.szkingdom.module.warningnotice.vo.response.AuditListVo">
+        select <include refid="auditListColumns" />
+        from TB_IT_AUDIT_WN_FEEDBACK f
+        join TB_IT_AUDIT_WN_RECEIPT r on f.receipt_id = r.receipt_id
+        join TB_IT_AUDIT_WN_NOTICE n on f.notice_id = n.notice_id
+        <include refid="latestAuditJoin" />
+        where f.submit_status = 'SUBMITTED'
+        <include refid="tenantFilterF" />
+        <include refid="tenantFilterR" />
+        <include refid="tenantFilterN" />
+        <if test="keyword != null and keyword != ''">
+            and (
+                n.title like #{keyword}
+                or r.org_name like #{keyword}
+                or n.notice_no like #{keyword}
+            )
+        </if>
+        <if test="noticeType != null and noticeType != ''">
+            and n.notice_type = #{noticeType}
+        </if>
+        <if test="auditStatus != null and auditStatus != ''">
+            and f.audit_status = #{auditStatus}
+        </if>
+        <if test="orgCode != null and orgCode != ''">
+            and r.org_code = #{orgCode}
+        </if>
+        <if test="tab != null and tab == 'pending'">
+            and f.audit_status = 'AUDITING'
+        </if>
+        <if test="tab != null and tab == 'passed'">
+            and f.audit_status = 'PASSED'
+        </if>
+        <if test="tab != null and tab == 'rejected'">
+            and f.audit_status = 'REJECTED'
+        </if>
+        <if test="startTime != null">
+            and f.submit_time &gt;= #{startTime}
+        </if>
+        <if test="endTime != null">
+            and f.submit_time &lt;= #{endTime}
+        </if>
+        order by f.submit_time desc
+    </select>
+
+    <select id="selectAuditByNoticeId" resultType="com.szkingdom.module.warningnotice.vo.response.AuditListVo">
+        select <include refid="auditListColumns" />
+        from TB_IT_AUDIT_WN_FEEDBACK f
+        join TB_IT_AUDIT_WN_RECEIPT r on f.receipt_id = r.receipt_id
+        join TB_IT_AUDIT_WN_NOTICE n on f.notice_id = n.notice_id
+        <include refid="latestAuditJoin" />
+        where f.notice_id = #{noticeId}
+        <include refid="tenantFilterF" />
+        <include refid="tenantFilterR" />
+        <include refid="tenantFilterN" />
+        order by f.submit_time desc
+    </select>
+
+    <select id="selectAuditByReceiptId" resultType="com.szkingdom.module.warningnotice.vo.response.AuditListVo">
+        select <include refid="auditListColumns" />
+        from TB_IT_AUDIT_WN_FEEDBACK f
+        join TB_IT_AUDIT_WN_RECEIPT r on f.receipt_id = r.receipt_id
+        join TB_IT_AUDIT_WN_NOTICE n on f.notice_id = n.notice_id
+        <include refid="latestAuditJoin" />
+        where f.receipt_id = #{receiptId}
+        <include refid="tenantFilterF" />
+        <include refid="tenantFilterR" />
+        <include refid="tenantFilterN" />
+        order by f.submit_time desc
+    </select>
+
+    <select id="selectAuditByReceiptIdAndOrg" resultType="com.szkingdom.module.warningnotice.vo.response.AuditListVo">
+        select <include refid="auditListColumns" />
+        from TB_IT_AUDIT_WN_FEEDBACK f
+        join TB_IT_AUDIT_WN_RECEIPT r on f.receipt_id = r.receipt_id
+        join TB_IT_AUDIT_WN_NOTICE n on f.notice_id = n.notice_id
+        <include refid="latestAuditJoin" />
+        where f.receipt_id = #{receiptId}
+          and r.org_code = #{orgCode}
+        <include refid="tenantFilterF" />
+        <include refid="tenantFilterR" />
+        <include refid="tenantFilterN" />
+        order by f.submit_time desc
+    </select>
+
+    <select id="selectInstitutionPage" resultType="com.szkingdom.module.warningnotice.vo.response.ReceiptListVo">
+        select
+            r.receipt_id receiptId,
+            n.notice_id noticeId,
+            n.notice_no noticeNo,
+            n.title,
+            n.notice_type noticeType,
+            n.urgency_level urgencyLevel,
+            n.publish_org publishOrg,
+            r.org_code orgCode,
+            r.org_name orgName,
+            coalesce(nullif(d_org_type.dict_item_name, ''), r.org_type) orgType,
+            r.read_status readStatus,
+            r.feedback_status feedbackStatus,
+            r.audit_status auditStatus,
+            r.process_instance_id processInstanceId,
+            r.workflow_status workflowStatus,
+            r.workflow_node workflowNode,
+            case
+                when r.workflow_status is not null
+                 and (n.long_term_flag is null or n.long_term_flag not in ('1', 'Y'))
+                 and n.deadline_time is not null
+                 and n.deadline_time &lt; current_timestamp
+                 and r.feedback_status in ('PENDING', 'DRAFT', 'REJECTED')
+                 and coalesce(r.audit_status, 'NONE') &lt;&gt; 'PASSED'
+                then '1'
+                else '0'
+            end overdueFlag,
+            n.publish_time publishTime,
+            n.deadline_time deadlineTime,
+            f.submit_time submitTime
+        from TB_IT_AUDIT_WN_RECEIPT r
+        join TB_IT_AUDIT_WN_NOTICE n on r.notice_id = n.notice_id
+        left join koca_sys_dictionary_item d_org_type
+            on d_org_type.dict_code = 'ORG_TYPE'
+           and d_org_type.org_code = '-1'
+           and d_org_type.dict_item = r.org_type
+        left join TB_IT_AUDIT_WN_FEEDBACK f on f.receipt_id = r.receipt_id
+            <choose>
+                <when test="tenantId != null and tenantId != ''">
+                    and f.tenant_id = #{tenantId,jdbcType=VARCHAR}
+                </when>
+                <otherwise>
+                    and f.tenant_id is null
+                </otherwise>
+            </choose>
+            and not exists (
+                select 1
+                from TB_IT_AUDIT_WN_FEEDBACK f2
+                where f2.receipt_id = f.receipt_id
+                <choose>
+                    <when test="tenantId != null and tenantId != ''">
+                        and f2.tenant_id = #{tenantId,jdbcType=VARCHAR}
+                    </when>
+                    <otherwise>
+                        and f2.tenant_id is null
+                    </otherwise>
+                </choose>
+                  and (
+                      f2.update_time &gt; f.update_time
+                      or (f2.update_time = f.update_time and f2.feedback_id &gt; f.feedback_id)
+                  )
+            )
+        where n.status &lt;&gt; 'DRAFT'
+        <include refid="tenantFilterR" />
+        <include refid="tenantFilterN" />
+        <if test="keyword != null and keyword != ''">
+            and (
+                n.title like #{keyword}
+                or n.notice_no like #{keyword}
+            )
+        </if>
+        <if test="noticeType != null and noticeType != ''">
+            and n.notice_type = #{noticeType}
+        </if>
+        <if test="urgencyLevel != null and urgencyLevel != ''">
+            and n.urgency_level = #{urgencyLevel}
+        </if>
+        <if test="feedbackStatus != null and feedbackStatus != ''">
+            and r.feedback_status = #{feedbackStatus}
+        </if>
+        <if test="auditStatus != null and auditStatus != ''">
+            and r.audit_status = #{auditStatus}
+        </if>
+        <if test="orgCode != null and orgCode != ''">
+            and r.org_code = #{orgCode}
+        </if>
+        <if test="startTime != null">
+            and n.publish_time &gt;= #{startTime}
+        </if>
+        <if test="endTime != null">
+            and n.publish_time &lt;= #{endTime}
+        </if>
+        order by n.publish_time desc
+    </select>
+
+    <select id="selectFeedback" resultType="com.szkingdom.module.warningnotice.model.WarningNoticeFeedback">
+        select <include refid="feedbackColumns" />
+        from TB_IT_AUDIT_WN_FEEDBACK f
+        where feedback_id = #{feedbackId}
+        <include refid="tenantFilterF" />
+    </select>
+
+    <select id="selectLatestByReceipt" resultType="com.szkingdom.module.warningnotice.model.WarningNoticeFeedback">
+        select <include refid="feedbackColumns" />
+        from TB_IT_AUDIT_WN_FEEDBACK f
+        where receipt_id = #{receiptId}
+        <include refid="tenantFilterF" />
+          and not exists (
+              select 1
+              from TB_IT_AUDIT_WN_FEEDBACK f2
+              where f2.receipt_id = f.receipt_id
+              <choose>
+                  <when test="tenantId != null and tenantId != ''">
+                      and f2.tenant_id = #{tenantId,jdbcType=VARCHAR}
+                  </when>
+                  <otherwise>
+                      and f2.tenant_id is null
+                  </otherwise>
+              </choose>
+                and (
+                    f2.update_time &gt; f.update_time
+                    or (f2.update_time = f.update_time and f2.feedback_id &gt; f.feedback_id)
+                )
+          )
+    </select>
+
+    <insert id="insertFeedback" parameterType="com.szkingdom.module.warningnotice.model.WarningNoticeFeedback">
+        insert into TB_IT_AUDIT_WN_FEEDBACK(
+            feedback_id, tenant_id, receipt_id, notice_id, org_code, org_name, dispose_conclusion, finish_time,
+            contact_name, contact_phone, feedback_content, submit_status, audit_status, process_instance_id,
+            workflow_node, submitter_no, submitter_name, submit_time, create_time, update_time
+        ) values (
+            #{feedbackId}, #{tenantId,jdbcType=VARCHAR}, #{receiptId}, #{noticeId}, #{orgCode}, #{orgName}, #{disposeConclusion},
+            #{finishTime}, #{contactName}, #{contactPhone}, #{feedbackContent}, #{submitStatus}, #{auditStatus},
+            #{processInstanceId}, #{workflowNode}, #{submitterNo}, #{submitterName}, #{submitTime}, #{createTime},
+            #{updateTime}
+        )
+    </insert>
+
+    <update id="updateFeedback" parameterType="com.szkingdom.module.warningnotice.model.WarningNoticeFeedback">
+        update TB_IT_AUDIT_WN_FEEDBACK
+        set
+            dispose_conclusion = #{disposeConclusion},
+            finish_time = #{finishTime},
+            contact_name = #{contactName},
+            contact_phone = #{contactPhone},
+            feedback_content = #{feedbackContent},
+            submit_status = #{submitStatus},
+            audit_status = #{auditStatus},
+            process_instance_id = #{processInstanceId},
+            workflow_node = #{workflowNode},
+            submitter_no = #{submitterNo},
+            submitter_name = #{submitterName},
+            submit_time = #{submitTime},
+            update_time = #{updateTime}
+        where feedback_id = #{feedbackId}
+        <choose>
+            <when test="tenantId != null and tenantId != ''">
+                and tenant_id = #{tenantId,jdbcType=VARCHAR}
+            </when>
+            <otherwise>
+                and tenant_id is null
+            </otherwise>
+        </choose>
+    </update>
+
+    <update id="updateReceiptStatus">
+        update TB_IT_AUDIT_WN_RECEIPT
+        set feedback_status = #{feedbackStatus},
+            audit_status = #{auditStatus},
+            update_time = current_timestamp
+        where receipt_id = #{receiptId}
+        <choose>
+            <when test="tenantId != null and tenantId != ''">
+                and tenant_id = #{tenantId,jdbcType=VARCHAR}
+            </when>
+            <otherwise>
+                and tenant_id is null
+            </otherwise>
+        </choose>
+    </update>
+
+    <insert id="insertAudit" parameterType="com.szkingdom.module.warningnotice.model.WarningNoticeAudit">
+        insert into TB_IT_AUDIT_WN_AUDIT(
+            audit_id, tenant_id, feedback_id, receipt_id, notice_id, audit_result, audit_opinion,
+            process_instance_id, workflow_node, auditor_no, auditor_name, audit_time
+        ) values (
+            #{auditId}, #{tenantId,jdbcType=VARCHAR}, #{feedbackId}, #{receiptId}, #{noticeId}, #{auditResult}, #{auditOpinion},
+            #{processInstanceId}, #{workflowNode}, #{auditorNo}, #{auditorName}, #{auditTime}
+        )
+    </insert>
+
+</mapper>

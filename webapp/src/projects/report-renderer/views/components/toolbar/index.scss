@@ -1,0 +1,17 @@
+.toolbar-wrap {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 0 6px;
+  border: 1px solid #aaaaaa;
+  border-radius: 4px;
+  margin-bottom: 6px;
+  .toolbar {
+    flex: 1 1 auto;
+    display: flex;
+    align-items: center;
+    width: 100%;
+    overflow: visible;
+    font-size: 14px;
+  }
+}

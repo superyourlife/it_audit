@@ -1,0 +1,15 @@
+.subject-panel {
+  width: 100%;
+  height: 100%;
+  overflow: auto;
+
+  padding: 10px;
+
+  & .add-subject-main {
+    & .selected-subject {
+      margin-top: 10px;
+      padding: 0 10px;
+      // color: var(--kui-color-primary-l10);
+    }
+  }
+}

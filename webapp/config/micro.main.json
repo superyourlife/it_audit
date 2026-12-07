@@ -1,0 +1,22 @@
+{
+  "MICRO_APPS": [
+    {
+      "name": "admin-basic",
+      "entries": {
+        "dev": "http://localhost:7001/admin-basic/",
+        "prod": "http://localhost:7001/admin-basic/"
+      },
+      "container": "#admin-basic-container",
+      "prefixPath": "#/admin-basic"
+    },
+    {
+      "name": "test",
+      "entries": {
+        "dev": "http://localhost:7002/examples/composition/test/aehyok.html",
+        "prod": "http://localhost:7002/examples/composition/test/aehyok.html"
+      },
+      "container": "#test",
+      "prefixPath": "#/test"
+    }
+  ]
+}

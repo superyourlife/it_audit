@@ -1,0 +1,74 @@
+.group-title {
+  display: flex;
+  align-items: center;
+  > span {
+    font-weight: bold;
+  }
+}
+
+.group-item {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  width: 100%;
+  overflow: hidden;
+  cursor: pointer;
+  line-height: 32px;
+  padding: 0 12px;
+  border-radius: 2px;
+  font-size: 12px;
+  overflow: hidden;
+  white-space: nowrap;
+  :global {
+    .kui-button {
+      display: none;
+      padding: 0;
+    }
+  }
+  &:hover,
+  &.active {
+    background-color: var(--kui-color-primary-l1);
+    :global {
+      .kui-button {
+        display: inline-block;
+        margin-left: 10px;
+      }
+    }
+  }
+}
+
+.group-list {
+  height: 100%;
+  display: flex;
+  flex-direction: column;
+  :global {
+    .field-wrap {
+      flex: 1;
+      overflow: hidden;
+    }
+    .field-body {
+      height: 100%;
+    }
+  }
+  //   :global {
+  //     .kui-list-node {
+  //       &.is-current,
+  //       &:hover {
+  //         .kui-button {
+  //           display: inline-block;
+  //         }
+  //       }
+  //     }
+  //   }
+}
+
+.component-management {
+  :global {
+    .kui-field > .field-header {
+      padding-bottom: 12px;
+      > .field-title-wrap {
+        min-height: 32px;
+      }
+    }
+  }
+}

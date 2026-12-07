@@ -1,0 +1,32 @@
+:global(.lc-web-root) {
+  // background: #fff !important;
+  // padding: 16px !important;
+}
+.form-wrapper {
+  min-height: 100%;
+  display: flex;
+  flex-direction: column;
+  .form-title {
+    width: 100%;
+    height: 56px;
+    line-height: 56px;
+    font-size: 24px;
+    font-weight: bold;
+    text-align: center;
+    color: #fff;
+    background-color: #4995ff;
+  }
+  .form-content {
+    padding: 24px 40px;
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+  }
+  :global(.el-form) {
+    flex: 1;
+  }
+  .kui-form.lc-form,
+  .kui-form.lc-form.el-form--inline {
+    padding: 24px 40px;
+  }
+}

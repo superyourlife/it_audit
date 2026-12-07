@@ -1,0 +1,436 @@
+{
+  "batchId": "1574374359538208834",
+  "generatedAt": "2026-11-23 10:43:21",
+  "metrics": [
+    {
+      "modelMetricId": "OVS559eb902f40e32c69ac12faa0c759",
+      "metricCode": "OV_CORE_DATA_ORG_COUNT",
+      "metricName": "涉及重要及核心数据机构数量",
+      "categoryName": null,
+      "displayValue": "1",
+      "displayUnit": "家",
+      "resultStatus": "SUCCESS",
+      "errorMessage": null
+    },
+    {
+      "modelMetricId": "OVS5a3c4368d35498e546cf75863e00d",
+      "metricCode": "OV_DATA_RISK_ASSESSED_ORG_COUNT",
+      "metricName": "通过数据安全风险评估的机构数量",
+      "categoryName": null,
+      "displayValue": "1",
+      "displayUnit": "家",
+      "resultStatus": "SUCCESS",
+      "errorMessage": null
+    },
+    {
+      "modelMetricId": "OVM9ed4545beb87883f046f72a7ef60f",
+      "metricCode": "2040102_ORG_COUNT_ONEYARE",
+      "metricName": "本年度行业攻防演练参与机构数",
+      "categoryName": null,
+      "displayValue": "1",
+      "displayUnit": null,
+      "resultStatus": "SUCCESS",
+      "errorMessage": null
+    },
+    {
+      "modelMetricId": "OVSc457a1deef561daa777337fe0caef",
+      "metricCode": "OV_DATA_EXPORT_ASSESSED_ORG_COUNT",
+      "metricName": "数据出境安全评估机构数量",
+      "categoryName": null,
+      "displayValue": "0",
+      "displayUnit": "家",
+      "resultStatus": "SUCCESS",
+      "errorMessage": null
+    },
+    {
+      "modelMetricId": "OVM196a64c6f83ce8a0108f7eb9b1b1b",
+      "metricCode": "1060109_DISCOUNT_P",
+      "metricName": "行业重要信息系统开发商数量",
+      "categoryName": null,
+      "displayValue": "1",
+      "displayUnit": "家",
+      "resultStatus": "SUCCESS",
+      "errorMessage": null
+    },
+    {
+      "modelMetricId": "OVS1a38322a01fa80ac8e0802366194c",
+      "metricCode": "OV_DB_GC_RATIO",
+      "metricName": "数据库产品国产化率",
+      "categoryName": null,
+      "displayValue": "33.3",
+      "displayUnit": "%",
+      "resultStatus": "SUCCESS",
+      "errorMessage": null
+    },
+    {
+      "modelMetricId": "OVMec85f3e63a65bf26932ba92bdcf60",
+      "metricCode": "1100104_SUM",
+      "metricName": "个人信息数据总量",
+      "categoryName": null,
+      "displayValue": "706.20",
+      "displayUnit": null,
+      "resultStatus": "SUCCESS",
+      "errorMessage": null
+    },
+    {
+      "modelMetricId": "OVS286aebf7718d7cbec66cd16b36745",
+      "metricCode": "OV_MW_GC_RATIO",
+      "metricName": "中间件产品国产化率",
+      "categoryName": null,
+      "displayValue": "33.3",
+      "displayUnit": "%",
+      "resultStatus": "SUCCESS",
+      "errorMessage": null
+    },
+    {
+      "modelMetricId": "OVM5d567462535719ab7adccf8bef3c3",
+      "metricCode": "1100103_SUM",
+      "metricName": "重要及核心数据总量",
+      "categoryName": null,
+      "displayValue": "1366.90",
+      "displayUnit": null,
+      "resultStatus": "SUCCESS",
+      "errorMessage": null
+    },
+    {
+      "modelMetricId": "OVSf7452259ad46082b208418fa82740",
+      "metricCode": "OV_CPU_GC_RATIO",
+      "metricName": "中央处理器国产化率",
+      "categoryName": null,
+      "displayValue": "100.0",
+      "displayUnit": "%",
+      "resultStatus": "SUCCESS",
+      "errorMessage": null
+    },
+    {
+      "modelMetricId": "OVSdad57d2e92a846848ac1ddc758a82",
+      "metricCode": "OV_DRILL_ORG_RATIO",
+      "metricName": "本年度攻防演练参与机构比例",
+      "categoryName": null,
+      "displayValue": "0.2",
+      "displayUnit": "%",
+      "resultStatus": "SUCCESS",
+      "errorMessage": null
+    },
+    {
+      "modelMetricId": "OVS3f129f99c037245c55b45db88569f",
+      "metricCode": "OV_SERVER_GC_RATIO",
+      "metricName": "服务器国产化率",
+      "categoryName": null,
+      "displayValue": "100.0",
+      "displayUnit": "%",
+      "resultStatus": "SUCCESS",
+      "errorMessage": null
+    },
+    {
+      "modelMetricId": "OVMbcdc75d792f3d2bfe1cc07c809eb3",
+      "metricCode": "1101001_SUM",
+      "metricName": "重要及核心数据数量",
+      "categoryName": null,
+      "displayValue": "2",
+      "displayUnit": null,
+      "resultStatus": "SUCCESS",
+      "errorMessage": null
+    },
+    {
+      "modelMetricId": "OVS248905adb4dc587124cb52ec4132d",
+      "metricCode": "OV_CLOUD_GC_RATIO",
+      "metricName": "云平台国产化率",
+      "categoryName": null,
+      "displayValue": "100.0",
+      "displayUnit": "%",
+      "resultStatus": "SUCCESS",
+      "errorMessage": null
+    },
+    {
+      "modelMetricId": "OVM4255fa6e5b562000ccb9663777dae",
+      "metricCode": "1060108_IS_ZZYF_SUM_D_1060101_SUM",
+      "metricName": "自建的重要信息系统比例",
+      "categoryName": null,
+      "displayValue": "0.00",
+      "displayUnit": "%",
+      "resultStatus": "SUCCESS",
+      "errorMessage": null
+    },
+    {
+      "modelMetricId": "OVM14dbf8499c6235bb02a9b66bbf6bf",
+      "metricCode": "1060304_SUM_D_1060101_SUM",
+      "metricName": "具备异地灾备的重要信息系统比例",
+      "categoryName": null,
+      "displayValue": "100.00",
+      "displayUnit": "%",
+      "resultStatus": "SUCCESS",
+      "errorMessage": null
+    },
+    {
+      "modelMetricId": "OVM8d97660d3143544ccf4ca6c9d48f4",
+      "metricCode": "1060302_SUM_D_1060101_SUM",
+      "metricName": "具备同城灾备的重要信息系统比例",
+      "categoryName": null,
+      "displayValue": "0.00",
+      "displayUnit": "%",
+      "resultStatus": "SUCCESS",
+      "errorMessage": null
+    },
+    {
+      "modelMetricId": "OVM42545e1c41e8a31d799e3f897d8d6",
+      "metricCode": "XP_FWQ_Y_GC_R_P",
+      "metricName": "芯片/服务器/云国产厂商占比",
+      "categoryName": null,
+      "displayValue": "100",
+      "displayUnit": "%",
+      "resultStatus": "SUCCESS",
+      "errorMessage": null
+    },
+    {
+      "modelMetricId": "OVMe1f1891e42a8fba341c9c5611a98d",
+      "metricCode": "SJK_ZJJ_GC_R_P",
+      "metricName": "数据库/中间件国产厂商占比",
+      "categoryName": null,
+      "displayValue": "43",
+      "displayUnit": "%",
+      "resultStatus": "SUCCESS",
+      "errorMessage": null
+    },
+    {
+      "modelMetricId": "OVS26ed497340a173a9ed26c839f0fc6",
+      "metricCode": "OV_SYS_STRESS_TEST_RATIO",
+      "metricName": "开展过压力测试的重要信息系统比例",
+      "categoryName": null,
+      "displayValue": "100.0",
+      "displayUnit": "%",
+      "resultStatus": "SUCCESS",
+      "errorMessage": null
+    },
+    {
+      "modelMetricId": "OVSa5b52eb4f90f0b75b8ccdd0504c2e",
+      "metricCode": "OV_IT_STAFF_RATIO",
+      "metricName": "IT人员比例",
+      "categoryName": null,
+      "displayValue": "7.8",
+      "displayUnit": "%",
+      "resultStatus": "SUCCESS",
+      "errorMessage": null
+    },
+    {
+      "modelMetricId": "OVM7896324b33943f5b69e11d315fad7",
+      "metricCode": "1020102_SUM",
+      "metricName": "行业信息科技人员总数",
+      "categoryName": null,
+      "displayValue": "56",
+      "displayUnit": null,
+      "resultStatus": "SUCCESS",
+      "errorMessage": null
+    },
+    {
+      "modelMetricId": "OVSf753da8a553e1d5ed447f02d134e1",
+      "metricCode": "OV_IT_INVEST_RATIO",
+      "metricName": "信息技术投入占比",
+      "categoryName": null,
+      "displayValue": "5.3",
+      "displayUnit": "%",
+      "resultStatus": "SUCCESS",
+      "errorMessage": null
+    },
+    {
+      "modelMetricId": "OVM75e18c4ecd8b265b64aa7b9edcfe9",
+      "metricCode": "2020103_ORG_COUNT_ONEYARE",
+      "metricName": "通过密评的机构数量",
+      "categoryName": null,
+      "displayValue": "1",
+      "displayUnit": null,
+      "resultStatus": "SUCCESS",
+      "errorMessage": null
+    },
+    {
+      "modelMetricId": "OVS0477eb4550173ee95313729412ee4",
+      "metricCode": "OV_IT_OUTSOURCE_RATIO",
+      "metricName": "信息科技外包人员比例",
+      "categoryName": null,
+      "displayValue": "31.7",
+      "displayUnit": "%",
+      "resultStatus": "SUCCESS",
+      "errorMessage": null
+    },
+    {
+      "modelMetricId": "OVMf7c0db598953d7cb650de0f429320",
+      "metricCode": "2030103_COUNT_ORG_ONEYEAR",
+      "metricName": "通过关基保护评估的机构数量",
+      "categoryName": null,
+      "displayValue": "0",
+      "displayUnit": null,
+      "resultStatus": "SUCCESS",
+      "errorMessage": null
+    },
+    {
+      "modelMetricId": "OVSb552b4d48fddcda5d01bfb186e87c",
+      "metricCode": "OV_CI_SEC_STAFF_RATIO",
+      "metricName": "关基机构网络安全人员比例",
+      "categoryName": null,
+      "displayValue": "--",
+      "displayUnit": "%",
+      "resultStatus": "EMPTY",
+      "errorMessage": "范围内没有有效数据（空值、不适用或未报送）"
+    },
+    {
+      "modelMetricId": "OVM2950e427f8535b561a43f37b63a94",
+      "metricCode": "IS_GJ_JG_SUM",
+      "metricName": "关基机构数量",
+      "categoryName": null,
+      "displayValue": "7",
+      "displayUnit": null,
+      "resultStatus": "SUCCESS",
+      "errorMessage": null
+    },
+    {
+      "modelMetricId": "OVS6820712f873a9393f0dbd4d919eb8",
+      "metricCode": "OV_CI_SEC_INVEST_RATIO",
+      "metricName": "关基机构网络安全投入比例",
+      "categoryName": null,
+      "displayValue": "--",
+      "displayUnit": "%",
+      "resultStatus": "EMPTY",
+      "errorMessage": "范围内没有有效数据（空值、不适用或未报送）"
+    },
+    {
+      "modelMetricId": "OVS30145d78ff1463def27126b457944",
+      "metricCode": "OV_CI_ASSESSED_ORG_RATIO",
+      "metricName": "通过关基保护评估的机构比例",
+      "categoryName": null,
+      "displayValue": "0.0",
+      "displayUnit": "%",
+      "resultStatus": "SUCCESS",
+      "errorMessage": null
+    },
+    {
+      "modelMetricId": "OVS9e5f2439ef5182868647a230e586c",
+      "metricCode": "OV_SYS_OUTSOURCED_RATIO",
+      "metricName": "外购的重要信息系统比例",
+      "categoryName": null,
+      "displayValue": "33.3",
+      "displayUnit": "%",
+      "resultStatus": "SUCCESS",
+      "errorMessage": null
+    },
+    {
+      "modelMetricId": "OVMa9aaf71ddc31e899b9f5b9ec34ce9",
+      "metricCode": "1030101_SUM",
+      "metricName": "年度信息技术投入总额",
+      "categoryName": null,
+      "displayValue": "7280.60",
+      "displayUnit": "元",
+      "resultStatus": "SUCCESS",
+      "errorMessage": null
+    },
+    {
+      "modelMetricId": "OVSb87a743720c3f252065059d188bb9",
+      "metricCode": "OV_SYS_DR_RATIO",
+      "metricName": "具备同城or异地灾备的重要信息系统比例",
+      "categoryName": null,
+      "displayValue": "100.0",
+      "displayUnit": "%",
+      "resultStatus": "SUCCESS",
+      "errorMessage": null
+    },
+    {
+      "modelMetricId": "OVM3afa82e4a9fefc823a22fb321a3b8",
+      "metricCode": "1060603_IN_ONEYARE_SUM",
+      "metricName": "重要系统一年内测试的数量",
+      "categoryName": null,
+      "displayValue": "3",
+      "displayUnit": null,
+      "resultStatus": "SUCCESS",
+      "errorMessage": null
+    },
+    {
+      "modelMetricId": "OVS9ac58bcdf33c8fecfe2a1d5a93c72",
+      "metricCode": "1090108_IS_TRUE_SUM_N",
+      "metricName": "涉及交易的人工智能大模型数量",
+      "categoryName": null,
+      "displayValue": "0",
+      "displayUnit": "个",
+      "resultStatus": "SUCCESS",
+      "errorMessage": null
+    },
+    {
+      "modelMetricId": "OVM9205e34a9258720ca10be549580b1",
+      "metricCode": "1060108_IS_ZZYF_SUM",
+      "metricName": "自建重要信息系统数量",
+      "categoryName": null,
+      "displayValue": "0",
+      "displayUnit": null,
+      "resultStatus": "SUCCESS",
+      "errorMessage": null
+    },
+    {
+      "modelMetricId": "OVS37fcb4d8da47c5c0bbaeea4a7d04c",
+      "metricCode": "OV_AI_FILED_RATIO",
+      "metricName": "人工智能模型备案覆盖率",
+      "categoryName": null,
+      "displayValue": "0.0",
+      "displayUnit": "%",
+      "resultStatus": "SUCCESS",
+      "errorMessage": null
+    },
+    {
+      "modelMetricId": "OVM08ed42b002e1f736f75174e7aaf70",
+      "metricCode": "1060302_SUM",
+      "metricName": "拥有同城灾备的系统数量",
+      "categoryName": null,
+      "displayValue": "0",
+      "displayUnit": null,
+      "resultStatus": "SUCCESS",
+      "errorMessage": null
+    },
+    {
+      "modelMetricId": "OVS9723097c4705d8efcd81905410522",
+      "metricCode": "OV_AI_DOMESTIC_RATIO",
+      "metricName": "人工智能模型国产厂商占比",
+      "categoryName": null,
+      "displayValue": "100.0",
+      "displayUnit": "%",
+      "resultStatus": "SUCCESS",
+      "errorMessage": null
+    },
+    {
+      "modelMetricId": "OVM97a5a1cc4fc7fc7ca124e0dc7aa56",
+      "metricCode": "1060304_SUM",
+      "metricName": "拥有异地灾备的系统数量",
+      "categoryName": null,
+      "displayValue": "3",
+      "displayUnit": null,
+      "resultStatus": "SUCCESS",
+      "errorMessage": null
+    },
+    {
+      "modelMetricId": "OVM1de5d81dd26da41428a9705d9d899",
+      "metricCode": "AQSJ_SUM",
+      "metricName": "网络安全事件数",
+      "categoryName": null,
+      "displayValue": "3",
+      "displayUnit": "起",
+      "resultStatus": "SUCCESS",
+      "errorMessage": null
+    },
+    {
+      "modelMetricId": "OVM932fb96c808d295d0330d2ddd9215",
+      "metricCode": "1060101_SUM",
+      "metricName": "重要系统数量",
+      "categoryName": null,
+      "displayValue": "3",
+      "displayUnit": null,
+      "resultStatus": "SUCCESS",
+      "errorMessage": null
+    },
+    {
+      "modelMetricId": "OVMec8694533abd26d17524e5e533980",
+      "metricCode": "2010104_GTE3_SUM",
+      "metricName": "三级及以上等保系统数量",
+      "categoryName": null,
+      "displayValue": "0",
+      "displayUnit": "个",
+      "resultStatus": "SUCCESS",
+      "errorMessage": null
+    }
+  ]
+}

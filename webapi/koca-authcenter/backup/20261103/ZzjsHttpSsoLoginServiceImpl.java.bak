@@ -1,0 +1,230 @@
+package com.szkingdom.module.custom.ssoLogin.service.impl;
+
+import com.szkingdom.koca.admin.user.constant.UserConstant;
+import com.szkingdom.koca.admin.user.dao.UserBaseInfoDao;
+import com.szkingdom.koca.admin.user.dao.UserOrgInfoDao;
+import com.szkingdom.koca.admin.user.service.UserInfoService;
+import com.szkingdom.koca.admin.user.util.TrustedPrincipalCovertUtils;
+import com.szkingdom.koca.admin.user.vo.response.UserInfoResponseVo;
+import com.szkingdom.koca.admin.user.vo.response.UserOrgInfoResultVo;
+import com.szkingdom.koca.auth.bean.AuthRole;
+import com.szkingdom.koca.auth.bean.TrustedPrincipal;
+import com.szkingdom.koca.auth.security.authentication.token.TokenAuthHandlerDelegate;
+import com.szkingdom.module.custom.ssoLogin.client.ZzjsHttpCasClient;
+import com.szkingdom.module.custom.ssoLogin.exception.ZzjsHttpSsoErrorCode;
+import com.szkingdom.module.custom.ssoLogin.exception.ZzjsHttpSsoLoginException;
+import com.szkingdom.module.custom.ssoLogin.model.ZzjsHttpAuthenticationSuccess;
+import com.szkingdom.module.custom.ssoLogin.model.ZzjsHttpCasAttributes;
+import com.szkingdom.module.custom.ssoLogin.model.ZzjsHttpCasResponse;
+import com.szkingdom.module.custom.ssoLogin.service.ZzjsHttpSsoLoginService;
+import com.szkingdom.module.custom.ssoLogin.vo.response.SsoLoginResponse;
+import lombok.RequiredArgsConstructor;
+import lombok.extern.slf4j.Slf4j;
+import org.apache.commons.lang3.StringUtils;
+import org.springframework.stereotype.Service;
+
+import java.util.ArrayList;
+import java.util.Set;
+
+/**
+ * 中证技术 HTTP SSO 登录业务编排。
+ *
+ * <p>本类只负责登录业务流程编排，外部 HTTP 通信交给
+ * {@link ZzjsHttpCasClient}，本地用户数据由框架提供的 DAO 和 Service 负责，
+ * Token 由系统认证组件负责生成。</p>
+ *
+ * <p>完整流程如下：</p>
+ *
+ * <ol>
+ *     <li>校验 ticket 参数；</li>
+ *     <li>调用证网 CAS serviceValidate 接口；</li>
+ *     <li>读取证网返回的 user、id 和 account；</li>
+ *     <li>校验证网账号是否锁定或禁用；</li>
+ *     <li>按 account、id、user 的顺序匹配本地用户编号；</li>
+ *     <li>校验本地用户是否注销、锁定或冻结；</li>
+ *     <li>查询本地角色和组织信息并生成系统 Token；</li>
+ *     <li>组装登录响应。</li>
+ * </ol>
+ */
+@Slf4j
+@Service("zzjsHttpSsoLoginService")
+@RequiredArgsConstructor
+public class ZzjsHttpSsoLoginServiceImpl implements ZzjsHttpSsoLoginService {
+
+    private final ZzjsHttpCasClient casClient;
+    private final UserBaseInfoDao userBaseInfoDao;
+    private final UserInfoService userInfoService;
+    private final UserOrgInfoDao userOrgInfoDao;
+    private final TokenAuthHandlerDelegate tokenAuthHandlerDelegate;
+
+    /**
+     * 执行中证技术 HTTP SSO 登录。
+     *
+     * <p>证网用户标识的匹配优先级为：{@code attributes.account}、
+     * {@code attributes.id}、{@code authenticationSuccess.user}。这样既兼容证网
+     * 返回完整属性的场景，也兼容只返回基础 user 标识的场景。</p>
+     *
+     * @param ticket 前端传入的证网 CAS ticket
+     * @return 登录成功后的本系统 Token 和外部用户标识
+     * @throws ZzjsHttpSsoLoginException ticket 无效、外部用户状态异常、本地用户不存在
+     *                                   或本地用户状态异常时抛出
+     */
+    @Override
+    public SsoLoginResponse login(String ticket) {
+        validateTicket(ticket);
+
+        ZzjsHttpCasResponse casResponse = casClient.validateTicket(ticket);
+        ZzjsHttpAuthenticationSuccess authenticationSuccess =
+                getAuthenticationSuccess(casResponse);
+        ZzjsHttpCasAttributes attributes = authenticationSuccess.getAttributes();
+
+        String user = StringUtils.trimToNull(authenticationSuccess.getUser());
+        String userId = attributes == null
+                ? null
+                : StringUtils.trimToNull(attributes.getId());
+        String account = attributes == null
+                ? null
+                : StringUtils.trimToNull(attributes.getAccount());
+
+        if (StringUtils.isAllBlank(account, userId, user)) {
+            throw new ZzjsHttpSsoLoginException(
+                    ZzjsHttpSsoErrorCode.TICKET_CHECK_FAILED,
+                    "证网 CAS 返回的用户标识为空");
+        }
+
+        validateExternalUserStatus(attributes);
+        UserInfoResponseVo localUser = findLocalUser(account, userId, user);
+        validateLocalUserStatus(localUser);
+
+        String token = createToken(localUser);
+        return new SsoLoginResponse(0, token, user, userId, account);
+    }
+
+    /**
+     * 校验前端传入的 ticket。
+     *
+     * @param ticket 前端传入的 CAS ticket
+     * @throws ZzjsHttpSsoLoginException ticket 为空或只包含空白字符时抛出
+     */
+    private void validateTicket(String ticket) {
+        if (StringUtils.isBlank(ticket)) {
+            throw new ZzjsHttpSsoLoginException(
+                    ZzjsHttpSsoErrorCode.INVALID_PARAMETER,
+                    "证网 CAS ticket 不能为空");
+        }
+    }
+
+    /**
+     * 从 CAS 返回对象中提取认证成功节点。
+     *
+     * <p>CAS 认证失败时通常不会返回 authenticationSuccess 节点，因此不能只判断
+     * 最外层对象是否为空。</p>
+     *
+     * @param casResponse CAS 客户端转换后的响应对象
+     * @return 认证成功节点
+     * @throws ZzjsHttpSsoLoginException 返回对象为空或缺少认证成功节点时抛出
+     */
+    private ZzjsHttpAuthenticationSuccess getAuthenticationSuccess(
+            ZzjsHttpCasResponse casResponse) {
+        if (casResponse == null
+                || casResponse.getServiceResponse() == null
+                || casResponse.getServiceResponse().getAuthenticationSuccess() == null) {
+            throw new ZzjsHttpSsoLoginException(
+                    ZzjsHttpSsoErrorCode.TICKET_CHECK_FAILED,
+                    "证网 CAS 返回内容未找到 authenticationSuccess");
+        }
+        return casResponse.getServiceResponse().getAuthenticationSuccess();
+    }
+
+    /**
+     * 校验证网侧用户状态。
+     *
+     * <p>证网状态字段采用单字符标识：{@code accountLocked=T} 表示账号锁定，
+     * {@code accountEnabled=F} 表示账号禁用。只要命中任一不可登录状态，就不再
+     * 查询本地用户或生成 Token。</p>
+     *
+     * @param attributes 证网返回的用户属性
+     * @throws ZzjsHttpSsoLoginException 证网用户被锁定或禁用时抛出
+     */
+    private void validateExternalUserStatus(ZzjsHttpCasAttributes attributes) {
+        if (attributes == null) {
+            return;
+        }
+        if ("T".equalsIgnoreCase(attributes.getAccountLocked())) {
+            throw new ZzjsHttpSsoLoginException(
+                    ZzjsHttpSsoErrorCode.EXTERNAL_USER_LOCKED);
+        }
+        if ("F".equalsIgnoreCase(attributes.getAccountEnabled())) {
+            throw new ZzjsHttpSsoLoginException(
+                    ZzjsHttpSsoErrorCode.EXTERNAL_USER_DISABLED);
+        }
+    }
+
+    /**
+     * 根据证网用户标识查询本地用户。
+     *
+     * <p>候选值按照 account、id、user 的顺序依次查询，首次查询到用户即停止。
+     * 该策略避免因为证网不同环境返回字段不一致而导致同一用户无法登录。</p>
+     *
+     * @param account 证网用户账号
+     * @param userId 证网用户 ID
+     * @param user CAS authenticationSuccess.user 基础用户标识
+     * @return 本地用户信息
+     * @throws ZzjsHttpSsoLoginException 所有候选标识都无法匹配本地用户时抛出
+     */
+    private UserInfoResponseVo findLocalUser(String account, String userId, String user) {
+        String[] candidates = {account, userId, user};
+        for (String candidate : candidates) {
+            if (StringUtils.isBlank(candidate)) {
+                continue;
+            }
+            UserInfoResponseVo localUser = userBaseInfoDao.getInfoByUserNo(candidate);
+            if (localUser != null) {
+                return localUser;
+            }
+        }
+        log.warn("本系统不存在证网用户，account={}, userId={}, user={}", account, userId, user);
+        throw new ZzjsHttpSsoLoginException(ZzjsHttpSsoErrorCode.LOCAL_USER_NOT_FOUND);
+    }
+
+    /**
+     * 校验本地用户状态。
+     *
+     * <p>本地用户状态由 {@link UserConstant} 定义。注销、锁定和冻结用户均不能
+     * 通过第三方 SSO 绕过本系统的账号状态控制。</p>
+     *
+     * @param userInfo 本地用户信息
+     * @throws ZzjsHttpSsoLoginException 本地用户注销、锁定或冻结时抛出
+     */
+    private void validateLocalUserStatus(UserInfoResponseVo userInfo) {
+        if (UserConstant.USER_STATUS_CANCEL.equals(userInfo.getUserStatus())) {
+            throw new ZzjsHttpSsoLoginException(ZzjsHttpSsoErrorCode.LOCAL_USER_CANCELLED);
+        }
+        if (UserConstant.USER_STATUS_LOCK.equals(userInfo.getUserStatus())) {
+            throw new ZzjsHttpSsoLoginException(ZzjsHttpSsoErrorCode.LOCAL_USER_LOCKED);
+        }
+        if (UserConstant.USER_STATUS_FREEZE.equals(userInfo.getUserStatus())) {
+            throw new ZzjsHttpSsoLoginException(ZzjsHttpSsoErrorCode.LOCAL_USER_FROZEN);
+        }
+    }
+
+    /**
+     * 组装可信主体并生成本系统 Token。
+     *
+     * <p>Token 生成前需要将本地用户、角色和组织信息转换成认证组件使用的
+     * {@code TrustedPrincipal}，确保通过 SSO 登录后具备与普通登录一致的权限上下文。</p>
+     *
+     * @param userInfo 已通过状态校验的本地用户
+     * @return 本系统认证 Token
+     */
+    private String createToken(UserInfoResponseVo userInfo) {
+        Set<AuthRole> roleSet = userInfoService.getRoleSet(userInfo.getUserNo());
+        UserOrgInfoResultVo userOrgInfo = userOrgInfoDao.getVoByUserNo(userInfo.getUserNo());
+        TrustedPrincipal trustedPrincipal = TrustedPrincipalCovertUtils.covert(
+                userInfo,
+                userOrgInfo,
+                roleSet,
+                new ArrayList<>());
+        return tokenAuthHandlerDelegate.createToken(trustedPrincipal);
+    }
+}

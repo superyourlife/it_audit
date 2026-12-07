@@ -1,0 +1,33 @@
+export default {
+  record: {
+    xiaoxi_jilu: "message record",
+    chakan: "show",
+    chaxun: "query",
+    qizhi_shijian: "timeRange",
+    xiaoxi_id: "ID",
+    xiaoxi_leixing: "type",
+    xiaoxi_zhuangtai: "status",
+    liushuihao: "serial number",
+    xiaoxi_xindao: "channel",
+    xiaoxi_baowen: "body",
+    shengchanzhe_fuwuming: "producer service name",
+    xiaofeizhe_fuwuming: "consumer service name",
+    cuowu_leixing: "error type",
+    cuowu_xiangqing: "error detail",
+    gengxin_shijian: "update time",
+    chuangjian_shijian: "create time",
+    beizhu: "remark",
+    bianji: "edit",
+    xiugai_chenggong: "update success",
+    xiugai_shibai: "update fail",
+    queren: "confirm",
+    quxiao: "cancel",
+    xiaoxi_chongfa: "message resend",
+    chongfa_chenggong: "resend success",
+    chongfa_shibai: "resend fail",
+    queren_chongfa: "confirm resend message？",
+    chongfa: "resend",
+    xiugai: "update",
+    shanchu: "delete"
+  }
+};

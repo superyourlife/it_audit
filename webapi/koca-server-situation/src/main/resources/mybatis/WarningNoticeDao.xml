@@ -1,0 +1,574 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.szkingdom.module.warningnotice.dao.WarningNoticeDao">
+
+    <sql id="noticeTenantFilter">
+        <choose>
+            <when test="tenantId != null and tenantId != ''">
+                and n.tenant_id = #{tenantId,jdbcType=VARCHAR}
+            </when>
+            <otherwise>
+                and n.tenant_id is null
+            </otherwise>
+        </choose>
+    </sql>
+
+    <sql id="receiptTenantFilter">
+        <choose>
+            <when test="tenantId != null and tenantId != ''">
+                and r.tenant_id = #{tenantId,jdbcType=VARCHAR}
+            </when>
+            <otherwise>
+                and r.tenant_id is null
+            </otherwise>
+        </choose>
+    </sql>
+
+    <sql id="receiptOverdueExpression">
+        case
+            when r.workflow_status is not null
+             and (n.long_term_flag is null or n.long_term_flag not in ('1', 'Y'))
+             and n.deadline_time is not null
+             and n.deadline_time &lt; current_timestamp
+             and r.feedback_status in ('PENDING', 'DRAFT', 'REJECTED')
+             and coalesce(r.audit_status, 'NONE') &lt;&gt; 'PASSED'
+            then '1'
+            else '0'
+        end
+    </sql>
+
+    <sql id="receiptListColumns">
+        r.receipt_id receiptId,
+        r.notice_id noticeId,
+        n.notice_no noticeNo,
+        n.title,
+        n.notice_type noticeType,
+        n.urgency_level urgencyLevel,
+        n.publish_org publishOrg,
+        r.org_code orgCode,
+        r.org_name orgName,
+        coalesce(nullif(d_org_type.dict_item_name, ''), r.org_type) orgType,
+        r.read_status readStatus,
+        r.feedback_status feedbackStatus,
+        r.audit_status auditStatus,
+        r.process_instance_id processInstanceId,
+        r.workflow_status workflowStatus,
+        r.workflow_node workflowNode,
+        <include refid="receiptOverdueExpression" /> overdueFlag,
+        n.publish_time publishTime,
+        n.deadline_time deadlineTime,
+        f.submit_time submitTime
+    </sql>
+
+    <sql id="receiptOrgTypeDictJoin">
+        left join koca_sys_dictionary_item d_org_type
+            on d_org_type.dict_code = 'ORG_TYPE'
+           and d_org_type.org_code = '-1'
+           and d_org_type.dict_item = r.org_type
+    </sql>
+
+    <sql id="latestFeedbackJoin">
+        left join TB_IT_AUDIT_WN_FEEDBACK f on f.receipt_id = r.receipt_id
+            <choose>
+                <when test="tenantId != null and tenantId != ''">
+                    and f.tenant_id = #{tenantId,jdbcType=VARCHAR}
+                </when>
+                <otherwise>
+                    and f.tenant_id is null
+                </otherwise>
+            </choose>
+            and not exists (
+                select 1
+                from TB_IT_AUDIT_WN_FEEDBACK f2
+                where f2.receipt_id = f.receipt_id
+            <choose>
+                <when test="tenantId != null and tenantId != ''">
+                    and f2.tenant_id = #{tenantId,jdbcType=VARCHAR}
+                </when>
+                <otherwise>
+                    and f2.tenant_id is null
+                </otherwise>
+            </choose>
+                  and (
+                      f2.update_time &gt; f.update_time
+                      or (f2.update_time = f.update_time and f2.feedback_id &gt; f.feedback_id)
+                  )
+            )
+    </sql>
+
+    <select id="selectNoticePage" resultType="com.szkingdom.module.warningnotice.vo.response.NoticeListVo">
+        select
+            n.notice_id noticeId,
+            n.notice_no noticeNo,
+            n.title,
+            n.notice_type noticeType,
+            n.urgency_level urgencyLevel,
+            n.feedback_required feedbackRequired,
+            n.status,
+            n.important_flag importantFlag,
+            n.publish_time publishTime,
+            n.deadline_time deadlineTime,
+            n.creator_name creatorName,
+            sum(case when r.workflow_status is not null then 1 else 0 end) targetOrgCount,
+            sum(case when r.workflow_status is not null and r.feedback_status in ('SUBMITTED','AUDITING','PASSED','REJECTED') then 1 else 0 end) feedbackCount,
+            sum(case when r.workflow_status is not null and r.audit_status = 'AUDITING' then 1 else 0 end) auditPendingCount,
+            sum(case when <include refid="receiptOverdueExpression" /> = '1' then 1 else 0 end) overdueCount
+        from TB_IT_AUDIT_WN_NOTICE n
+        left join TB_IT_AUDIT_WN_RECEIPT r on n.notice_id = r.notice_id
+        <choose>
+            <when test="tenantId != null and tenantId != ''">
+                and r.tenant_id = #{tenantId,jdbcType=VARCHAR}
+            </when>
+            <otherwise>
+                and r.tenant_id is null
+            </otherwise>
+        </choose>
+        where 1 = 1
+        <include refid="noticeTenantFilter" />
+        <if test="creatorNo != null and creatorNo != ''">
+            and n.creator_no = #{creatorNo,jdbcType=VARCHAR}
+        </if>
+        <if test="keyword != null and keyword != ''">
+            and (
+                n.title like #{keyword}
+                or n.notice_no like #{keyword}
+                or r.org_name like #{keyword}
+            )
+        </if>
+        <if test="status != null and status != ''">
+            and n.status = #{status}
+        </if>
+        <if test="noticeType != null and noticeType != ''">
+            and n.notice_type = #{noticeType}
+        </if>
+        <if test="urgencyLevel != null and urgencyLevel != ''">
+            and n.urgency_level = #{urgencyLevel}
+        </if>
+        <if test="startTime != null">
+            and n.publish_time &gt;= #{startTime}
+        </if>
+        <if test="endTime != null">
+            and n.publish_time &lt;= #{endTime}
+        </if>
+        group by
+            n.notice_id,
+            n.notice_no,
+            n.title,
+            n.notice_type,
+            n.urgency_level,
+            n.feedback_required,
+            n.status,
+            n.important_flag,
+            n.publish_time,
+            n.deadline_time,
+            n.creator_name
+        order by n.publish_time desc
+    </select>
+
+    <select id="selectNoticeSummary" resultType="com.szkingdom.module.warningnotice.vo.response.NoticeSummaryVo">
+        select
+            coalesce(count(1), 0) total,
+            coalesce(sum(case when s.noticeStatus = 'COMPLETED' then 1 else 0 end), 0) completed,
+            coalesce(sum(case when s.targetOrgCount &gt; s.feedbackCount then s.targetOrgCount - s.feedbackCount else 0 end), 0) pendingFeedback,
+            coalesce(sum(s.auditPendingCount), 0) pendingAudit,
+            coalesce(sum(s.overdueCount), 0) overdue
+        from (
+            select
+                n.notice_id noticeId,
+                n.status noticeStatus,
+                sum(case when r.workflow_status is not null then 1 else 0 end) targetOrgCount,
+                sum(case when r.workflow_status is not null and r.feedback_status in ('SUBMITTED','AUDITING','PASSED','REJECTED') then 1 else 0 end) feedbackCount,
+                sum(case when r.workflow_status is not null and r.audit_status = 'AUDITING' then 1 else 0 end) auditPendingCount,
+                sum(case when <include refid="receiptOverdueExpression" /> = '1' then 1 else 0 end) overdueCount
+            from TB_IT_AUDIT_WN_NOTICE n
+            left join TB_IT_AUDIT_WN_RECEIPT r on n.notice_id = r.notice_id
+            <choose>
+                <when test="tenantId != null and tenantId != ''">
+                    and r.tenant_id = #{tenantId,jdbcType=VARCHAR}
+                </when>
+                <otherwise>
+                    and r.tenant_id is null
+                </otherwise>
+            </choose>
+            where 1 = 1
+            <include refid="noticeTenantFilter" />
+            <if test="creatorNo != null and creatorNo != ''">
+                and n.creator_no = #{creatorNo,jdbcType=VARCHAR}
+            </if>
+            <if test="keyword != null and keyword != ''">
+                and (
+                    n.title like #{keyword}
+                    or n.notice_no like #{keyword}
+                    or r.org_name like #{keyword}
+                )
+            </if>
+            <if test="status != null and status != ''">
+                and n.status = #{status}
+            </if>
+            <if test="noticeType != null and noticeType != ''">
+                and n.notice_type = #{noticeType}
+            </if>
+            <if test="urgencyLevel != null and urgencyLevel != ''">
+                and n.urgency_level = #{urgencyLevel}
+            </if>
+            <if test="startTime != null">
+                and n.publish_time &gt;= #{startTime}
+            </if>
+            <if test="endTime != null">
+                and n.publish_time &lt;= #{endTime}
+            </if>
+            group by
+                n.notice_id,
+                n.status
+        ) s
+    </select>
+
+    <select id="selectNoticeById" resultType="com.szkingdom.module.warningnotice.model.WarningNotice">
+        select
+            notice_id noticeId,
+            tenant_id tenantId,
+            notice_no noticeNo,
+            title,
+            notice_type noticeType,
+            urgency_level urgencyLevel,
+            feedback_required feedbackRequired,
+            long_term_flag longTermFlag,
+            deadline_time deadlineTime,
+            cc_targets ccTargets,
+            important_flag importantFlag,
+            remind_nodes remindNodes,
+            custom_remind_type customRemindType,
+            custom_remind_value customRemindValue,
+            custom_remind_unit customRemindUnit,
+            custom_remind_content customRemindContent,
+            content,
+            status,
+            publish_org publishOrg,
+            creator_no creatorNo,
+            creator_name creatorName,
+            publish_time publishTime,
+            create_time createTime,
+            update_time updateTime
+        from TB_IT_AUDIT_WN_NOTICE n
+        where notice_id = #{noticeId}
+        <include refid="noticeTenantFilter" />
+    </select>
+
+    <insert id="insertNotice" parameterType="com.szkingdom.module.warningnotice.model.WarningNotice">
+        insert into TB_IT_AUDIT_WN_NOTICE(
+            notice_id, tenant_id, notice_no, title, notice_type, urgency_level, feedback_required,
+            long_term_flag, deadline_time, cc_targets, important_flag, remind_nodes, custom_remind_type,
+            custom_remind_value, custom_remind_unit, custom_remind_content, content, status, publish_org,
+            creator_no, creator_name, publish_time, create_time, update_time
+        ) values (
+            #{noticeId}, #{tenantId,jdbcType=VARCHAR}, #{noticeNo}, #{title}, #{noticeType}, #{urgencyLevel}, #{feedbackRequired},
+            #{longTermFlag}, #{deadlineTime}, #{ccTargets}, #{importantFlag}, #{remindNodes}, #{customRemindType},
+            #{customRemindValue}, #{customRemindUnit}, #{customRemindContent}, #{content}, #{status}, #{publishOrg},
+            #{creatorNo}, #{creatorName}, #{publishTime}, #{createTime}, #{updateTime}
+        )
+    </insert>
+
+    <update id="updateNotice" parameterType="com.szkingdom.module.warningnotice.model.WarningNotice">
+        update TB_IT_AUDIT_WN_NOTICE
+        set
+            title = #{title},
+            notice_type = #{noticeType},
+            urgency_level = #{urgencyLevel},
+            feedback_required = #{feedbackRequired},
+            long_term_flag = #{longTermFlag},
+            deadline_time = #{deadlineTime},
+            cc_targets = #{ccTargets},
+            important_flag = #{importantFlag},
+            remind_nodes = #{remindNodes},
+            custom_remind_type = #{customRemindType},
+            custom_remind_value = #{customRemindValue},
+            custom_remind_unit = #{customRemindUnit},
+            custom_remind_content = #{customRemindContent},
+            content = #{content},
+            status = #{status},
+            publish_org = #{publishOrg},
+            publish_time = #{publishTime},
+            update_time = #{updateTime}
+        where notice_id = #{noticeId}
+        <choose>
+            <when test="tenantId != null and tenantId != ''">
+                and tenant_id = #{tenantId,jdbcType=VARCHAR}
+            </when>
+            <otherwise>
+                and tenant_id is null
+            </otherwise>
+        </choose>
+    </update>
+
+    <delete id="deleteDraft">
+        delete from TB_IT_AUDIT_WN_NOTICE
+        where notice_id = #{noticeId}
+          and status = 'DRAFT'
+        <choose>
+            <when test="tenantId != null and tenantId != ''">
+                and tenant_id = #{tenantId,jdbcType=VARCHAR}
+            </when>
+            <otherwise>
+                and tenant_id is null
+            </otherwise>
+        </choose>
+    </delete>
+
+    <delete id="deleteReceipts">
+        delete from TB_IT_AUDIT_WN_RECEIPT
+        where notice_id = #{noticeId}
+        <choose>
+            <when test="tenantId != null and tenantId != ''">
+                and tenant_id = #{tenantId,jdbcType=VARCHAR}
+            </when>
+            <otherwise>
+                and tenant_id is null
+            </otherwise>
+        </choose>
+    </delete>
+
+    <insert id="insertReceipt" parameterType="com.szkingdom.module.warningnotice.model.WarningNoticeReceipt">
+        insert into TB_IT_AUDIT_WN_RECEIPT(
+            receipt_id, tenant_id, notice_id, org_code, org_name, org_type, read_status, feedback_status,
+            audit_status, process_instance_id, workflow_status, workflow_node, overdue_flag, urge_count,
+            create_time, update_time
+        ) values (
+            #{receiptId}, #{tenantId,jdbcType=VARCHAR}, #{noticeId}, #{orgCode}, #{orgName}, #{orgType}, #{readStatus},
+            #{feedbackStatus}, #{auditStatus}, #{processInstanceId}, #{workflowStatus}, #{workflowNode},
+            #{overdueFlag}, #{urgeCount}, #{createTime}, #{updateTime}
+        )
+    </insert>
+
+    <update id="updateReceiptWorkflow">
+        update TB_IT_AUDIT_WN_RECEIPT
+        set process_instance_id = coalesce(#{processInstanceId}, process_instance_id),
+            workflow_status = #{workflowStatus},
+            workflow_node = #{workflowNode},
+            update_time = current_timestamp
+        where receipt_id = #{receiptId}
+        <choose>
+            <when test="tenantId != null and tenantId != ''">
+                and tenant_id = #{tenantId,jdbcType=VARCHAR}
+            </when>
+            <otherwise>
+                and tenant_id is null
+            </otherwise>
+        </choose>
+    </update>
+
+    <update id="updateReceiptWorkflowByProcessInstance">
+        update TB_IT_AUDIT_WN_RECEIPT
+        set workflow_status = #{workflowStatus},
+            workflow_node = #{workflowNode},
+            update_time = current_timestamp
+        where process_instance_id = #{processInstanceId}
+    </update>
+
+    <select id="selectCurrentWorkflowTaskId" resultType="java.lang.String">
+        select ID_
+        from ACT_RU_TASK
+        where PROC_INST_ID_ = #{processInstanceId}
+        order by CREATE_TIME_ desc, ID_ desc
+        limit 1
+    </select>
+
+    <select id="selectCurrentWorkflowActivityId" resultType="java.lang.String">
+        select TASK_DEF_KEY_
+        from ACT_RU_TASK
+        where PROC_INST_ID_ = #{processInstanceId}
+        order by CREATE_TIME_ desc, ID_ desc
+        limit 1
+    </select>
+
+    <update id="completeNoticeIfAllReceiptsDone">
+        update TB_IT_AUDIT_WN_NOTICE n
+        set status = 'COMPLETED',
+            update_time = current_timestamp
+        where n.notice_id = #{noticeId}
+          and n.status &lt;&gt; 'DRAFT'
+        <choose>
+            <when test="tenantId != null and tenantId != ''">
+                and n.tenant_id = #{tenantId,jdbcType=VARCHAR}
+            </when>
+            <otherwise>
+                and n.tenant_id is null
+            </otherwise>
+        </choose>
+          and not exists (
+              select 1
+              from TB_IT_AUDIT_WN_RECEIPT r
+              where r.notice_id = n.notice_id
+              <choose>
+                  <when test="tenantId != null and tenantId != ''">
+                      and r.tenant_id = #{tenantId,jdbcType=VARCHAR}
+                  </when>
+                  <otherwise>
+                      and r.tenant_id is null
+                  </otherwise>
+              </choose>
+                and r.workflow_status is not null
+                and (r.audit_status &lt;&gt; 'PASSED' or r.workflow_status &lt;&gt; 'COMPLETED')
+          )
+    </update>
+
+    <update id="completeEligibleNotices">
+        update TB_IT_AUDIT_WN_NOTICE n
+        set status = 'COMPLETED',
+            update_time = current_timestamp
+        where n.status &lt;&gt; 'DRAFT'
+        <choose>
+            <when test="tenantId != null and tenantId != ''">
+                and n.tenant_id = #{tenantId,jdbcType=VARCHAR}
+            </when>
+            <otherwise>
+                and n.tenant_id is null
+            </otherwise>
+        </choose>
+        <if test="creatorNo != null and creatorNo != ''">
+            and n.creator_no = #{creatorNo,jdbcType=VARCHAR}
+        </if>
+          and exists (
+              select 1
+              from TB_IT_AUDIT_WN_RECEIPT r
+              where r.notice_id = n.notice_id
+              <choose>
+                  <when test="tenantId != null and tenantId != ''">
+                      and r.tenant_id = #{tenantId,jdbcType=VARCHAR}
+                  </when>
+                  <otherwise>
+                      and r.tenant_id is null
+                  </otherwise>
+              </choose>
+                and r.workflow_status is not null
+          )
+          and not exists (
+              select 1
+              from TB_IT_AUDIT_WN_RECEIPT r
+              where r.notice_id = n.notice_id
+              <choose>
+                  <when test="tenantId != null and tenantId != ''">
+                      and r.tenant_id = #{tenantId,jdbcType=VARCHAR}
+                  </when>
+                  <otherwise>
+                      and r.tenant_id is null
+                  </otherwise>
+              </choose>
+                and r.workflow_status is not null
+                and (r.audit_status &lt;&gt; 'PASSED' or r.workflow_status &lt;&gt; 'COMPLETED')
+          )
+    </update>
+
+    <update id="markRead">
+        update TB_IT_AUDIT_WN_RECEIPT
+        set read_status = 'READ',
+            read_time = current_timestamp
+        where receipt_id = #{receiptId}
+          and read_status = 'UNREAD'
+        <choose>
+            <when test="tenantId != null and tenantId != ''">
+                and tenant_id = #{tenantId,jdbcType=VARCHAR}
+            </when>
+            <otherwise>
+                and tenant_id is null
+            </otherwise>
+        </choose>
+    </update>
+
+    <update id="urgeReceipt">
+        update TB_IT_AUDIT_WN_RECEIPT
+        set urge_count = coalesce(urge_count, 0) + 1,
+            last_urge_time = current_timestamp
+        where receipt_id = #{receiptId}
+        <choose>
+            <when test="tenantId != null and tenantId != ''">
+                and tenant_id = #{tenantId,jdbcType=VARCHAR}
+            </when>
+            <otherwise>
+                and tenant_id is null
+            </otherwise>
+        </choose>
+    </update>
+
+    <select id="selectReceipts" resultType="com.szkingdom.module.warningnotice.vo.response.ReceiptListVo">
+        select <include refid="receiptListColumns" />
+        from TB_IT_AUDIT_WN_RECEIPT r
+        join TB_IT_AUDIT_WN_NOTICE n on r.notice_id = n.notice_id
+        <include refid="receiptOrgTypeDictJoin" />
+        <include refid="latestFeedbackJoin" />
+        where r.notice_id = #{noticeId}
+        <include refid="receiptTenantFilter" />
+        <include refid="noticeTenantFilter" />
+    </select>
+
+    <select id="selectReceipt" resultType="com.szkingdom.module.warningnotice.vo.response.ReceiptListVo">
+        select <include refid="receiptListColumns" />
+        from TB_IT_AUDIT_WN_RECEIPT r
+        join TB_IT_AUDIT_WN_NOTICE n on r.notice_id = n.notice_id
+        <include refid="receiptOrgTypeDictJoin" />
+        <include refid="latestFeedbackJoin" />
+        where r.receipt_id = #{receiptId}
+        <include refid="receiptTenantFilter" />
+        <include refid="noticeTenantFilter" />
+    </select>
+
+    <select id="selectReceiptByOrg" resultType="com.szkingdom.module.warningnotice.vo.response.ReceiptListVo">
+        select <include refid="receiptListColumns" />
+        from TB_IT_AUDIT_WN_RECEIPT r
+        join TB_IT_AUDIT_WN_NOTICE n on r.notice_id = n.notice_id
+        <include refid="receiptOrgTypeDictJoin" />
+        <include refid="latestFeedbackJoin" />
+        where r.receipt_id = #{receiptId}
+          and r.org_code = #{orgCode}
+        <include refid="receiptTenantFilter" />
+        <include refid="noticeTenantFilter" />
+    </select>
+
+    <delete id="deleteAttachments">
+        delete from TB_IT_AUDIT_WN_ATTACH
+        where biz_id = #{bizId}
+          and biz_type = #{bizType}
+        <choose>
+            <when test="tenantId != null and tenantId != ''">
+                and tenant_id = #{tenantId,jdbcType=VARCHAR}
+            </when>
+            <otherwise>
+                and tenant_id is null
+            </otherwise>
+        </choose>
+    </delete>
+
+    <insert id="insertAttachment" parameterType="com.szkingdom.module.warningnotice.model.WarningNoticeAttachment">
+        insert into TB_IT_AUDIT_WN_ATTACH(
+            attachment_id, tenant_id, biz_id, biz_type, file_id, file_name, file_type, file_size, file_url, create_time
+        ) values (
+            #{attachmentId}, #{tenantId,jdbcType=VARCHAR}, #{bizId}, #{bizType}, #{fileId}, #{fileName}, #{fileType}, #{fileSize},
+            #{fileUrl}, #{createTime}
+        )
+    </insert>
+
+    <select id="selectAttachments" resultType="com.szkingdom.module.warningnotice.model.WarningNoticeAttachment">
+        select
+            attachment_id attachmentId,
+            tenant_id tenantId,
+            biz_id bizId,
+            biz_type bizType,
+            file_id fileId,
+            file_name fileName,
+            file_type fileType,
+            file_size fileSize,
+            file_url fileUrl,
+            create_time createTime
+        from TB_IT_AUDIT_WN_ATTACH
+        where biz_id = #{bizId}
+          and biz_type = #{bizType}
+        <choose>
+            <when test="tenantId != null and tenantId != ''">
+                and tenant_id = #{tenantId,jdbcType=VARCHAR}
+            </when>
+            <otherwise>
+                and tenant_id is null
+            </otherwise>
+        </choose>
+    </select>
+
+</mapper>

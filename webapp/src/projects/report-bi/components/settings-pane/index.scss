@@ -1,0 +1,18 @@
+.bi-settings-pane {
+  font-size: 14px;
+  padding: 0 12px;
+  user-select: none;
+  margin-top: -10px;
+  .bi-setter-item {
+    padding-left: 6px;
+    font-size: 12px;
+    &__header {
+      display: flex;
+      align-items: center;
+      font-weight: bold;
+    }
+    &__content {
+      margin-bottom: 12px;
+    }
+  }
+}

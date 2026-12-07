@@ -1,0 +1,29 @@
+.pdfPageSuit {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+
+  .btn {
+    width: 24px;
+    height: 24px;
+    border-radius: 4px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+
+    &.active {
+      background-color: #dcdcdc;
+    }
+    &:hover {
+      background-color: #dcdcdc;
+    }
+  }
+}
+
+.pdf-content {
+  width: 120px;
+  .title {
+    font-size: 14px;
+    margin-bottom: 6px;
+  }
+}

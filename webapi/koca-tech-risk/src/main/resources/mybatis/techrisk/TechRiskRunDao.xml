@@ -1,0 +1,704 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.szkingdom.audit.module.techrisk.dao.TechRiskRunDao">
+  <sql id="tenantCondition"><choose><when test="tenantId != null and tenantId != ''">TENANT_ID=#{tenantId}</when><otherwise>TENANT_ID IS NULL</otherwise></choose></sql>
+  <sql id="modelTenantCondition"><choose><when test="tenantId != null and tenantId != ''">M.TENANT_ID=#{tenantId}</when><otherwise>M.TENANT_ID IS NULL</otherwise></choose></sql>
+  <sql id="batchTenantCondition"><choose><when test="tenantId != null and tenantId != ''">B.TENANT_ID=#{tenantId}</when><otherwise>B.TENANT_ID IS NULL</otherwise></choose></sql>
+  <sql id="modelMetricTenantCondition"><choose><when test="tenantId != null and tenantId != ''">MM.TENANT_ID=#{tenantId}</when><otherwise>MM.TENANT_ID IS NULL</otherwise></choose></sql>
+  <sql id="objectTenantCondition"><choose><when test="tenantId != null and tenantId != ''">O.TENANT_ID=#{tenantId}</when><otherwise>O.TENANT_ID IS NULL</otherwise></choose></sql>
+  <sql id="summaryMemberTenantCondition"><choose><when test="tenantId != null and tenantId != ''">M.TENANT_ID=#{tenantId}</when><otherwise>M.TENANT_ID IS NULL</otherwise></choose></sql>
+  <sql id="entityTenantCondition"><choose><when test="entity.tenantId != null and entity.tenantId != ''">TENANT_ID=#{entity.tenantId}</when><otherwise>TENANT_ID IS NULL</otherwise></choose></sql>
+  <resultMap id="BatchMap" type="com.szkingdom.audit.module.techrisk.pojo.TechRiskRunBatch">
+    <id column="ID" property="id"/><result column="TENANT_ID" property="tenantId"/>
+    <result column="MODEL_ID" property="modelId"/><result column="VERSION_ID" property="versionId"/>
+    <result column="SCHEDULE_ID" property="scheduleId"/><result column="TRIGGER_TYPE" property="triggerType"/>
+    <result column="TIME_STRATEGY_ID" property="timeStrategyId"/><result column="SCOPE_ID" property="scopeId"/>
+    <result column="BATCH_STATUS" property="batchStatus"/>
+    <result column="STAT_STATUS" property="statisticsStatus"/>
+    <result column="STAT_ERROR_SUMMARY" property="statisticsErrorSummary"/>
+    <result column="OBJECT_COUNT" property="objectCount"/><result column="COMPLETED_COUNT" property="completedCount"/>
+    <result column="SUCCESS_COUNT" property="successCount"/><result column="FAILURE_COUNT" property="failureCount"/>
+    <result column="TERMINATE_FLAG" property="terminateFlag"/><result column="ERROR_SUMMARY" property="errorSummary"/>
+    <result column="EXECUTOR_NO" property="executorNo"/><result column="GMT_STARTED" property="gmtStarted"/>
+    <result column="GMT_FINISHED" property="gmtFinished"/><result column="GMT_CREATED" property="gmtCreated"/>
+    <result column="REVISION" property="revision"/>
+  </resultMap>
+  <resultMap id="RunSummaryStrategyMap"
+    type="com.szkingdom.audit.module.techrisk.pojo.TechRiskRunSummaryStrategy">
+    <id column="ID" property="id"/>
+    <result column="TENANT_ID" property="tenantId"/>
+    <result column="BATCH_ID" property="batchId"/>
+    <result column="SOURCE_STRATEGY_ID" property="sourceStrategyId"/>
+    <result column="STRATEGY_NAME" property="strategyName"/>
+    <result column="HANDLER_CODE" property="handlerCode"/>
+    <result column="SORT_NO" property="sortNo"/>
+    <result column="RESULT_STATUS" property="resultStatus"/>
+    <result column="ERROR_MESSAGE" property="errorMessage"/>
+    <result column="GMT_CREATED" property="gmtCreated"/>
+  </resultMap>
+  <resultMap id="RunSummaryGroupMap"
+    type="com.szkingdom.audit.module.techrisk.pojo.TechRiskRunSummaryGroup">
+    <id column="ID" property="id"/>
+    <result column="TENANT_ID" property="tenantId"/>
+    <result column="BATCH_ID" property="batchId"/>
+    <result column="SUMMARY_STRATEGY_ID" property="summaryStrategyId"/>
+    <result column="GROUP_CODE" property="groupCode"/>
+    <result column="GROUP_NAME" property="groupName"/>
+    <result column="GROUP_TYPE" property="groupType"/>
+    <result column="MEMBER_COUNT" property="memberCount"/>
+    <result column="SUCCESS_COUNT" property="successCount"/>
+    <result column="RESULT_STATUS" property="resultStatus"/>
+    <result column="ERROR_MESSAGE" property="errorMessage"/>
+    <result column="GMT_CREATED" property="gmtCreated"/>
+  </resultMap>
+  <resultMap id="RunSummaryMemberMap"
+    type="com.szkingdom.audit.module.techrisk.pojo.TechRiskRunSummaryMember">
+    <id column="ID" property="id"/>
+    <result column="TENANT_ID" property="tenantId"/>
+    <result column="BATCH_ID" property="batchId"/>
+    <result column="SUMMARY_GROUP_ID" property="summaryGroupId"/>
+    <result column="RUN_OBJECT_ID" property="runObjectId"/>
+    <result column="OBJECT_ID" property="objectId"/>
+    <result column="OBJECT_CODE" property="objectCode"/>
+    <result column="OBJECT_NAME" property="objectName"/>
+    <result column="CATEGORY_CODE" property="categoryCode"/>
+    <result column="CATEGORY_NAME" property="categoryName"/>
+    <result column="REGION_CODE" property="regionCode"/>
+    <result column="REGION_NAME" property="regionName"/>
+    <result column="GMT_CREATED" property="gmtCreated"/>
+  </resultMap>
+  <resultMap id="RunStatResultMap"
+    type="com.szkingdom.audit.module.techrisk.pojo.TechRiskRunStatResult">
+    <id column="ID" property="id"/>
+    <result column="TENANT_ID" property="tenantId"/>
+    <result column="BATCH_ID" property="batchId"/>
+    <result column="SUMMARY_STRATEGY_ID" property="summaryStrategyId"/>
+    <result column="SUMMARY_GROUP_ID" property="summaryGroupId"/>
+    <result column="MODEL_METRIC_ID" property="modelMetricId"/>
+    <result column="METRIC_CODE" property="metricCode"/>
+    <result column="METRIC_NAME" property="metricName"/>
+    <result column="AGGREGATION_TYPE" property="aggregationType"/>
+    <result column="SCOPE_TYPE" property="scopeType"/>
+    <result column="SCOPE_CODE" property="scopeCode"/>
+    <result column="SCOPE_NAME" property="scopeName"/>
+    <result column="RESULT_VALUE" property="resultValue"/>
+    <result column="NUMERATOR_VALUE" property="numeratorValue"/>
+    <result column="DENOMINATOR_VALUE" property="denominatorValue"/>
+    <result column="DISPLAY_UNIT" property="displayUnit"/>
+    <result column="DECIMAL_SCALE" property="decimalScale"/>
+    <result column="SORT_NO" property="sortNo"/>
+    <result column="RESULT_STATUS" property="resultStatus"/>
+    <result column="ERROR_MESSAGE" property="errorMessage"/>
+    <result column="GMT_CREATED" property="gmtCreated"/>
+  </resultMap>
+  <resultMap id="RunStatsMap" type="com.szkingdom.audit.module.techrisk.pojo.vo.TechRiskRunStatsVo">
+    <result property="total" column="TOTAL"/><result property="success" column="SUCCESS"/>
+    <result property="failed" column="FAILED"/><result property="running" column="RUNNING"/>
+    <result property="terminated" column="TERMINATED_COUNT"/>
+  </resultMap>
+  <select id="selectRunOptions" resultType="com.szkingdom.audit.module.techrisk.pojo.vo.TechRiskRunOptionVo">
+    SELECT M.ID MODEL_ID, M.DOMAIN_ID, V.ID VERSION_ID, V.VERSION_NO, V.VERSION_NAME,
+           V.TIME_STRATEGY_ID, B.ID RUNNING_BATCH_ID
+    FROM TB_M_TR_MODEL M INNER JOIN TB_M_TR_MODEL_VER V ON V.MODEL_ID=M.ID
+      AND (V.TENANT_ID=M.TENANT_ID OR (V.TENANT_ID IS NULL AND M.TENANT_ID IS NULL))
+    LEFT JOIN TB_M_TR_RUN_BATCH B ON B.MODEL_ID=M.ID
+      AND (B.TENANT_ID=M.TENANT_ID OR (B.TENANT_ID IS NULL AND M.TENANT_ID IS NULL))
+      AND B.BATCH_STATUS IN ('PENDING','RUNNING','TERMINATING')
+    WHERE <include refid="modelTenantCondition"/> AND M.ID=#{modelId} AND M.STATE='1'
+      AND V.VALIDATED_FLAG='1' AND V.VERSION_STATE IN ('PUBLISHED','ACTIVE','ARCHIVED')
+    ORDER BY V.GMT_CREATED DESC
+  </select>
+  <select id="selectRunningByModel" resultMap="BatchMap">
+    SELECT * FROM TB_M_TR_RUN_BATCH WHERE <include refid="tenantCondition"/> AND MODEL_ID=#{modelId}
+      AND BATCH_STATUS IN ('PENDING','RUNNING','TERMINATING')
+  </select>
+  <insert id="insertBatch">
+    INSERT INTO TB_M_TR_RUN_BATCH (ID,TENANT_ID,MODEL_ID,VERSION_ID,SCHEDULE_ID,TRIGGER_TYPE,
+      TIME_STRATEGY_ID,SCOPE_ID,BATCH_STATUS,OBJECT_COUNT,COMPLETED_COUNT,SUCCESS_COUNT,
+      FAILURE_COUNT,TERMINATE_FLAG,ERROR_SUMMARY,STAT_STATUS,STAT_ERROR_SUMMARY,EXECUTOR_NO,GMT_STARTED,GMT_FINISHED,GMT_CREATED,REVISION)
+    VALUES (#{entity.id},#{entity.tenantId},#{entity.modelId},#{entity.versionId},#{entity.scheduleId},
+      #{entity.triggerType},#{entity.timeStrategyId},#{entity.scopeId},#{entity.batchStatus},
+      #{entity.objectCount},#{entity.completedCount},#{entity.successCount},#{entity.failureCount},
+      #{entity.terminateFlag},#{entity.errorSummary},COALESCE(#{entity.statisticsStatus},'NONE'),#{entity.statisticsErrorSummary},#{entity.executorNo},#{entity.gmtStarted},
+      #{entity.gmtFinished},#{entity.gmtCreated},#{entity.revision})
+  </insert>
+  <insert id="insertRunObjects">
+    INSERT INTO TB_M_TR_RUN_OBJECT (ID,TENANT_ID,BATCH_ID,OBJECT_ID,OBJECT_CODE,OBJECT_NAME,
+      INSTITUTION_TYPE_ID,INSTITUTION_TYPE_NAME,CATEGORY_CODE,RAW_SCORE,FINAL_SCORE,GRADE_NAME,VETO_FLAG,RESULT_STATUS,ERROR_SUMMARY) VALUES
+    <foreach collection="list" item="item" separator=",">
+      (#{item.id},#{item.tenantId},#{item.batchId},#{item.objectId},#{item.objectCode},#{item.objectName},
+       #{item.institutionTypeId},#{item.institutionTypeName},#{item.categoryCode},NULL,NULL,NULL,#{item.vetoFlag},#{item.resultStatus},NULL)
+    </foreach>
+  </insert>
+  <select id="selectBatch" resultMap="BatchMap">SELECT * FROM TB_M_TR_RUN_BATCH WHERE <include refid="tenantCondition"/> AND ID=#{batchId}</select>
+  <select id="selectBatchDomainId" resultType="string">
+    SELECT M.DOMAIN_ID FROM TB_M_TR_RUN_BATCH B INNER JOIN TB_M_TR_MODEL M ON M.ID=B.MODEL_ID
+      AND (M.TENANT_ID=B.TENANT_ID OR (M.TENANT_ID IS NULL AND B.TENANT_ID IS NULL))
+    WHERE <include refid="batchTenantCondition"/> AND B.ID=#{batchId}
+  </select>
+  <select id="selectBatchForExecution" resultMap="BatchMap">
+    SELECT * FROM TB_M_TR_RUN_BATCH WHERE ID=#{batchId}
+  </select>
+  <select id="selectPendingObjects" resultType="com.szkingdom.audit.module.techrisk.pojo.TechRiskRunObject">
+    SELECT RO.ID id,RO.TENANT_ID tenantId,RO.BATCH_ID batchId,RO.OBJECT_ID objectId,RO.OBJECT_CODE objectCode,
+      RO.OBJECT_NAME objectName,RO.VETO_FLAG vetoFlag,RO.RESULT_STATUS resultStatus,
+      RO.INSTITUTION_TYPE_ID institutionTypeId,RO.INSTITUTION_TYPE_NAME institutionTypeName,
+      RO.CATEGORY_CODE categoryCode,
+      RO.REGION_CODE regionCode,COALESCE(RO.REGION_NAME,I.CSRC_REGION_NAME) regionName
+    FROM TB_M_TR_RUN_OBJECT RO LEFT JOIN koca_org_info_base I
+      ON I.ORG_CODE COLLATE utf8mb4_0900_ai_ci = RO.OBJECT_CODE COLLATE utf8mb4_0900_ai_ci
+    WHERE <choose><when test="tenantId != null and tenantId != ''">RO.TENANT_ID=#{tenantId}</when><otherwise>RO.TENANT_ID IS NULL</otherwise></choose>
+      AND RO.BATCH_ID=#{batchId} AND RO.RESULT_STATUS='PENDING'
+    ORDER BY ID
+  </select>
+  <select id="selectExecutionMetrics" resultType="com.szkingdom.audit.module.techrisk.pojo.TechRiskModelMetric">
+    SELECT ID id,TENANT_ID tenantId,VERSION_ID versionId,METRIC_ID metricId,METRIC_CODE metricCode,
+      METRIC_NAME metricName,CATEGORY_NAME categoryName,DATA_TYPE dataType,FORMULA_CONTENT formulaContent,WEIGHT_VALUE weightValue,
+      SORT_NO sortNo,EMPTY_ENABLED emptyEnabled,EMPTY_SCORE emptyScore,EMPTY_COLOR_VALUE emptyColorValue,EMPTY_VETO emptyVeto,
+      METRIC_USAGE metricUsage,STAT_AGG_TYPE statAggType,DISPLAY_UNIT displayUnit,
+      DECIMAL_SCALE decimalScale,STAT_SORT_NO statSortNo,STAT_HANDLER_CODE statHandlerCode,
+      STAT_SOURCE_TYPE statSourceType,REF_SCORE_METRIC_ID referencedScoringMetricId,
+      SCORE_MODE scoreMode,DETAIL_VISIBLE detailVisible,RESULT_TYPE resultType
+    FROM TB_M_TR_MODEL_METRIC
+    WHERE <include refid="tenantCondition"/> AND VERSION_ID=#{versionId}
+    ORDER BY METRIC_USAGE,COALESCE(STAT_SORT_NO,SORT_NO),SORT_NO,ID
+  </select>
+  <select id="selectExecutionMetricSources" resultType="com.szkingdom.audit.module.techrisk.pojo.TechRiskMetric">
+    SELECT DISTINCT MM.METRIC_ID id,M.DOMAIN_ID domainId,M.TYPE_ID typeId,
+      MM.METRIC_CODE metricCode,MM.METRIC_NAME metricName,MM.DATA_TYPE dataType,M.METRIC_DESC metricDesc,
+      M.SOURCE_TYPE sourceType,
+      M.HANDLER_CODE handlerCode,MM.FORMULA_CONTENT formulaContent
+    FROM TB_M_TR_MODEL_METRIC MM LEFT JOIN TB_M_TR_METRIC M ON M.ID=MM.METRIC_ID
+    WHERE <include refid="modelMetricTenantCondition"/> AND MM.VERSION_ID=#{versionId}
+  </select>
+  <select id="selectExecutionRatingSegments" resultMap="com.szkingdom.audit.module.techrisk.dao.TechRiskRatingSegmentDao.RatingSegmentMap">
+    SELECT ID,STANDARD_ID,GRADE_NAME,LOWER_SCORE,LOWER_INCLUSIVE,UPPER_SCORE,UPPER_INCLUSIVE,SORT_NO,COLOR_VALUE
+    FROM TB_M_TR_RATING_SEGMENT WHERE STANDARD_ID=#{standardId} ORDER BY SORT_NO
+  </select>
+  <update id="startBatch">
+    UPDATE TB_M_TR_RUN_BATCH SET BATCH_STATUS='RUNNING',GMT_STARTED=#{entity.gmtStarted},REVISION=REVISION+1
+    WHERE ID=#{entity.id} AND <include refid="entityTenantCondition"/> AND BATCH_STATUS='PENDING'
+      AND REVISION=#{entity.revision}
+  </update>
+  <insert id="insertRunScores">
+    INSERT INTO TB_M_TR_RUN_SCORE (ID,TENANT_ID,RUN_OBJECT_ID,MODEL_METRIC_ID,METRIC_CODE,
+      METRIC_NAME,CATEGORY_NAME,RAW_VALUE,SINGLE_VALUE,SCORE_VALUE,WEIGHT_VALUE,WEIGHTED_SCORE,MATCHED_RULE,SCORE_COLOR,VETO_FLAG,SORT_NO,RESULT_STATUS)
+    VALUES
+    <foreach collection="list" item="item" separator=",">
+      (#{item.id},#{item.tenantId},#{item.runObjectId},#{item.modelMetricId},#{item.metricCode},
+       #{item.metricName},#{item.categoryName},#{item.rawValue},#{item.singleValue},#{item.scoreValue},#{item.weightValue},#{item.weightedScore},
+       #{item.matchedRule},#{item.scoreColor},#{item.vetoFlag},#{item.sortNo},#{item.resultStatus})
+    </foreach>
+  </insert>
+  <insert id="insertRunStats">
+    INSERT INTO TB_M_TR_RUN_STAT (ID,TENANT_ID,BATCH_ID,RUN_OBJECT_ID,MODEL_METRIC_ID,
+      METRIC_CODE,METRIC_NAME,RAW_VALUE,NUMERIC_VALUE,NUMERATOR_VALUE,DENOMINATOR_VALUE,
+      MATCHED_FLAG,RESULT_STATUS,ERROR_MESSAGE,DISTINCT_VALUES,GMT_CREATED) VALUES
+    <foreach collection="list" item="item" separator=",">
+      (#{item.id},#{item.tenantId},#{item.batchId},#{item.runObjectId},#{item.modelMetricId},
+       #{item.metricCode},#{item.metricName},#{item.rawValue},#{item.numericValue},#{item.numeratorValue},
+       #{item.denominatorValue},#{item.matchedFlag},#{item.resultStatus},#{item.errorMessage},
+       #{item.distinctValuesJson},#{item.gmtCreated})
+    </foreach>
+  </insert>
+  <insert id="insertRunSummaryStrategies">
+    INSERT INTO TB_M_TR_RUN_SUM_STRATEGY (ID,TENANT_ID,BATCH_ID,SOURCE_STRATEGY_ID,
+      STRATEGY_NAME,HANDLER_CODE,SORT_NO,RESULT_STATUS,ERROR_MESSAGE,GMT_CREATED) VALUES
+    <foreach collection="list" item="item" separator=",">
+      (#{item.id},#{item.tenantId},#{item.batchId},#{item.sourceStrategyId},
+       #{item.strategyName},#{item.handlerCode},#{item.sortNo},#{item.resultStatus},
+       #{item.errorMessage},#{item.gmtCreated})
+    </foreach>
+  </insert>
+  <insert id="insertRunSummaryGroups">
+    INSERT INTO TB_M_TR_RUN_SUM_GROUP (ID,TENANT_ID,BATCH_ID,SUMMARY_STRATEGY_ID,
+      GROUP_CODE,GROUP_NAME,GROUP_TYPE,MEMBER_COUNT,SUCCESS_COUNT,RESULT_STATUS,
+      ERROR_MESSAGE,GMT_CREATED) VALUES
+    <foreach collection="list" item="item" separator=",">
+      (#{item.id},#{item.tenantId},#{item.batchId},#{item.summaryStrategyId},
+       #{item.groupCode},#{item.groupName},#{item.groupType},#{item.memberCount},
+       #{item.successCount},#{item.resultStatus},#{item.errorMessage},#{item.gmtCreated})
+    </foreach>
+  </insert>
+  <insert id="insertRunSummaryMembers">
+    INSERT INTO TB_M_TR_RUN_SUM_MEMBER (ID,TENANT_ID,BATCH_ID,SUMMARY_GROUP_ID,
+      RUN_OBJECT_ID,OBJECT_ID,OBJECT_CODE,OBJECT_NAME,CATEGORY_CODE,CATEGORY_NAME,
+      REGION_CODE,REGION_NAME,GMT_CREATED) VALUES
+    <foreach collection="list" item="item" separator=",">
+      (#{item.id},#{item.tenantId},#{item.batchId},#{item.summaryGroupId},
+       #{item.runObjectId},#{item.objectId},#{item.objectCode},#{item.objectName},
+       #{item.categoryCode},#{item.categoryName},#{item.regionCode},#{item.regionName},
+       #{item.gmtCreated})
+    </foreach>
+  </insert>
+  <insert id="insertRunStatResults">
+    INSERT INTO TB_M_TR_RUN_STAT_RESULT (ID,TENANT_ID,BATCH_ID,SUMMARY_STRATEGY_ID,
+      SUMMARY_GROUP_ID,MODEL_METRIC_ID,METRIC_CODE,
+      METRIC_NAME,AGGREGATION_TYPE,SCOPE_TYPE,SCOPE_CODE,SCOPE_NAME,RESULT_VALUE,NUMERATOR_VALUE,
+      DENOMINATOR_VALUE,DISPLAY_UNIT,DECIMAL_SCALE,SORT_NO,RESULT_STATUS,ERROR_MESSAGE,GMT_CREATED) VALUES
+    <foreach collection="list" item="item" separator=",">
+      (#{item.id},#{item.tenantId},#{item.batchId},#{item.summaryStrategyId},
+       #{item.summaryGroupId},#{item.modelMetricId},#{item.metricCode},
+       #{item.metricName},#{item.aggregationType},#{item.scopeType},#{item.scopeCode},#{item.scopeName},
+       #{item.resultValue},#{item.numeratorValue},#{item.denominatorValue},#{item.displayUnit},
+       #{item.decimalScale},#{item.sortNo},#{item.resultStatus},#{item.errorMessage},#{item.gmtCreated})
+    </foreach>
+  </insert>
+  <select id="selectRunSummaryStrategies" resultMap="RunSummaryStrategyMap">
+    SELECT ID,TENANT_ID,BATCH_ID,SOURCE_STRATEGY_ID,STRATEGY_NAME,HANDLER_CODE,SORT_NO,
+      RESULT_STATUS,ERROR_MESSAGE,GMT_CREATED
+    FROM TB_M_TR_RUN_SUM_STRATEGY
+    WHERE <choose><when test="tenantId != null and tenantId != ''">TENANT_ID=#{tenantId}</when>
+      <otherwise>TENANT_ID IS NULL</otherwise></choose>
+      AND BATCH_ID=#{batchId}
+    ORDER BY SORT_NO,ID
+  </select>
+  <select id="selectRunSummaryGroups" resultMap="RunSummaryGroupMap">
+    SELECT ID,TENANT_ID,BATCH_ID,SUMMARY_STRATEGY_ID,GROUP_CODE,GROUP_NAME,GROUP_TYPE,
+      MEMBER_COUNT,SUCCESS_COUNT,RESULT_STATUS,ERROR_MESSAGE,GMT_CREATED
+    FROM TB_M_TR_RUN_SUM_GROUP
+    WHERE <choose><when test="tenantId != null and tenantId != ''">TENANT_ID=#{tenantId}</when>
+      <otherwise>TENANT_ID IS NULL</otherwise></choose>
+      AND BATCH_ID=#{batchId} AND SUMMARY_STRATEGY_ID=#{summaryStrategyId}
+    ORDER BY GROUP_NAME,GROUP_CODE,ID
+  </select>
+  <select id="selectRunSummaryMembers" resultMap="RunSummaryMemberMap">
+    SELECT M.ID,M.TENANT_ID,M.BATCH_ID,M.SUMMARY_GROUP_ID,M.RUN_OBJECT_ID,M.OBJECT_ID,
+      M.OBJECT_CODE,M.OBJECT_NAME,M.CATEGORY_CODE,M.CATEGORY_NAME,M.REGION_CODE,M.REGION_NAME,
+      M.GMT_CREATED
+    FROM TB_M_TR_RUN_SUM_MEMBER M INNER JOIN TB_M_TR_RUN_SUM_GROUP G
+      ON G.ID=M.SUMMARY_GROUP_ID AND G.BATCH_ID=M.BATCH_ID
+      AND (G.TENANT_ID=M.TENANT_ID OR (G.TENANT_ID IS NULL AND M.TENANT_ID IS NULL))
+    WHERE <choose><when test="tenantId != null and tenantId != ''">M.TENANT_ID=#{tenantId}</when>
+      <otherwise>M.TENANT_ID IS NULL</otherwise></choose>
+      AND M.BATCH_ID=#{batchId} AND G.SUMMARY_STRATEGY_ID=#{summaryStrategyId}
+      AND M.SUMMARY_GROUP_ID=#{summaryGroupId}
+    ORDER BY M.OBJECT_NAME,M.OBJECT_CODE,M.ID
+  </select>
+  <select id="selectSummaryStrategyVos" resultType="com.szkingdom.audit.module.techrisk.pojo.vo.TechRiskStatisticsStrategyVo">
+    SELECT S.ID,S.BATCH_ID,S.SOURCE_STRATEGY_ID,S.STRATEGY_NAME,S.HANDLER_CODE,S.SORT_NO,S.RESULT_STATUS,S.ERROR_MESSAGE
+    FROM TB_M_TR_RUN_SUM_STRATEGY S INNER JOIN TB_M_TR_RUN_BATCH B ON B.ID=S.BATCH_ID
+      AND (B.TENANT_ID=S.TENANT_ID OR (B.TENANT_ID IS NULL AND S.TENANT_ID IS NULL))
+    WHERE <include refid="batchTenantCondition"/> AND S.BATCH_ID=#{batchId}
+    ORDER BY S.SORT_NO,S.ID
+  </select>
+  <select id="selectSummaryGroupVos" resultType="com.szkingdom.audit.module.techrisk.pojo.vo.TechRiskStatisticsGroupVo">
+    SELECT G.ID,G.BATCH_ID,G.SUMMARY_STRATEGY_ID,G.GROUP_CODE,G.GROUP_NAME,G.GROUP_TYPE,G.MEMBER_COUNT,G.SUCCESS_COUNT,G.RESULT_STATUS,G.ERROR_MESSAGE
+    FROM TB_M_TR_RUN_SUM_GROUP G INNER JOIN TB_M_TR_RUN_SUM_STRATEGY S ON S.ID=G.SUMMARY_STRATEGY_ID AND S.BATCH_ID=G.BATCH_ID
+      AND (S.TENANT_ID=G.TENANT_ID OR (S.TENANT_ID IS NULL AND G.TENANT_ID IS NULL))
+    INNER JOIN TB_M_TR_RUN_BATCH B ON B.ID=G.BATCH_ID AND (B.TENANT_ID=G.TENANT_ID OR (B.TENANT_ID IS NULL AND G.TENANT_ID IS NULL))
+    WHERE <include refid="batchTenantCondition"/> AND G.BATCH_ID=#{batchId} AND G.SUMMARY_STRATEGY_ID=#{strategyId}
+    ORDER BY G.GROUP_NAME,G.GROUP_CODE,G.ID
+  </select>
+  <select id="selectSummaryGroupIdsWithForeignRegions" resultType="java.lang.String">
+    SELECT DISTINCT G.ID
+    FROM TB_M_TR_RUN_SUM_GROUP G INNER JOIN TB_M_TR_RUN_SUM_STRATEGY S ON S.ID=G.SUMMARY_STRATEGY_ID AND S.BATCH_ID=G.BATCH_ID
+      AND (S.TENANT_ID=G.TENANT_ID OR (S.TENANT_ID IS NULL AND G.TENANT_ID IS NULL))
+    INNER JOIN TB_M_TR_RUN_BATCH B ON B.ID=G.BATCH_ID AND (B.TENANT_ID=G.TENANT_ID OR (B.TENANT_ID IS NULL AND G.TENANT_ID IS NULL))
+    INNER JOIN TB_M_TR_RUN_SUM_MEMBER M ON M.SUMMARY_GROUP_ID=G.ID AND M.BATCH_ID=G.BATCH_ID
+      AND (M.TENANT_ID=G.TENANT_ID OR (M.TENANT_ID IS NULL AND G.TENANT_ID IS NULL))
+    WHERE <include refid="batchTenantCondition"/> AND G.BATCH_ID=#{batchId} AND G.SUMMARY_STRATEGY_ID=#{strategyId}
+      AND (M.REGION_CODE IS NULL OR M.REGION_CODE &lt;&gt; #{regionCode})
+  </select>
+  <select id="selectSummaryGroupIdsContainingObject" resultType="java.lang.String">
+    SELECT DISTINCT G.ID
+    FROM TB_M_TR_RUN_SUM_GROUP G INNER JOIN TB_M_TR_RUN_SUM_STRATEGY S ON S.ID=G.SUMMARY_STRATEGY_ID AND S.BATCH_ID=G.BATCH_ID
+      AND (S.TENANT_ID=G.TENANT_ID OR (S.TENANT_ID IS NULL AND G.TENANT_ID IS NULL))
+    INNER JOIN TB_M_TR_RUN_BATCH B ON B.ID=G.BATCH_ID AND (B.TENANT_ID=G.TENANT_ID OR (B.TENANT_ID IS NULL AND G.TENANT_ID IS NULL))
+    INNER JOIN TB_M_TR_RUN_SUM_MEMBER M ON M.SUMMARY_GROUP_ID=G.ID AND M.BATCH_ID=G.BATCH_ID
+      AND (M.TENANT_ID=G.TENANT_ID OR (M.TENANT_ID IS NULL AND G.TENANT_ID IS NULL))
+    WHERE <include refid="batchTenantCondition"/> AND G.BATCH_ID=#{batchId} AND G.SUMMARY_STRATEGY_ID=#{strategyId}
+      AND M.OBJECT_CODE=#{objectCode}
+  </select>
+  <select id="selectSummaryResultVos" resultType="com.szkingdom.audit.module.techrisk.pojo.vo.TechRiskStatisticsMetricVo">
+    SELECT R.SUMMARY_STRATEGY_ID,R.SUMMARY_GROUP_ID,R.MODEL_METRIC_ID,R.METRIC_CODE,R.METRIC_NAME,MM.CATEGORY_NAME,
+      COALESCE(TP.SORT_NO,T.SORT_NO) CATEGORY_SORT_NO,
+      R.AGGREGATION_TYPE,R.RESULT_VALUE,R.NUMERATOR_VALUE,R.DENOMINATOR_VALUE,
+      R.DISPLAY_UNIT,R.DECIMAL_SCALE,R.SORT_NO,R.RESULT_STATUS,R.ERROR_MESSAGE
+    FROM TB_M_TR_RUN_STAT_RESULT R LEFT JOIN TB_M_TR_MODEL_METRIC MM ON MM.ID=R.MODEL_METRIC_ID
+      AND (MM.TENANT_ID=R.TENANT_ID OR (MM.TENANT_ID IS NULL AND R.TENANT_ID IS NULL))
+      LEFT JOIN TB_M_TR_METRIC M ON M.ID=MM.METRIC_ID
+      LEFT JOIN TB_M_TR_METRIC_TYPE T ON T.ID=M.TYPE_ID
+      LEFT JOIN TB_M_TR_METRIC_TYPE TP ON TP.ID=T.PARENT_ID
+      INNER JOIN TB_M_TR_RUN_SUM_GROUP G ON G.ID=R.SUMMARY_GROUP_ID AND G.BATCH_ID=R.BATCH_ID
+      AND G.SUMMARY_STRATEGY_ID=R.SUMMARY_STRATEGY_ID AND (G.TENANT_ID=R.TENANT_ID OR (G.TENANT_ID IS NULL AND R.TENANT_ID IS NULL))
+    INNER JOIN TB_M_TR_RUN_BATCH B ON B.ID=R.BATCH_ID AND (B.TENANT_ID=R.TENANT_ID OR (B.TENANT_ID IS NULL AND R.TENANT_ID IS NULL))
+    WHERE <include refid="batchTenantCondition"/> AND R.BATCH_ID=#{batchId} AND R.SUMMARY_STRATEGY_ID=#{strategyId} AND R.SUMMARY_GROUP_ID=#{groupId}
+    ORDER BY CATEGORY_SORT_NO,R.SORT_NO,R.METRIC_NAME,R.MODEL_METRIC_ID
+  </select>
+  <select id="selectSummaryGroupObjectVos" resultType="com.szkingdom.audit.module.techrisk.pojo.vo.TechRiskStatisticsGroupObjectVo">
+    SELECT M.SUMMARY_GROUP_ID,M.RUN_OBJECT_ID,M.OBJECT_ID,M.OBJECT_CODE,M.OBJECT_NAME,M.CATEGORY_CODE,M.CATEGORY_NAME,M.REGION_CODE,M.REGION_NAME,
+      S.MODEL_METRIC_ID,S.METRIC_CODE,S.METRIC_NAME,S.RAW_VALUE,S.NUMERIC_VALUE,S.NUMERATOR_VALUE,S.DENOMINATOR_VALUE,S.RESULT_STATUS,S.ERROR_MESSAGE
+    FROM TB_M_TR_RUN_SUM_MEMBER M INNER JOIN TB_M_TR_RUN_SUM_GROUP G ON G.ID=M.SUMMARY_GROUP_ID AND G.BATCH_ID=M.BATCH_ID
+      AND (G.TENANT_ID=M.TENANT_ID OR (G.TENANT_ID IS NULL AND M.TENANT_ID IS NULL))
+    LEFT JOIN TB_M_TR_RUN_STAT S ON S.BATCH_ID=M.BATCH_ID AND S.RUN_OBJECT_ID=M.RUN_OBJECT_ID
+      AND (S.TENANT_ID=M.TENANT_ID OR (S.TENANT_ID IS NULL AND M.TENANT_ID IS NULL))
+    INNER JOIN TB_M_TR_RUN_BATCH B ON B.ID=M.BATCH_ID AND (B.TENANT_ID=M.TENANT_ID OR (B.TENANT_ID IS NULL AND M.TENANT_ID IS NULL))
+    WHERE <include refid="batchTenantCondition"/> AND M.BATCH_ID=#{batchId} AND G.SUMMARY_STRATEGY_ID=#{strategyId} AND M.SUMMARY_GROUP_ID=#{groupId}
+    ORDER BY M.OBJECT_NAME,M.OBJECT_CODE,S.MODEL_METRIC_ID
+  </select>
+  <select id="selectSummaryGroupObjectPageVos" resultType="com.szkingdom.audit.module.techrisk.pojo.vo.TechRiskStatisticsGroupObjectVo">
+    SELECT M.SUMMARY_GROUP_ID,M.RUN_OBJECT_ID,M.OBJECT_ID,M.OBJECT_CODE,M.OBJECT_NAME,M.CATEGORY_CODE,M.CATEGORY_NAME,M.REGION_CODE,M.REGION_NAME
+    FROM TB_M_TR_RUN_SUM_MEMBER M INNER JOIN TB_M_TR_RUN_SUM_GROUP G ON G.ID=M.SUMMARY_GROUP_ID AND G.BATCH_ID=M.BATCH_ID
+      AND (G.TENANT_ID=M.TENANT_ID OR (G.TENANT_ID IS NULL AND M.TENANT_ID IS NULL))
+    INNER JOIN TB_M_TR_RUN_BATCH B ON B.ID=M.BATCH_ID AND (B.TENANT_ID=M.TENANT_ID OR (B.TENANT_ID IS NULL AND M.TENANT_ID IS NULL))
+    WHERE <include refid="batchTenantCondition"/> AND M.BATCH_ID=#{batchId} AND G.SUMMARY_STRATEGY_ID=#{strategyId} AND M.SUMMARY_GROUP_ID=#{groupId}
+      <if test="keyword != null and keyword != ''">AND (M.OBJECT_NAME LIKE CONCAT('%',#{keyword},'%') OR M.OBJECT_CODE LIKE CONCAT('%',#{keyword},'%'))</if>
+      <if test="scopeType == 'REGION'">AND M.REGION_CODE=#{scopeCode}</if>
+      <if test="scopeType == 'ORG'">AND M.OBJECT_CODE=#{scopeCode}</if>
+    GROUP BY M.SUMMARY_GROUP_ID,M.RUN_OBJECT_ID,M.OBJECT_ID,M.OBJECT_CODE,M.OBJECT_NAME,M.CATEGORY_CODE,M.CATEGORY_NAME,M.REGION_CODE,M.REGION_NAME
+    ORDER BY M.OBJECT_NAME,M.OBJECT_CODE,M.RUN_OBJECT_ID
+  </select>
+  <select id="selectSummaryGroupObjectOptions" resultType="com.szkingdom.audit.module.techrisk.pojo.vo.TechRiskStatisticsGroupObjectOptionVo">
+    SELECT M.OBJECT_ID,M.RUN_OBJECT_ID,M.OBJECT_CODE,M.OBJECT_NAME,M.CATEGORY_CODE,M.CATEGORY_NAME,M.REGION_CODE,M.REGION_NAME
+    FROM TB_M_TR_RUN_SUM_MEMBER M INNER JOIN TB_M_TR_RUN_SUM_GROUP G ON G.ID=M.SUMMARY_GROUP_ID AND G.BATCH_ID=M.BATCH_ID
+      AND (G.TENANT_ID=M.TENANT_ID OR (G.TENANT_ID IS NULL AND M.TENANT_ID IS NULL))
+    INNER JOIN TB_M_TR_RUN_BATCH B ON B.ID=M.BATCH_ID AND (B.TENANT_ID=M.TENANT_ID OR (B.TENANT_ID IS NULL AND M.TENANT_ID IS NULL))
+    WHERE <include refid="batchTenantCondition"/> AND M.BATCH_ID=#{batchId} AND G.SUMMARY_STRATEGY_ID=#{strategyId} AND M.SUMMARY_GROUP_ID=#{groupId}
+      <if test="scopeType == 'REGION'">AND M.REGION_CODE=#{scopeCode}</if>
+      <if test="scopeType == 'ORG'">AND M.OBJECT_CODE=#{scopeCode}</if>
+    GROUP BY M.OBJECT_ID,M.RUN_OBJECT_ID,M.OBJECT_CODE,M.OBJECT_NAME,M.CATEGORY_CODE,M.CATEGORY_NAME,M.REGION_CODE,M.REGION_NAME
+    ORDER BY M.OBJECT_NAME,M.OBJECT_CODE,M.RUN_OBJECT_ID
+  </select>
+  <select id="selectSummaryGroupObjectDetails" resultType="com.szkingdom.audit.module.techrisk.pojo.vo.TechRiskStatisticsGroupObjectVo">
+    SELECT M.SUMMARY_GROUP_ID,M.RUN_OBJECT_ID,M.OBJECT_ID,M.OBJECT_CODE,M.OBJECT_NAME,M.CATEGORY_CODE,M.CATEGORY_NAME,M.REGION_CODE,M.REGION_NAME,
+      S.MODEL_METRIC_ID,S.METRIC_CODE,S.METRIC_NAME,S.RAW_VALUE,S.NUMERIC_VALUE,S.NUMERATOR_VALUE,S.DENOMINATOR_VALUE,S.RESULT_STATUS,S.ERROR_MESSAGE
+    FROM TB_M_TR_RUN_SUM_MEMBER M
+    LEFT JOIN TB_M_TR_RUN_STAT S ON S.BATCH_ID=M.BATCH_ID AND S.RUN_OBJECT_ID=M.RUN_OBJECT_ID AND (S.TENANT_ID=M.TENANT_ID OR (S.TENANT_ID IS NULL AND M.TENANT_ID IS NULL))
+    WHERE <include refid="summaryMemberTenantCondition"/> AND M.BATCH_ID=#{batchId} AND M.SUMMARY_GROUP_ID=#{groupId}
+      AND M.RUN_OBJECT_ID IN <foreach collection="runObjectIds" item="id" open="(" separator="," close=")">#{id}</foreach>
+    ORDER BY M.OBJECT_NAME,M.OBJECT_CODE,S.MODEL_METRIC_ID
+  </select>
+  <delete id="deleteRunStatResults">
+    DELETE FROM TB_M_TR_RUN_STAT_RESULT
+    WHERE <include refid="tenantCondition"/> AND BATCH_ID=#{batchId}
+  </delete>
+  <delete id="deleteRunStats">
+    DELETE FROM TB_M_TR_RUN_STAT
+    WHERE <include refid="tenantCondition"/> AND BATCH_ID=#{batchId}
+  </delete>
+  <update id="updateRunObjectRegions">
+    UPDATE TB_M_TR_RUN_OBJECT SET
+      REGION_CODE=CASE ID <foreach collection="list" item="item">WHEN #{item.id} THEN #{item.regionCode}</foreach> END,
+      REGION_NAME=CASE ID <foreach collection="list" item="item">WHEN #{item.id} THEN #{item.regionName}</foreach> END
+    WHERE ID IN <foreach collection="list" item="item" open="(" separator="," close=")">#{item.id}</foreach>
+  </update>
+  <select id="selectRegionOrganizations" resultType="com.szkingdom.audit.module.techrisk.pojo.vo.TechRiskRegionOrganizationVo">
+    SELECT ORG_CODE orgCode,ORG_NAME orgName
+    FROM koca_org_info_base
+    WHERE ORG_NAME IN
+      <foreach collection="regionNames" item="regionName" open="(" separator="," close=")">#{regionName}</foreach>
+    ORDER BY ORG_NAME,ORG_CODE
+  </select>
+  <select id="selectOrganization" resultType="com.szkingdom.audit.module.techrisk.pojo.vo.TechRiskOrganizationInfoVo">
+    SELECT ORG_CODE orgCode,ORG_NAME orgName
+    FROM koca_org_info_base
+    WHERE ORG_CODE=#{orgCode}
+  </select>
+  <select id="selectStatisticsResults" resultType="com.szkingdom.audit.module.techrisk.pojo.vo.TechRiskStatisticsMetricVo">
+    SELECT R.MODEL_METRIC_ID modelMetricId,R.METRIC_CODE metricCode,R.METRIC_NAME metricName,
+      R.AGGREGATION_TYPE aggregationType,R.RESULT_VALUE resultValue,
+      R.NUMERATOR_VALUE numeratorValue,R.DENOMINATOR_VALUE denominatorValue,
+      R.DISPLAY_UNIT displayUnit,R.DECIMAL_SCALE decimalScale,R.SORT_NO sortNo,
+      R.RESULT_STATUS resultStatus,R.ERROR_MESSAGE errorMessage
+    FROM TB_M_TR_RUN_STAT_RESULT R INNER JOIN TB_M_TR_RUN_BATCH B ON B.ID=R.BATCH_ID
+      AND (B.TENANT_ID=R.TENANT_ID OR (B.TENANT_ID IS NULL AND R.TENANT_ID IS NULL))
+    WHERE <include refid="batchTenantCondition"/> AND R.BATCH_ID=#{batchId}
+      AND <choose>
+        <when test="scopeType == 'ALL'">R.SCOPE_TYPE IN ('ALL','INDUSTRY') AND R.SCOPE_CODE IN ('ALL','INDUSTRY')</when>
+        <when test="scopeType == 'CATEGORY'">R.SCOPE_TYPE IN ('CATEGORY','REGION') AND R.SCOPE_CODE=#{scopeCode}</when>
+        <otherwise>R.SCOPE_TYPE=#{scopeType} AND R.SCOPE_CODE=#{scopeCode}</otherwise>
+      </choose>
+    ORDER BY R.SORT_NO,R.METRIC_NAME,R.MODEL_METRIC_ID
+  </select>
+  <select id="selectStatisticsOrganizations" resultType="com.szkingdom.audit.module.techrisk.pojo.vo.TechRiskStatisticsOrganizationResultVo">
+    SELECT RO.OBJECT_CODE objectCode,RO.OBJECT_NAME objectName,RO.CATEGORY_CODE categoryCode,
+      RO.INSTITUTION_TYPE_NAME categoryName,RO.REGION_CODE regionCode,
+      RO.REGION_NAME regionName,R.MODEL_METRIC_ID modelMetricId,R.METRIC_CODE metricCode,
+      R.METRIC_NAME metricName,R.RESULT_VALUE resultValue,R.NUMERATOR_VALUE numeratorValue,
+      R.DENOMINATOR_VALUE denominatorValue,R.DISPLAY_UNIT displayUnit,
+      R.DECIMAL_SCALE decimalScale,R.RESULT_STATUS resultStatus,R.ERROR_MESSAGE errorMessage
+    FROM TB_M_TR_RUN_OBJECT RO INNER JOIN TB_M_TR_RUN_BATCH B ON B.ID=RO.BATCH_ID
+      AND (B.TENANT_ID=RO.TENANT_ID OR (B.TENANT_ID IS NULL AND RO.TENANT_ID IS NULL))
+    INNER JOIN TB_M_TR_RUN_STAT_RESULT R ON R.BATCH_ID=RO.BATCH_ID
+      AND R.SCOPE_TYPE='ORG' AND R.SCOPE_CODE=RO.OBJECT_CODE
+      AND (R.TENANT_ID=RO.TENANT_ID OR (R.TENANT_ID IS NULL AND RO.TENANT_ID IS NULL))
+    WHERE <include refid="batchTenantCondition"/> AND RO.BATCH_ID=#{batchId}
+    <choose>
+      <when test="scopeType == 'CATEGORY'">AND (RO.CATEGORY_CODE=#{scopeCode}
+        OR (RO.CATEGORY_CODE IS NULL AND RO.REGION_CODE=#{scopeCode}))</when>
+      <when test="scopeType == 'REGION'">AND RO.REGION_CODE=#{scopeCode}</when>
+      <when test="scopeType == 'ORG'">AND RO.OBJECT_CODE=#{scopeCode}</when>
+    </choose>
+    ORDER BY RO.OBJECT_NAME,RO.OBJECT_CODE,R.SORT_NO,R.METRIC_NAME
+  </select>
+  <update id="updateBatchStatisticsStatus">
+    UPDATE TB_M_TR_RUN_BATCH SET STAT_STATUS=#{entity.statisticsStatus},
+      STAT_ERROR_SUMMARY=#{entity.statisticsErrorSummary},REVISION=REVISION+1
+    WHERE ID=#{entity.id} AND <include refid="entityTenantCondition"/>
+  </update>
+  <update id="updateRunObjects">
+    UPDATE TB_M_TR_RUN_OBJECT SET
+      RAW_SCORE=CASE ID
+        <foreach collection="list" item="item">WHEN #{item.id} THEN #{item.rawScore}</foreach>
+      END,
+      FINAL_SCORE=CASE ID
+        <foreach collection="list" item="item">WHEN #{item.id} THEN #{item.finalScore}</foreach>
+      END,
+      GRADE_NAME=CASE ID
+        <foreach collection="list" item="item">WHEN #{item.id} THEN #{item.gradeName}</foreach>
+      END,
+      GRADE_COLOR=CASE ID
+        <foreach collection="list" item="item">WHEN #{item.id} THEN #{item.gradeColor}</foreach>
+      END,
+      VETO_FLAG=CASE ID
+        <foreach collection="list" item="item">WHEN #{item.id} THEN #{item.vetoFlag}</foreach>
+      END,
+      RESULT_STATUS=CASE ID
+        <foreach collection="list" item="item">WHEN #{item.id} THEN #{item.resultStatus}</foreach>
+      END,
+      ERROR_SUMMARY=CASE ID
+        <foreach collection="list" item="item">WHEN #{item.id} THEN #{item.errorSummary}</foreach>
+      END
+    WHERE ID IN <foreach collection="list" item="item" open="(" separator="," close=")">#{item.id}</foreach>
+  </update>
+  <update id="updateBatchProgress">
+    UPDATE TB_M_TR_RUN_BATCH SET COMPLETED_COUNT=COMPLETED_COUNT+#{completedDelta},
+      SUCCESS_COUNT=SUCCESS_COUNT+#{successDelta},FAILURE_COUNT=FAILURE_COUNT+#{failureDelta},
+      REVISION=REVISION+1
+    WHERE ID=#{entity.id} AND <include refid="entityTenantCondition"/> AND BATCH_STATUS='RUNNING'
+  </update>
+  <update id="finishBatch">
+    UPDATE TB_M_TR_RUN_BATCH SET BATCH_STATUS=#{entity.batchStatus},ERROR_SUMMARY=#{entity.errorSummary},
+      GMT_FINISHED=#{entity.gmtFinished},REVISION=REVISION+1
+    WHERE ID=#{entity.id} AND <include refid="entityTenantCondition"/>
+      AND BATCH_STATUS IN ('RUNNING','TERMINATING')
+  </update>
+  <select id="selectProgress" resultType="com.szkingdom.audit.module.techrisk.pojo.vo.TechRiskRunProgressVo">
+    SELECT ID BATCH_ID,BATCH_STATUS,BATCH_STATUS STATUS,OBJECT_COUNT,OBJECT_COUNT TOTAL_COUNT,
+      CASE WHEN OBJECT_COUNT=0 THEN 0 ELSE COMPLETED_COUNT*100/OBJECT_COUNT END PROGRESS,
+      COMPLETED_COUNT,SUCCESS_COUNT,FAILURE_COUNT,
+      CASE WHEN TERMINATE_FLAG='1' THEN 1 ELSE 0 END TERMINATION_REQUESTED,ERROR_SUMMARY,GMT_STARTED,GMT_FINISHED
+    FROM TB_M_TR_RUN_BATCH WHERE <include refid="tenantCondition"/> AND ID=#{batchId}
+  </select>
+  <update id="requestTermination">
+    UPDATE TB_M_TR_RUN_BATCH SET TERMINATE_FLAG='1',BATCH_STATUS='TERMINATING',REVISION=REVISION+1
+    WHERE ID=#{entity.id} AND <include refid="entityTenantCondition"/> AND REVISION=#{entity.revision}
+      AND BATCH_STATUS IN ('PENDING','RUNNING')
+  </update>
+  <sql id="batchFilter">
+    WHERE <include refid="batchTenantCondition"/>
+    <if test="query.keyword != null and query.keyword != ''">AND (M.MODEL_NAME LIKE CONCAT('%',#{query.keyword},'%') OR M.MODEL_CODE LIKE CONCAT('%',#{query.keyword},'%'))</if>
+    <if test="query.domainId != null and query.domainId != ''">AND M.DOMAIN_ID=#{query.domainId}</if>
+    <if test="query.modelId != null and query.modelId != ''">AND B.MODEL_ID=#{query.modelId}</if>
+    <if test="query.versionId != null and query.versionId != ''">AND B.VERSION_ID=#{query.versionId}</if>
+    <if test="query.scheduleId != null and query.scheduleId != ''">AND B.SCHEDULE_ID=#{query.scheduleId}</if>
+    <if test="query.status != null and query.status != ''">
+      <choose>
+        <when test="query.status == 'RUNNING'">AND B.BATCH_STATUS IN ('PENDING','RUNNING','TERMINATING')</when>
+        <otherwise>AND B.BATCH_STATUS=#{query.status}</otherwise>
+      </choose>
+    </if>
+    <if test="query.startTime != null">AND B.GMT_CREATED&gt;=#{query.startTime}</if>
+    <if test="query.endTime != null">AND B.GMT_CREATED&lt;=#{query.endTime}</if>
+  </sql>
+  <sql id="batchJoins">FROM TB_M_TR_RUN_BATCH B INNER JOIN TB_M_TR_MODEL M ON M.ID=B.MODEL_ID
+    AND (M.TENANT_ID=B.TENANT_ID OR (M.TENANT_ID IS NULL AND B.TENANT_ID IS NULL))
+    INNER JOIN TB_M_TR_DOMAIN D ON D.ID=M.DOMAIN_ID LEFT JOIN TB_M_TR_MODEL_VER V ON V.ID=B.VERSION_ID
+    LEFT JOIN TB_M_TR_TIME_STRATEGY T ON T.ID=B.TIME_STRATEGY_ID</sql>
+  <select id="selectBatches" resultType="com.szkingdom.audit.module.techrisk.pojo.vo.TechRiskRunBatchVo">
+    SELECT B.ID,B.MODEL_ID,M.MODEL_NAME,M.MODEL_CODE,D.DOMAIN_NAME,V.VERSION_NO,B.TRIGGER_TYPE,T.STRATEGY_NAME TIME_STRATEGY_NAME,
+      B.OBJECT_COUNT,B.BATCH_STATUS STATUS,B.COMPLETED_COUNT,
+      CASE WHEN B.OBJECT_COUNT=0 THEN 0 ELSE B.COMPLETED_COUNT*100/B.OBJECT_COUNT END PROGRESS,
+      B.EXECUTOR_NO EXECUTE_USER_NO,B.GMT_CREATED,B.ERROR_SUMMARY <include refid="batchJoins"/><include refid="batchFilter"/> ORDER BY B.GMT_CREATED DESC
+  </select>
+  <select id="selectBatchPage" resultType="com.szkingdom.audit.module.techrisk.pojo.vo.TechRiskRunBatchVo">
+    SELECT B.ID,B.MODEL_ID,M.MODEL_NAME,M.MODEL_CODE,D.DOMAIN_NAME,V.VERSION_NO,B.TRIGGER_TYPE,T.STRATEGY_NAME TIME_STRATEGY_NAME,
+      B.OBJECT_COUNT,B.BATCH_STATUS STATUS,B.COMPLETED_COUNT,
+      CASE WHEN B.OBJECT_COUNT=0 THEN 0 ELSE B.COMPLETED_COUNT*100/B.OBJECT_COUNT END PROGRESS,
+      B.EXECUTOR_NO EXECUTE_USER_NO,B.GMT_CREATED,B.ERROR_SUMMARY <include refid="batchJoins"/>
+    WHERE <include refid="batchTenantCondition"/>
+    <if test="keyword != null and keyword != ''">AND (M.MODEL_NAME LIKE CONCAT('%',#{keyword},'%') OR M.MODEL_CODE LIKE CONCAT('%',#{keyword},'%'))</if>
+    <if test="domainId != null and domainId != ''">AND M.DOMAIN_ID=#{domainId}</if>
+    <if test="modelId != null and modelId != ''">AND B.MODEL_ID=#{modelId}</if>
+    <if test="versionId != null and versionId != ''">AND B.VERSION_ID=#{versionId}</if>
+    <if test="scheduleId != null and scheduleId != ''">AND B.SCHEDULE_ID=#{scheduleId}</if>
+    <if test="status != null and status != ''">
+      <choose>
+        <when test="status == 'RUNNING'">AND B.BATCH_STATUS IN ('PENDING','RUNNING','TERMINATING')</when>
+        <otherwise>AND B.BATCH_STATUS=#{status}</otherwise>
+      </choose>
+    </if>
+    <if test="startTime != null">AND B.GMT_CREATED&gt;=#{startTime}</if>
+    <if test="endTime != null">AND B.GMT_CREATED&lt;=#{endTime}</if>
+    ORDER BY B.GMT_CREATED DESC
+  </select>
+  <select id="selectStats" resultMap="RunStatsMap">
+    SELECT COUNT(1) TOTAL,
+      COALESCE(SUM(CASE WHEN B.BATCH_STATUS='SUCCESS' THEN 1 ELSE 0 END),0) SUCCESS,
+      COALESCE(SUM(CASE WHEN B.BATCH_STATUS='FAILED' THEN 1 ELSE 0 END),0) FAILED,
+      COALESCE(SUM(CASE WHEN B.BATCH_STATUS IN ('PENDING','RUNNING','TERMINATING') THEN 1 ELSE 0 END),0) RUNNING,
+      COALESCE(SUM(CASE WHEN B.BATCH_STATUS='TERMINATED' THEN 1 ELSE 0 END),0) TERMINATED_COUNT
+    <include refid="batchJoins"/><include refid="batchFilter"/>
+  </select>
+  <select id="selectBatchDetail" resultType="com.szkingdom.audit.module.techrisk.pojo.vo.TechRiskRunBatchDetailVo">
+    SELECT B.ID,B.MODEL_ID,M.MODEL_NAME,M.MODEL_CODE,D.DOMAIN_NAME,V.VERSION_NO,B.TRIGGER_TYPE,T.STRATEGY_NAME TIME_STRATEGY_NAME,
+      B.OBJECT_COUNT,B.BATCH_STATUS STATUS,B.COMPLETED_COUNT,B.EXECUTOR_NO EXECUTE_USER_NO,B.GMT_CREATED,B.ERROR_SUMMARY,
+      B.TIME_STRATEGY_ID,V.RATING_STANDARD_ID,B.SCOPE_ID,
+      B.GMT_STARTED,B.GMT_FINISHED,
+      AVG(O.FINAL_SCORE) AVERAGE_SCORE,MAX(O.FINAL_SCORE) MAX_SCORE,MIN(O.FINAL_SCORE) MIN_SCORE,
+      SUM(CASE WHEN O.VETO_FLAG='1' THEN 1 ELSE 0 END) VETO_COUNT
+    <include refid="batchJoins"/> LEFT JOIN TB_M_TR_RUN_OBJECT O ON O.BATCH_ID=B.ID
+    WHERE <include refid="batchTenantCondition"/> AND B.ID=#{batchId}
+    GROUP BY B.ID,B.MODEL_ID,M.MODEL_NAME,M.MODEL_CODE,D.DOMAIN_NAME,V.VERSION_NO,B.TRIGGER_TYPE,T.STRATEGY_NAME,
+      B.OBJECT_COUNT,B.BATCH_STATUS,B.COMPLETED_COUNT,B.EXECUTOR_NO,B.GMT_CREATED,B.ERROR_SUMMARY,
+      B.TIME_STRATEGY_ID,V.RATING_STANDARD_ID,B.SCOPE_ID,B.GMT_STARTED,B.GMT_FINISHED
+  </select>
+  <select id="selectRatingDistribution" resultType="com.szkingdom.audit.module.techrisk.pojo.vo.TechRiskRatingDistributionVo">
+    SELECT O.GRADE_NAME RATING,O.GRADE_COLOR COLOR_VALUE,COUNT(1) OBJECT_COUNT
+    FROM TB_M_TR_RUN_OBJECT O INNER JOIN TB_M_TR_RUN_BATCH B ON B.ID=O.BATCH_ID
+    WHERE <include refid="batchTenantCondition"/> AND O.BATCH_ID=#{batchId} AND O.GRADE_NAME IS NOT NULL
+    GROUP BY O.GRADE_NAME,O.GRADE_COLOR ORDER BY O.GRADE_NAME
+  </select>
+  <select id="selectRunObjectVos" resultType="com.szkingdom.audit.module.techrisk.pojo.vo.TechRiskRunObjectVo">
+    SELECT O.ID,O.OBJECT_ID,O.OBJECT_NAME,O.OBJECT_CODE,O.RAW_SCORE RAW_WEIGHTED_SCORE,O.FINAL_SCORE,O.GRADE_NAME RATING,O.GRADE_COLOR,
+      CASE WHEN O.VETO_FLAG='1' THEN 1 ELSE 0 END VETO_FLAG
+    FROM TB_M_TR_RUN_OBJECT O INNER JOIN TB_M_TR_RUN_BATCH B ON B.ID=O.BATCH_ID
+    WHERE <include refid="batchTenantCondition"/> AND O.BATCH_ID=#{batchId}
+    <if test="keyword != null and keyword != ''">AND (O.OBJECT_NAME LIKE CONCAT('%',#{keyword},'%') OR O.OBJECT_CODE LIKE CONCAT('%',#{keyword},'%'))</if>
+    <if test="onlyVeto != null and onlyVeto">AND O.VETO_FLAG='1'</if>
+    ORDER BY O.FINAL_SCORE DESC,O.OBJECT_NAME,O.ID
+  </select>
+  <select id="selectBatchRatingSegments" resultMap="com.szkingdom.audit.module.techrisk.dao.TechRiskRatingSegmentDao.RatingSegmentMap">
+    SELECT S.ID,S.STANDARD_ID,S.GRADE_NAME,S.LOWER_SCORE,S.LOWER_INCLUSIVE,S.UPPER_SCORE,S.UPPER_INCLUSIVE,S.SORT_NO,S.COLOR_VALUE
+    FROM TB_M_TR_RUN_BATCH B INNER JOIN TB_M_TR_MODEL_VER V ON V.ID=B.VERSION_ID
+    INNER JOIN TB_M_TR_RATING_SEGMENT S ON S.STANDARD_ID=V.RATING_STANDARD_ID
+    WHERE <include refid="batchTenantCondition"/> AND B.ID=#{batchId}
+    ORDER BY S.SORT_NO
+  </select>
+  <select id="selectRunObjectPage" resultType="com.szkingdom.audit.module.techrisk.pojo.vo.TechRiskRunObjectVo">
+    SELECT O.ID,O.OBJECT_ID,O.OBJECT_NAME,O.OBJECT_CODE,O.RAW_SCORE RAW_WEIGHTED_SCORE,O.FINAL_SCORE,O.GRADE_NAME RATING,O.GRADE_COLOR,
+      CASE WHEN O.VETO_FLAG='1' THEN 1 ELSE 0 END VETO_FLAG
+    FROM TB_M_TR_RUN_OBJECT O INNER JOIN TB_M_TR_RUN_BATCH B ON B.ID=O.BATCH_ID
+    WHERE <include refid="batchTenantCondition"/> AND O.BATCH_ID=#{batchId}
+    <if test="keyword != null and keyword != ''">AND (O.OBJECT_NAME LIKE CONCAT('%',#{keyword},'%') OR O.OBJECT_CODE LIKE CONCAT('%',#{keyword},'%'))</if>
+    <if test="vetoFlag != null">AND O.VETO_FLAG=<choose><when test="vetoFlag">'1'</when><otherwise>'0'</otherwise></choose></if>
+    <if test="ratings != null and ratings.size() > 0">
+      AND O.GRADE_NAME IN <foreach collection="ratings" item="rating" open="(" separator="," close=")">#{rating}</foreach>
+    </if>
+    ORDER BY O.FINAL_SCORE DESC,O.OBJECT_NAME,O.ID
+  </select>
+  <select id="selectRunObjectVo" resultType="com.szkingdom.audit.module.techrisk.pojo.vo.TechRiskRunObjectDetailVo">
+    SELECT O.ID,O.OBJECT_ID,O.OBJECT_NAME,O.OBJECT_CODE,O.RAW_SCORE RAW_WEIGHTED_SCORE,O.FINAL_SCORE,O.GRADE_NAME RATING,O.GRADE_COLOR,
+      CASE WHEN O.VETO_FLAG='1' THEN 1 ELSE 0 END VETO_FLAG
+    FROM TB_M_TR_RUN_OBJECT O INNER JOIN TB_M_TR_RUN_BATCH B ON B.ID=O.BATCH_ID
+    WHERE <include refid="batchTenantCondition"/> AND O.BATCH_ID=#{batchId} AND (O.ID=#{objectId} OR O.OBJECT_ID=#{objectId})
+  </select>
+  <select id="selectRunScores" resultType="com.szkingdom.audit.module.techrisk.pojo.vo.TechRiskRunScoreVo">
+    SELECT S.ID,S.CATEGORY_NAME,S.METRIC_NAME,S.METRIC_CODE,S.RAW_VALUE,S.SCORE_VALUE SCORE,S.WEIGHT_VALUE WEIGHT,
+      S.WEIGHTED_SCORE,S.MATCHED_RULE RULE_DESCRIPTION,S.SCORE_COLOR,CASE WHEN S.VETO_FLAG='1' THEN 1 ELSE 0 END VETO_FLAG,
+      COALESCE(S.RESULT_STATUS,'SUCCESS') RESULT_STATUS
+    FROM TB_M_TR_RUN_SCORE S INNER JOIN TB_M_TR_RUN_OBJECT O ON O.ID=S.RUN_OBJECT_ID
+    WHERE <include refid="objectTenantCondition"/> AND S.RUN_OBJECT_ID=#{runObjectId} ORDER BY S.SORT_NO
+  </select>
+  <select id="selectMatrixCategories" resultType="com.szkingdom.audit.module.techrisk.pojo.vo.TechRiskMatrixCategoryVo">
+    SELECT S.CATEGORY_NAME
+    FROM TB_M_TR_RUN_SCORE S INNER JOIN TB_M_TR_RUN_OBJECT O ON O.ID=S.RUN_OBJECT_ID
+      INNER JOIN TB_M_TR_RUN_BATCH B ON B.ID=O.BATCH_ID
+    WHERE <include refid="batchTenantCondition"/> AND B.ID=#{batchId} AND S.CATEGORY_NAME IS NOT NULL
+    GROUP BY S.CATEGORY_NAME ORDER BY MIN(S.SORT_NO)
+  </select>
+  <select id="selectMatrixInstitutionTypes" resultType="com.szkingdom.audit.module.techrisk.pojo.vo.TechRiskInstitutionTypeVo">
+    SELECT RO.INSTITUTION_TYPE_ID ID,RO.INSTITUTION_TYPE_NAME NAME
+    FROM TB_M_TR_RUN_OBJECT RO INNER JOIN TB_M_TR_RUN_BATCH B ON B.ID=RO.BATCH_ID
+    WHERE <include refid="batchTenantCondition"/> AND B.ID=#{batchId} AND RO.INSTITUTION_TYPE_ID IS NOT NULL
+    GROUP BY RO.INSTITUTION_TYPE_ID,RO.INSTITUTION_TYPE_NAME ORDER BY RO.INSTITUTION_TYPE_NAME
+  </select>
+  <select id="selectMatrixMetrics" resultType="com.szkingdom.audit.module.techrisk.pojo.vo.TechRiskMatrixMetricVo">
+    SELECT S.MODEL_METRIC_ID METRIC_ID,S.METRIC_CODE,S.METRIC_NAME
+    FROM TB_M_TR_RUN_SCORE S INNER JOIN TB_M_TR_RUN_OBJECT O ON O.ID=S.RUN_OBJECT_ID
+      INNER JOIN TB_M_TR_RUN_BATCH B ON B.ID=O.BATCH_ID
+    WHERE <include refid="batchTenantCondition"/> AND B.ID=#{batchId} AND S.CATEGORY_NAME=#{metricCategory}
+    GROUP BY S.MODEL_METRIC_ID,S.METRIC_CODE,S.METRIC_NAME ORDER BY MIN(S.SORT_NO)
+  </select>
+  <sql id="matrixRowFilter">
+    WHERE <include refid="batchTenantCondition"/> AND B.ID=#{batchId} AND RO.RESULT_STATUS='SUCCESS'
+    <if test="institutionTypeId != null and institutionTypeId != ''">AND RO.INSTITUTION_TYPE_ID=#{institutionTypeId}</if>
+    <if test="institutionName != null and institutionName != ''">AND RO.OBJECT_NAME LIKE CONCAT('%',#{institutionName},'%')</if>
+    <if test="ratings != null and ratings.size() > 0">
+      AND RO.GRADE_NAME IN <foreach collection="ratings" item="rating" open="(" separator="," close=")">#{rating}</foreach>
+    </if>
+  </sql>
+  <select id="selectMatrixRows" resultType="com.szkingdom.audit.module.techrisk.pojo.vo.TechRiskMatrixRowVo">
+    SELECT RO.ID RUN_OBJECT_ID,RO.OBJECT_ID INSTITUTION_ID,RO.OBJECT_NAME INSTITUTION_NAME,
+      RO.INSTITUTION_TYPE_ID,RO.INSTITUTION_TYPE_NAME,
+      RO.GRADE_NAME RATING,RO.GRADE_COLOR RATING_COLOR
+    FROM TB_M_TR_RUN_OBJECT RO INNER JOIN TB_M_TR_RUN_BATCH B ON B.ID=RO.BATCH_ID
+    <include refid="matrixRowFilter"/>
+    ORDER BY RO.OBJECT_NAME,RO.ID
+  </select>
+  <select id="selectMatrixScores" resultType="com.szkingdom.audit.module.techrisk.pojo.vo.TechRiskMatrixScoreVo">
+    SELECT S.RUN_OBJECT_ID,S.MODEL_METRIC_ID METRIC_ID,S.SCORE_VALUE SCORE,S.SCORE_COLOR COLOR_VALUE
+    FROM TB_M_TR_RUN_SCORE S INNER JOIN TB_M_TR_RUN_OBJECT O ON O.ID=S.RUN_OBJECT_ID
+    WHERE <include refid="objectTenantCondition"/> AND O.ID IN
+      <foreach collection="runObjectIds" item="runObjectId" open="(" separator="," close=")">#{runObjectId}</foreach>
+      AND S.CATEGORY_NAME=#{metricCategory}
+    ORDER BY S.RUN_OBJECT_ID,S.SORT_NO
+  </select>
+  <!-- 机构风险详情（V1_0_2）：只读成功批次的成功机构；模型指标与批次同租户，且仅取评分页签中详情页展示的指标 -->
+  <select id="selectDetailObjects" resultType="com.szkingdom.audit.module.techrisk.pojo.vo.TechRiskInstitutionRiskDetailObjectVo">
+    SELECT RO.ID RUN_OBJECT_ID,RO.OBJECT_ID,RO.OBJECT_CODE,RO.OBJECT_NAME,RO.INSTITUTION_TYPE_ID,RO.INSTITUTION_TYPE_NAME,
+      RO.REGION_CODE,RO.REGION_NAME
+    FROM TB_M_TR_RUN_OBJECT RO INNER JOIN TB_M_TR_RUN_BATCH B ON B.ID=RO.BATCH_ID
+    WHERE <include refid="batchTenantCondition"/> AND B.ID=#{batchId} AND RO.RESULT_STATUS='SUCCESS'
+    ORDER BY RO.OBJECT_NAME,RO.ID
+  </select>
+  <select id="selectDetailMetrics" resultType="com.szkingdom.audit.module.techrisk.pojo.vo.TechRiskInstitutionRiskDetailMetricVo">
+    SELECT MM.ID MODEL_METRIC_ID,MM.METRIC_CODE,MM.METRIC_NAME,MM.DATA_TYPE,
+      MM.PARENT_CATEGORY_NAME,MM.PARENT_CATEGORY_SORT_NO,MM.CATEGORY_NAME,MM.CATEGORY_SORT_NO,MM.SORT_NO,
+      MM.RESULT_TYPE,MM.DISPLAY_UNIT,MM.CALC_DESC,MM.COMPLIANCE_REQUIREMENT,MM.COMPLIANCE_VALUE,MM.ENUM_OPTIONS
+    FROM TB_M_TR_MODEL_METRIC MM INNER JOIN TB_M_TR_RUN_BATCH B ON B.VERSION_ID=MM.VERSION_ID
+      AND (MM.TENANT_ID=B.TENANT_ID OR (MM.TENANT_ID IS NULL AND B.TENANT_ID IS NULL))
+    WHERE <include refid="batchTenantCondition"/> AND B.ID=#{batchId} AND MM.METRIC_USAGE=1 AND MM.DETAIL_VISIBLE='1'
+    ORDER BY COALESCE(MM.PARENT_CATEGORY_SORT_NO,2147483647),MM.PARENT_CATEGORY_NAME,
+      COALESCE(MM.CATEGORY_SORT_NO,2147483647),MM.CATEGORY_NAME,MM.SORT_NO,MM.ID
+  </select>
+  <select id="selectDetailValues" resultType="com.szkingdom.audit.module.techrisk.pojo.vo.TechRiskInstitutionRiskDetailValueVo">
+    SELECT S.RUN_OBJECT_ID,S.MODEL_METRIC_ID,S.RAW_VALUE,S.SINGLE_VALUE,COALESCE(S.RESULT_STATUS,'SUCCESS') RESULT_STATUS
+    FROM TB_M_TR_RUN_SCORE S INNER JOIN TB_M_TR_RUN_OBJECT RO ON RO.ID=S.RUN_OBJECT_ID
+      INNER JOIN TB_M_TR_RUN_BATCH B ON B.ID=RO.BATCH_ID
+      INNER JOIN TB_M_TR_MODEL_METRIC MM ON MM.ID=S.MODEL_METRIC_ID
+    WHERE <include refid="batchTenantCondition"/> AND B.ID=#{batchId} AND RO.RESULT_STATUS='SUCCESS'
+      AND MM.METRIC_USAGE=1 AND MM.DETAIL_VISIBLE='1'
+  </select>
+  <!-- 整体风险情况（V1_0_2，方案 B）：批次全部对象、全部统计指标快照与统计明细，查询时按范围在内存重算 -->
+  <select id="selectOverallObjects" resultType="com.szkingdom.audit.module.techrisk.pojo.vo.TechRiskInstitutionRiskDetailObjectVo">
+    SELECT RO.ID RUN_OBJECT_ID,RO.OBJECT_ID,RO.OBJECT_CODE,RO.OBJECT_NAME,RO.INSTITUTION_TYPE_ID,RO.INSTITUTION_TYPE_NAME,
+      RO.REGION_CODE,RO.REGION_NAME
+    FROM TB_M_TR_RUN_OBJECT RO INNER JOIN TB_M_TR_RUN_BATCH B ON B.ID=RO.BATCH_ID
+    WHERE <include refid="batchTenantCondition"/> AND B.ID=#{batchId}
+      AND EXISTS (SELECT 1 FROM TB_M_TR_RUN_STAT S WHERE S.BATCH_ID=RO.BATCH_ID AND S.RUN_OBJECT_ID=RO.ID)
+    ORDER BY RO.OBJECT_NAME,RO.ID
+  </select>
+  <select id="selectOverallMetrics" resultType="com.szkingdom.audit.module.techrisk.pojo.TechRiskModelMetric">
+    SELECT MM.ID id,MM.TENANT_ID tenantId,MM.VERSION_ID versionId,MM.METRIC_ID metricId,MM.METRIC_CODE metricCode,
+      MM.METRIC_NAME metricName,MM.CATEGORY_NAME categoryName,MM.DATA_TYPE dataType,MM.FORMULA_CONTENT formulaContent,
+      MM.SORT_NO sortNo,MM.METRIC_USAGE metricUsage,MM.STAT_AGG_TYPE statAggType,MM.DISPLAY_UNIT displayUnit,
+      MM.DECIMAL_SCALE decimalScale,MM.STAT_SORT_NO statSortNo,MM.STAT_HANDLER_CODE statHandlerCode,
+      MM.STAT_SOURCE_TYPE statSourceType,MM.DETAIL_VISIBLE detailVisible,MM.CALC_DESC calcDesc,
+      MM.COMPLIANCE_REQUIREMENT complianceRequirement,MM.COMPLIANCE_VALUE complianceValue,MM.RESULT_TYPE resultType,
+      MM.METRIC_DESC metricDesc,MM.CATEGORY_SORT_NO categorySortNo
+    FROM TB_M_TR_MODEL_METRIC MM INNER JOIN TB_M_TR_RUN_BATCH B ON B.VERSION_ID=MM.VERSION_ID
+      AND (MM.TENANT_ID=B.TENANT_ID OR (MM.TENANT_ID IS NULL AND B.TENANT_ID IS NULL))
+    WHERE <include refid="batchTenantCondition"/> AND B.ID=#{batchId} AND MM.METRIC_USAGE=2
+    ORDER BY COALESCE(MM.CATEGORY_SORT_NO,2147483647),MM.CATEGORY_NAME,COALESCE(MM.STAT_SORT_NO,MM.SORT_NO),MM.ID
+  </select>
+  <select id="selectOverallStats" resultType="com.szkingdom.audit.module.techrisk.pojo.TechRiskRunStat">
+    SELECT S.ID id,S.TENANT_ID tenantId,S.BATCH_ID batchId,S.RUN_OBJECT_ID runObjectId,S.MODEL_METRIC_ID modelMetricId,
+      S.METRIC_CODE metricCode,S.METRIC_NAME metricName,S.RAW_VALUE rawValue,S.NUMERIC_VALUE numericValue,
+      S.NUMERATOR_VALUE numeratorValue,S.DENOMINATOR_VALUE denominatorValue,S.MATCHED_FLAG matchedFlag,
+      S.RESULT_STATUS resultStatus,S.ERROR_MESSAGE errorMessage,S.DISTINCT_VALUES distinctValuesJson
+    FROM TB_M_TR_RUN_STAT S INNER JOIN TB_M_TR_RUN_BATCH B ON B.ID=S.BATCH_ID
+    WHERE <include refid="batchTenantCondition"/> AND S.BATCH_ID=#{batchId}
+  </select>
+</mapper>

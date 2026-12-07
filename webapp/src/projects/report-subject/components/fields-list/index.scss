@@ -1,0 +1,36 @@
+.fields-list {
+  & .toolbar {
+    margin: 10px 0;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+  }
+  & .is-computed {
+    // color: #eee;
+    color: #6d6b6d;
+  }
+
+  & .query-name {
+    display: flex;
+    align-items: center;
+    & .query-type-icon {
+      margin-right: 6px;
+    }
+  }
+
+  & .operations {
+    display: flex;
+    & .rs-svg-icon {
+      margin-right: 16px;
+      cursor: pointer;
+      &:hover {
+        color: var(--el-color-primary);
+      }
+    }
+  }
+
+  & .user-hidden-row {
+    background-color: #eee;
+    color: #00000050;
+  }
+}

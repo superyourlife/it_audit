@@ -1,0 +1,113 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<project xmlns="http://maven.apache.org/POM/4.0.0"
+         xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+         xsi:schemaLocation="http://maven.apache.org/POM/4.0.0 http://maven.apache.org/xsd/maven-4.0.0.xsd">
+    <modelVersion>4.0.0</modelVersion>
+
+
+    <parent>
+        <groupId>com.szkingdom.koca.parent</groupId>
+        <artifactId>koca-parent</artifactId>
+        <version>7.0.1</version>
+        <relativePath/>
+    </parent>
+    <groupId>szkingdom.yf.koca</groupId>
+    <artifactId>koca-gate</artifactId>
+
+    <properties>
+        <springfox.version>3.0.0</springfox.version>
+        <!--JDK版本-->
+        <java.version>17</java.version>
+        <maven.compiler.source>17</maven.compiler.source>
+        <maven.compiler.target>17</maven.compiler.target>
+    </properties>
+
+    <dependencies>
+        <!--网关服务模块-->
+
+        <!--nacos配置中心-->
+        <dependency>
+            <groupId>com.alibaba.cloud</groupId>
+            <artifactId>spring-cloud-starter-alibaba-nacos-config</artifactId>
+            <version>2021.1</version>
+        </dependency>
+
+        <!--springboot启动时连接nacos-->
+        <dependency>
+            <groupId>org.springframework.cloud</groupId>
+            <artifactId>spring-cloud-starter-bootstrap</artifactId>
+            <version>3.0.5</version>
+        </dependency>
+        <dependency>
+            <groupId>com.szkingdom.koca.cloud</groupId>
+            <artifactId>koca-cloud-starter-gateway</artifactId>
+        </dependency>
+        <dependency>
+            <groupId>com.szkingdom.koca.cloud</groupId>
+            <artifactId>koca-cloud-gateway-support</artifactId>
+        </dependency>
+        <dependency>
+            <groupId>com.szkingdom.koca.boot</groupId>
+            <artifactId>koca-boot-starter-auth-client</artifactId>
+        </dependency>
+        <dependency>
+            <groupId>org.springframework.cloud</groupId>
+            <artifactId>spring-cloud-starter-netflix-hystrix</artifactId>
+        </dependency>
+        <dependency>
+            <groupId>com.szkingdom.koca.cloud</groupId>
+            <artifactId>koca-cloud-registry-api-nacos-discovery</artifactId>
+        </dependency>
+        <dependency>
+            <groupId>com.szkingdom.koca.boot</groupId>
+            <artifactId>koca-boot-starter-actuator</artifactId>
+        </dependency>
+        <dependency>
+            <groupId>com.szkingdom.koca.boot</groupId>
+            <artifactId>koca-boot-properties-migrator</artifactId>
+        </dependency>
+<!--        <dependency>-->
+<!--            <groupId>com.szkingdom.koca.base</groupId>-->
+<!--            <artifactId>koca-auth-security</artifactId>-->
+<!--            <version>7.0.0</version>-->
+<!--        </dependency>-->
+        <!-- 针对Linux/Unix系统的IO包 -->
+        <dependency>
+            <groupId>io.netty</groupId>
+            <artifactId>netty-transport-native-unix-common</artifactId>
+            <scope>runtime</scope>
+        </dependency>
+        <dependency>
+            <groupId>io.netty</groupId>
+            <artifactId>netty-transport-native-epoll</artifactId>
+            <classifier>linux-x86_64</classifier>
+            <scope>runtime</scope>
+        </dependency>
+        <dependency>
+            <groupId>io.netty</groupId>
+            <artifactId>netty-transport-native-kqueue</artifactId>
+            <classifier>osx-x86_64</classifier>
+            <scope>runtime</scope>
+        </dependency>
+        <dependency>
+            <groupId>org.springframework.boot</groupId>
+            <artifactId>spring-boot-starter-test</artifactId>
+            <scope>test</scope>
+        </dependency>
+        <dependency>
+            <groupId>org.springframework.cloud</groupId>
+            <artifactId>spring-cloud-starter-bootstrap</artifactId>
+<!--            <version>3.0.5</version>-->
+        </dependency>
+    </dependencies>
+
+    <build>
+        <plugins>
+            <plugin>
+                <groupId>org.springframework.boot</groupId>
+                <artifactId>spring-boot-maven-plugin</artifactId>
+            </plugin>
+        </plugins>
+    </build>
+
+</project>

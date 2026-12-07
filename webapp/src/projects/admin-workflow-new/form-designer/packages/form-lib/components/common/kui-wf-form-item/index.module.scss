@@ -1,0 +1,37 @@
+.wf-form-item {
+  margin-right: 0 !important;
+  padding: 0 18px !important;
+  :global {
+    .el-form-item__content {
+      .kui-input,
+      .kui-select,
+      .kui-date-picker,
+      .kui-time-picker,
+      .kui-radio-group,
+      .kui-checkbox-group,
+      .kui-slider,
+      .kui-rate,
+      .kui-color-picker,
+      .kui-cascader,
+      .kui-transfer,
+      .kui-upload,
+      .kui-input-number,
+      .kui-auto-complete,
+      .kui-tree-select,
+      .kui-time-select,
+      .kui-date-picker,
+      .kui-date-time-picker,
+      .kui-date-range-picker,
+      .kui-date-time-range-picker,
+      .kui-number-format,
+      .kui-time-picker,
+      .el-checkbox-group,
+      .el-radio-group {
+        flex: 1;
+      }
+      > .el-tooltip__trigger + .el-tooltip__trigger {
+        flex: 0;
+      }
+    }
+  }
+}

@@ -1,0 +1,170 @@
+package com.szkingdom.module.custom.ssoLogin.service.impl;
+
+import com.szkingdom.koca.admin.user.dao.UserBaseInfoDao;
+import com.szkingdom.koca.admin.user.model.UserInfoBase;
+import com.szkingdom.koca.admin.user.service.UserInfoService;
+import com.szkingdom.koca.admin.user.vo.request.UserInfoRequestVo;
+import com.szkingdom.koca.admin.user.vo.response.UserInfoResponseVo;
+import com.szkingdom.module.custom.ssoLogin.dao.ZzjsWeChatExternalIdentityDao;
+import com.szkingdom.module.custom.ssoLogin.model.ZzjsWeChatExternalIdentity;
+import com.szkingdom.module.custom.ssoLogin.model.ZzjsWeChatUserDetailResponse;
+import com.szkingdom.module.custom.ssoLogin.util.ZzjsWeChatUserNoGenerator;
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Test;
+import org.mockito.ArgumentCaptor;
+
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertNotNull;
+import static org.junit.jupiter.api.Assertions.assertNull;
+import static org.junit.jupiter.api.Assertions.assertTrue;
+import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.verify;
+import static org.mockito.Mockito.when;
+
+class ZzjsWeChatUserProvisioningServiceTest {
+
+    private UserBaseInfoDao userBaseInfoDao;
+    private UserInfoService userInfoService;
+    private ZzjsWeChatExternalIdentityDao externalIdentityDao;
+    private ZzjsWeChatUserNoGenerator userNoGenerator;
+    private ZzjsWeChatUserProvisioningService service;
+
+    @BeforeEach
+    void setUp() {
+        userBaseInfoDao = mock(UserBaseInfoDao.class);
+        userInfoService = mock(UserInfoService.class);
+        externalIdentityDao = mock(ZzjsWeChatExternalIdentityDao.class);
+        userNoGenerator = mock(ZzjsWeChatUserNoGenerator.class);
+        service = new ZzjsWeChatUserProvisioningService(
+                userBaseInfoDao,
+                userInfoService,
+                externalIdentityDao,
+                userNoGenerator);
+    }
+
+    @Test
+    void shouldNormalizeUserIdToLowerCase() {
+        assertEquals("zhangsan", service.normalizeUserId("  ZhangSan  "));
+        assertNull(service.normalizeUserId(" "));
+    }
+
+    @Test
+    void shouldCreateUserAndBindingWithFrozenFieldMapping() {
+        ZzjsWeChatUserDetailResponse detail = detail("张三", "13800138000", "zhangsan@example.com");
+        detail.setAvatar("https://example.com/avatar.png");
+
+        UserInfoResponseVo localUser = localUser("WX_TEST");
+        when(userNoGenerator.nextUserNo()).thenReturn("WX_TEST");
+        when(userBaseInfoDao.getInfoByUserNo("WX_TEST")).thenReturn(localUser);
+
+        UserInfoResponseVo result = service.createUserAndBinding("zhangsan", detail);
+
+        assertEquals(localUser, result);
+        ArgumentCaptor<UserInfoRequestVo> userCaptor = ArgumentCaptor.forClass(UserInfoRequestVo.class);
+        verify(userInfoService).saveUserInfo(userCaptor.capture());
+        UserInfoRequestVo request = userCaptor.getValue();
+        assertEquals("WX_TEST", request.getUserNo());
+        assertEquals("0", request.getUserType());
+        assertEquals("wechat", request.getUserCode());
+        assertEquals("张三", request.getUserName());
+        assertEquals("99", request.getIdType());
+        assertEquals("1", request.getIdCode());
+        assertEquals("13800138000", request.getMobileTel());
+        assertEquals("zhangsan@example.com", request.getEmail());
+        assertNull(request.getUserIcon());
+
+        ArgumentCaptor<ZzjsWeChatExternalIdentity> identityCaptor =
+                ArgumentCaptor.forClass(ZzjsWeChatExternalIdentity.class);
+        verify(externalIdentityDao).insert(identityCaptor.capture());
+        ZzjsWeChatExternalIdentity identity = identityCaptor.getValue();
+        assertEquals(ZzjsWeChatUserProvisioningService.PROVIDER, identity.getProvider());
+        assertEquals("zhangsan", identity.getExternalUserId());
+        assertEquals("WX_TEST", identity.getLocalUserNo());
+        assertEquals(ZzjsWeChatUserProvisioningService.BINDING_STATUS_ACTIVE,
+                identity.getBindingStatus());
+        assertNotNull(identity.getCreateTime());
+        assertNotNull(identity.getLastLoginTime());
+    }
+
+    @Test
+    void shouldGenerateStableNameWhenWeChatNameIsMissingOrTooLong() {
+        when(userNoGenerator.nextUserNo()).thenReturn("WX_TEST");
+        when(userBaseInfoDao.getInfoByUserNo("WX_TEST")).thenReturn(localUser("WX_TEST"));
+
+        ZzjsWeChatUserDetailResponse missingName = detail(null, null, null);
+        service.createUserAndBinding("zhangsan", missingName);
+        ArgumentCaptor<UserInfoRequestVo> missingCaptor = ArgumentCaptor.forClass(UserInfoRequestVo.class);
+        verify(userInfoService).saveUserInfo(missingCaptor.capture());
+        String generatedName = missingCaptor.getValue().getUserName();
+        assertTrue(generatedName.startsWith("企微_"));
+        assertTrue(generatedName.length() <= 32);
+
+        ZzjsWeChatUserDetailResponse longName = detail("这是一个超过三十二字符长度限制的企业微信成员姓名用于测试生成占位名称", null, null);
+        service.createUserAndBinding("zhangsan", longName);
+        ArgumentCaptor<UserInfoRequestVo> longCaptor = ArgumentCaptor.forClass(UserInfoRequestVo.class);
+        verify(userInfoService, org.mockito.Mockito.times(2)).saveUserInfo(longCaptor.capture());
+        String generatedLongName = longCaptor.getAllValues().get(1).getUserName();
+        assertTrue(generatedLongName.matches(".{20}_[0-9A-F]{8}"));
+        assertTrue(generatedLongName.length() <= 32);
+    }
+
+    @Test
+    void shouldRefreshOnlyValidSourceFields() {
+        ZzjsWeChatUserDetailResponse detail = detail("李四", "123", "");
+        detail.setAvatar("");
+        when(userBaseInfoDao.updateByObject(any(UserInfoBase.class))).thenReturn(true);
+
+        service.refreshProfile("WX_TEST", detail);
+
+        ArgumentCaptor<UserInfoBase> captor = ArgumentCaptor.forClass(UserInfoBase.class);
+        verify(userBaseInfoDao).updateByObject(captor.capture());
+        UserInfoBase update = captor.getValue();
+        assertEquals("WX_TEST", update.getUserNo());
+        assertEquals("李四", update.getUserName());
+        assertEquals("123", update.getMobileTel());
+        assertNull(update.getEmail());
+        assertNull(update.getUserIcon());
+    }
+
+    @Test
+    void shouldClearHistoricalRemoteAvatarUrl() {
+        when(userBaseInfoDao.updateByObject(any(UserInfoBase.class))).thenReturn(true);
+
+        service.clearInvalidAvatar(
+                "WX_TEST", "http://wwlocal.qq.com/cgi-bin/downloadfile?filename=icon.png");
+
+        ArgumentCaptor<UserInfoBase> captor = ArgumentCaptor.forClass(UserInfoBase.class);
+        verify(userBaseInfoDao).updateByObject(captor.capture());
+        assertEquals("WX_TEST", captor.getValue().getUserNo());
+        assertEquals("", captor.getValue().getUserIcon());
+    }
+
+    @Test
+    void shouldKeepStoredAvatarCode() {
+        service.clearInvalidAvatar("WX_TEST", "1730000000000_avatar.png");
+
+        verify(userBaseInfoDao, org.mockito.Mockito.never())
+                .updateByObject(any(UserInfoBase.class));
+    }
+
+    private ZzjsWeChatUserDetailResponse detail(String name, String mobile, String email) {
+        ZzjsWeChatUserDetailResponse detail = new ZzjsWeChatUserDetailResponse();
+        detail.setUserId("zhangsan");
+        detail.setName(name);
+        detail.setMobile(mobile);
+        detail.setEmail(email);
+        detail.setStatus(1);
+        return detail;
+    }
+
+    private UserInfoResponseVo localUser(String userNo) {
+        UserInfoResponseVo user = new UserInfoResponseVo();
+        user.setUserNo(userNo);
+        user.setUserCode("wechat");
+        user.setUserName("张三");
+        user.setUserType("0");
+        user.setUserStatus("0");
+        return user;
+    }
+}

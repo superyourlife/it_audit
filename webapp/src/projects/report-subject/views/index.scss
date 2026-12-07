@@ -1,0 +1,37 @@
+.rs-home {
+  & .main-field-area .field-body {
+    padding: 0;
+  }
+  & .kui-aside {
+    padding-top: 0 !important;
+    margin-right: 12px !important;
+  }
+  & .filters-area {
+    display: flex;
+    align-items: center;
+    margin: 0 0 10px 0;
+
+    & .kui-checkbox {
+      margin-left: 10px;
+    }
+  }
+
+  & .rs-configure-layout {
+    &
+      .kui-main-content
+      > .el-scrollbar
+      > .el-scrollbar__wrap
+      > .el-scrollbar__view {
+      padding: 6px 20px !important;
+    }
+  }
+
+  & .home-empty {
+    margin-top: 100px;
+  }
+}
+
+.rs-svg-icon {
+  width: 14px;
+  height: 14px;
+}

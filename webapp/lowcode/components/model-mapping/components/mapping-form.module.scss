@@ -1,0 +1,10 @@
+.mappingForm {
+  height: 100%;
+  :global .el-tabs.el-tabs--top {
+    height: 100%;
+    overflow: hidden;
+    .el-tab-pane {
+      height: 100%;
+    }
+  }
+}

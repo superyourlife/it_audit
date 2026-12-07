@@ -1,0 +1,871 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.szkingdom.module.dataReport.dao.IndicatorDataDao">
+
+    <resultMap id="BaseResultMap" type="com.szkingdom.module.dataReport.model.IndicatorData">
+        <id column="ID" property="id" jdbcType="BIGINT"/>
+        <result column="ORG_CODE" property="orgCode" jdbcType="VARCHAR"/>
+        <result column="REPORT_YEAR" property="reportYear" jdbcType="VARCHAR"/>
+        <result column="REPORT_PERIOD" property="reportPeriod" jdbcType="VARCHAR"/>
+        <result column="PARENT_ID" property="parentId" jdbcType="VARCHAR"/>
+        <result column="INDICATOR_CODE" property="indicatorCode" jdbcType="VARCHAR"/>
+        <result column="INDICATOR_VALUE" property="indicatorValue" jdbcType="VARCHAR"/>
+        <result column="REMARK" property="remark" jdbcType="VARCHAR"/>
+        <result column="CREATED_AT" property="createdAt" jdbcType="TIMESTAMP"/>
+        <result column="UPDATED_AT" property="updatedAt" jdbcType="TIMESTAMP"/>
+    </resultMap>
+
+    <sql id="Base_Column_List">
+        ID
+        , ORG_CODE, REPORT_YEAR, REPORT_PERIOD, PARENT_ID, INDICATOR_CODE, INDICATOR_VALUE, REMARK, REPORT_VERSION, CREATED_AT, UPDATED_AT
+    </sql>
+
+    <insert id="saveBatch">
+        INSERT INTO TSGZ_INDICATOR_DATA
+        (
+        ORG_CODE,
+        REPORT_YEAR,
+        REPORT_PERIOD,
+        PARENT_ID,
+        INDICATOR_CODE,
+        INDICATOR_VALUE,
+        REMARK,
+        REPORT_VERSION,
+        CREATED_AT,
+        UPDATED_AT
+        )
+        VALUES
+        <foreach collection="list" item="item" separator=",">
+            (
+            #{item.orgCode,jdbcType=VARCHAR},
+            #{item.reportYear,jdbcType=VARCHAR},
+            #{item.reportPeriod,jdbcType=VARCHAR},
+            #{item.parentId,jdbcType=VARCHAR},
+            #{item.indicatorCode,jdbcType=VARCHAR},
+            #{item.indicatorValue,jdbcType=VARCHAR},
+            #{item.remark,jdbcType=VARCHAR},
+            #{item.reportVersion,jdbcType=VARCHAR},
+            IFNULL(#{item.createdAt,jdbcType=TIMESTAMP}, NOW()),
+            IFNULL(#{item.createdAt,jdbcType=TIMESTAMP}, NOW())
+            )
+        </foreach>
+    </insert>
+
+    <delete id="deleteByOrg">
+        DELETE
+        FROM TSGZ_INDICATOR_DATA
+        WHERE ORG_CODE = #{orgCode}
+          AND REPORT_YEAR = #{reportYear}
+          AND REPORT_PERIOD = #{reportPeriod}
+          AND INDICATOR_CODE LIKE #{indicatorCodePattern}
+    </delete>
+    <delete id="deleteByConditions">
+        DELETE FROM TSGZ_INDICATOR_DATA
+        WHERE
+        <foreach collection="list" item="item" separator=" OR " open="(" close=")">
+            (
+            ORG_CODE = #{item.orgCode}
+            AND REPORT_YEAR = #{item.reportYear}
+            AND
+            <foreach collection="item.indicatorCodePrefixes"
+                     item="prefix"
+                     separator=" OR "
+                     open="("
+                     close=")">
+                INDICATOR_CODE LIKE concat(#{prefix}, '%')
+            </foreach>
+            )
+        </foreach>
+    </delete>
+
+    <select id="selectAllOrg" resultType="com.szkingdom.module.dataReport.vo.response.OrgBasicInfoVo">
+        select org_code, org_name orgShortName, org_full_name
+        from koca_org_info_base
+        where unified_social_credit_code is not null and org_tag = 'CUSTOM'
+        order by org_name
+    </select>
+    <select id="selectOrgInfoByUserNo" resultType="com.szkingdom.module.dataReport.dto.form.OrgBasicInfoDTO">
+        SELECT o.org_full_name              AS orgFullName,
+               o.org_code                   AS orgCode,
+               o.org_name                   AS orgShortName,
+               o.unified_social_credit_code AS unifiedSocialCreditCode,
+               o.establish_date             AS establishmentDate,
+               o.registered_capital         AS registeredCapital,
+               d.dict_item_name             AS orgType,
+               o.csrc_region_name           AS regionName,
+               o.is_ci_unit                 AS isCiUnit,
+               case when d.parent_dict_item = 'JYJG' then '经营机构' else '核心机构' end AS orgTypeParent
+        FROM koca_user_org_info u
+                 JOIN koca_org_info_base o
+                      ON o.org_code = u.org_code
+                 LEFT JOIN koca_sys_dictionary_item d
+                           ON d.dict_code = 'ORG_TYPE'
+                               AND d.dict_item = o.org_type
+        WHERE u.user_no = #{userNo}
+
+    </select>
+    <select id="selectOrgCodeByUserNo" resultType="java.lang.String">
+        select org_code
+        from koca_user_org_info
+        WHERE user_no = #{userNo}
+    </select>
+    <select id="selectDictByCategoryCode"
+            resultType="com.szkingdom.module.dataReport.vo.response.DictItemInfo">
+        SELECT t.dict_code AS dictCode,
+        d.dict_name AS dictName,
+        t.dict_item AS itemCode,
+        t.dict_item_name AS itemName,
+        t.dict_ord AS ord,
+        NULLIF(t.parent_dict_item, '-1') AS parentItemCode,
+        p.dict_item_name AS parentItemName
+        FROM koca_sys_dictionary_item t
+        LEFT JOIN koca_sys_dictionary d
+        ON d.dict_code = t.dict_code
+        LEFT JOIN koca_sys_dictionary_item p
+        ON p.dict_code = t.dict_code
+        AND p.dict_item = NULLIF(t.parent_dict_item, '-1')
+        where (
+        t.dict_code in (
+        <choose>
+            <when test="categoryCode=='1020400'">
+                'DEPT_DUTY_TYPE'
+            </when>
+            <when test="categoryCode=='1120100'">
+                'COMPUTER_ROOM_LEVEL','ROOM_OPERATE_MODE'
+            </when>
+            <when test="categoryCode=='1120200'">
+                'CLOUD_TYPE', 'CLOUD_VENDOR'
+            </when>
+            <when test="categoryCode=='1120400'">
+                'NETWORK_DEVICE_TYPE', 'NETWORK_DEV_VENDOR'
+            </when>
+            <when test="categoryCode=='1120500'">
+                'NETWORK_SEC_DEVICE_TYPE', 'NETWORK_SEC_DEVICE_VENDOR', 'HOST_SEC_TYPE',
+                'DATA_SEC_TYPE', 'DEVELOP_SEC_TYPE', 'CLOUD_SEC_TYPE', 'APP_SEC_TYPE','SEC_OPERA_TYPE','SEC_SER_TYPE'
+            </when>
+            <when test="categoryCode=='1060000'">
+                'SYS_BUSINESS_TYPE','ISOP_LEVEL','DEV_MODE','DATA_BACKUP_TYPE','BACKUP_FREQ','SYS_BACKUP_CAP_LEVEL',
+                'OS_PROD','DB_PROD','MID_PROD','CPU_PROD','CLOUD_VENDOR','SERVER_VENDOR','SEC_CHECK_FREQ',
+                 'EMER_DRILL_SCENE','SYS_STRESS_TEST_CATEGORY'
+            </when>
+            <when test="categoryCode=='1080000'">
+                'DEV_MODE'
+            </when>
+            <when test="categoryCode=='1090000'">
+                'BUILD_MODE','AI_MAIN_FUNC','AI_APPLY_SCENE','SERVICE_OBJECT_SCALE', 'AI_APPLY_SER_MOD'
+            </when>
+            <when test="categoryCode=='1100000'">
+                'DATA_NAME_TYPE','DATA_STORE_CLOUD','DATA_STORE_LOC','DATA_PROC_INTERACT','ISOP_LEVEL'
+            </when>
+            <when test="categoryCode=='2010100'">
+                'ISOP_LEVEL'
+            </when>
+            <when test="categoryCode=='2010200'">
+                'CRYPTO_ASSESSMENT'
+            </when>
+            <when test="categoryCode=='2010400'">
+                'ATTACK_DEFENSE_DRILL_LEVEL'
+            </when>
+            <when test="categoryCode=='2010500'">
+                'IT_AUDIT_TYPE','IT_AUDIT_SCOPE'
+            </when>
+            <when test="categoryCode=='2020100'">
+                'SYS_CHANGE_TYPE'
+            </when>
+            <when test="categoryCode=='2020200'">
+                'SYS_CHANGE_TYPE'
+            </when>
+
+        </choose>
+        )
+        AND (
+        /* 不关联机构类型的普通字典条目 */
+        (
+        /* 系统类别不参与普通字典分支，避免带入 HGDW 等父级字典项 */
+        t.dict_code &lt;&gt; 'SYS_BUSINESS_TYPE'
+        AND NOT EXISTS (
+        SELECT 1
+        FROM koca_org_info_base o
+        WHERE o.org_type = t.parent_dict_item
+        )
+        )
+
+        /* 关联机构类型时，只查询当前用户机构对应的数据 */
+        OR EXISTS (
+        SELECT 1
+        FROM koca_org_info_base current_org
+        WHERE current_org.org_code = #{userOrgCode}
+        AND current_org.org_type = t.parent_dict_item
+        )
+        <if test="categoryCode=='1060000'">
+            OR (t.dict_code = 'SYS_BUSINESS_TYPE' AND t.parent_dict_item = 'TY')
+        </if>
+        )
+        <if test="categoryCode=='1060000'">
+            /* 系统类别只查询指定父级下的字典条目 */
+            OR (t.dict_code = 'SYS_CATEGORY' AND t.parent_dict_item = #{parentItem})
+        </if>
+        )
+
+        order by t.dict_ord
+    </select>
+    <select id="getCritical" resultType="java.lang.String">
+        SELECT b.is_ci_unit
+        FROM koca_user_org_info u
+                 JOIN koca_org_info_base b
+                      ON b.org_code = u.org_code
+        WHERE u.user_no = #{userNo}
+    </select>
+    <select id="selectIndicatorValue" resultType="java.lang.String">
+        select INDICATOR_VALUE
+        from TSGZ_INDICATOR_DATA
+        WHERE ORG_CODE = #{orgCode}
+          AND REPORT_YEAR = #{reportYear}
+          AND REPORT_PERIOD = #{reportPeriod}
+          AND INDICATOR_CODE = #{indicatorCode}
+        order by ID
+    </select>
+    <select id="selectRoomName" resultType="java.lang.String">
+        SELECT d.INDICATOR_VALUE
+        FROM TSGZ_INDICATOR_DATA d
+        WHERE d.ORG_CODE = #{orgCode}
+        AND d.REPORT_YEAR = #{reportYear}
+        AND d.REPORT_PERIOD = '年报'
+        AND d.INDICATOR_CODE = '1040101'
+        AND EXISTS (SELECT 1
+        FROM TSGZ_INDICATOR_DATA p
+        WHERE p.PARENT_ID = d.PARENT_ID
+        AND p.ORG_CODE = d.ORG_CODE
+        AND p.REPORT_YEAR = d.REPORT_YEAR
+        AND p.REPORT_PERIOD = d.REPORT_PERIOD
+        AND p.INDICATOR_CODE like '1040105%'
+        <choose>
+            <when test="roomType == 'ZJF' ">
+                and p.INDICATOR_VALUE = '主机房'
+            </when>
+            <when test="roomType == 'TCZB' ">
+                and p.INDICATOR_VALUE = '同城灾备机房'
+            </when>
+            <when test="roomType == 'DYZB' ">
+                and p.INDICATOR_VALUE = '异地灾备机房'
+            </when>
+        </choose>
+        )
+        order by ID
+    </select>
+    <select id="selectByCategoryCode" resultType="com.szkingdom.module.dataReport.dto.IndicatorDataDTO">
+        select ID,
+        ORG_CODE,
+        REPORT_YEAR,
+        REPORT_PERIOD,
+        PARENT_ID,
+        INDICATOR_CODE as codeSort,
+        SUBSTR(INDICATOR_CODE FROM 1 FOR 7) INDICATOR_CODE,
+        INDICATOR_VALUE,
+        REMARK
+        from TSGZ_INDICATOR_DATA
+        WHERE ORG_CODE = #{orgCode}
+        AND REPORT_YEAR = #{reportYear}
+        AND REPORT_PERIOD = '年报'
+        <if test="indicatorCodePattern != '' and indicatorCodePattern !=null ">
+            AND INDICATOR_CODE LIKE #{indicatorCodePattern}
+        </if>
+        order by ID
+    </select>
+    <select id="selectMaxYear" resultType="java.lang.String">
+        select max(REPORT_YEAR)
+        from TSGZ_INDICATOR_DATA
+        WHERE ORG_CODE = #{orgCode}
+          AND REPORT_PERIOD = '年报'
+          AND INDICATOR_CODE LIKE #{indicatorCodePattern}
+    </select>
+    <!-- 通知的一次保存共用版本；只按真实机构、通知、年度、版本配对，不按时间或主键跨表拼接。 -->
+    <sql id="NoticeHistoryRecords">
+        SELECT ar.NOTICE_ID, ar.ORG_CODE, ar.REPORT_YEAR, ar.REPORT_VERSION,
+               ar.ID AS recordId, ar.ID AS annualRecordId, rr.ID AS realtimeRecordId,
+               ar.REAL_TIME_VERSION, rr.ANNUAL_VERSION,
+               COALESCE(ar.AUDIT_STATUS, rr.AUDIT_STATUS) AS AUDIT_STATUS,
+               COALESCE(ar.AUDIT_OPTION, rr.AUDIT_OPTION) AS AUDIT_OPTION,
+               CASE WHEN rr.UPDATED_AT &gt; ar.UPDATED_AT THEN rr.UPDATED_AT
+                    ELSE COALESCE(ar.UPDATED_AT, rr.UPDATED_AT) END AS UPDATED_AT,
+               COALESCE(ar.CREATED_AT, rr.CREATED_AT) AS CREATED_AT
+        FROM TSGZ_ANNUAL_INDICATOR_REPORT_RECORD ar
+        LEFT JOIN TSGZ_REALTIME_INDICATOR_REPORT_RECORD rr
+          ON rr.NOTICE_ID = ar.NOTICE_ID AND rr.ORG_CODE = ar.ORG_CODE
+         AND rr.REPORT_YEAR = ar.REPORT_YEAR AND rr.REPORT_VERSION = ar.REPORT_VERSION
+        WHERE ar.ORG_CODE = #{${orgParameter}}
+          AND ar.NOTICE_ID IS NOT NULL
+        <if test="${yearParameter} != null and ${yearParameter} != ''">
+            AND ar.REPORT_YEAR = #{${yearParameter}}
+        </if>
+        <if test="${noticeParameter} != null">
+            <choose>
+                <when test="${noticeParameter}.size() > 0">
+                    AND ar.NOTICE_ID IN
+                    <foreach collection="${noticeParameter}" item="historyNoticeId" open="(" separator="," close=")">
+                        #{historyNoticeId}
+                    </foreach>
+                </when>
+                <otherwise>AND 1 = 0</otherwise>
+            </choose>
+        </if>
+
+        UNION ALL
+
+        SELECT rr.NOTICE_ID, rr.ORG_CODE, rr.REPORT_YEAR, rr.REPORT_VERSION,
+               rr.ID AS recordId, NULL AS annualRecordId, rr.ID AS realtimeRecordId,
+               NULL AS REAL_TIME_VERSION, rr.ANNUAL_VERSION,
+               rr.AUDIT_STATUS, rr.AUDIT_OPTION, rr.UPDATED_AT, rr.CREATED_AT
+        FROM TSGZ_REALTIME_INDICATOR_REPORT_RECORD rr
+        WHERE rr.ORG_CODE = #{${orgParameter}}
+          AND rr.NOTICE_ID IS NOT NULL
+          AND NOT EXISTS (
+              SELECT 1 FROM TSGZ_ANNUAL_INDICATOR_REPORT_RECORD ar
+              WHERE ar.ORG_CODE = rr.ORG_CODE AND ar.NOTICE_ID = rr.NOTICE_ID
+                AND ar.REPORT_YEAR = rr.REPORT_YEAR AND ar.REPORT_VERSION = rr.REPORT_VERSION
+          )
+        <if test="${yearParameter} != null and ${yearParameter} != ''">
+            AND rr.REPORT_YEAR = #{${yearParameter}}
+        </if>
+        <if test="${noticeParameter} != null">
+            <choose>
+                <when test="${noticeParameter}.size() > 0">
+                    AND rr.NOTICE_ID IN
+                    <foreach collection="${noticeParameter}" item="historyNoticeId" open="(" separator="," close=")">
+                        #{historyNoticeId}
+                    </foreach>
+                </when>
+                <otherwise>AND 1 = 0</otherwise>
+            </choose>
+        </if>
+    </sql>
+
+    <select id="selectReportList" resultType="com.szkingdom.module.dataReport.vo.response.ReportListVo">
+        <bind name="allHistoryNotices" value="null"/>
+        SELECT *
+        FROM (
+            SELECT
+                CONCAT('NOTICE:', n.NOTICE_ID) AS versionKey,
+                'NOTICE' AS versionType,
+                n.NOTICE_ID AS noticeId,
+                n.TITLE AS versionName,
+                org.org_name AS orgName,
+                n.REPORT_YEAR AS reportYear,
+                n.START_MONTH AS startMonth,
+                n.END_MONTH AS endMonth,
+                n.SELECTED_FORM AS selectedForm,
+                n.START_TIME AS startTime,
+                n.DEADLINE_TIME AS deadlineTime,
+                latest.REPORT_VERSION AS reportVersion,
+                latest.REAL_TIME_VERSION AS realTimeVersion,
+                latest.ANNUAL_VERSION AS annualVersion,
+                latest.AUDIT_OPTION AS auditOption,
+                latest.UPDATED_AT AS updateTime,
+                latest.CREATED_AT AS createTime,
+                CASE
+                    WHEN o.AUDIT_STATUS = 'SEALED' THEN o.AUDIT_STATUS
+                    ELSE COALESCE(latest.AUDIT_STATUS, o.AUDIT_STATUS)
+                END AS status
+            FROM TSGZ_NOTICE_ORG_INFO o
+            JOIN TSGZ_NOTICE_INFO n
+              ON n.NOTICE_ID = o.NOTICE_ID
+             AND n.NOTICE_TYPE = 'BS_NOTICE'
+            LEFT JOIN koca_org_info_base org
+              ON org.org_code = o.ORG_CODE
+            LEFT JOIN (
+                SELECT
+                    saved.NOTICE_ID, saved.ORG_CODE, saved.REPORT_YEAR,
+                    saved.REPORT_VERSION, saved.REAL_TIME_VERSION, saved.ANNUAL_VERSION,
+                    saved.AUDIT_OPTION, saved.UPDATED_AT, saved.CREATED_AT, saved.AUDIT_STATUS,
+                    ROW_NUMBER() OVER (
+                        PARTITION BY saved.NOTICE_ID, saved.ORG_CODE, saved.REPORT_YEAR
+                        ORDER BY
+                            saved.REPORT_VERSION DESC,
+                            saved.recordId DESC
+                    ) AS latestNo
+                FROM (
+                    <include refid="NoticeHistoryRecords">
+                        <property name="orgParameter" value="query.orgCode"/>
+                        <property name="yearParameter" value="query.reportYear"/>
+                        <property name="noticeParameter" value="allHistoryNotices"/>
+                    </include>
+                ) saved
+            ) latest
+              ON latest.NOTICE_ID = n.NOTICE_ID
+             AND latest.ORG_CODE = o.ORG_CODE
+             AND latest.REPORT_YEAR = n.REPORT_YEAR
+             AND latest.latestNo = 1
+            WHERE o.ORG_CODE = #{query.orgCode}
+            <if test="query.reportYear != null and query.reportYear != ''">
+                AND n.REPORT_YEAR = #{query.reportYear}
+            </if>
+
+            UNION ALL
+
+            SELECT
+                CONCAT('REALTIME:', latest.NOTICE_ID) AS versionKey,
+                'REALTIME' AS versionType,
+                latest.NOTICE_ID AS noticeId,
+                latest.TITLE AS versionName,
+                org.org_name AS orgName,
+                latest.REPORT_YEAR AS reportYear,
+                NULL AS startMonth,
+                NULL AS endMonth,
+                NULL AS selectedForm,
+                NULL AS startTime,
+                NULL AS deadlineTime,
+                latest.REPORT_VERSION AS reportVersion,
+                NULL AS realTimeVersion,
+                latest.ANNUAL_VERSION AS annualVersion,
+                latest.AUDIT_OPTION AS auditOption,
+                latest.UPDATED_AT AS updateTime,
+                latest.CREATED_AT AS createTime,
+                latest.AUDIT_STATUS AS status
+            FROM (
+                SELECT
+                    rr.ORG_CODE,
+                    rr.NOTICE_ID,
+                    rr.TITLE,
+                    rr.REPORT_YEAR,
+                    rr.REPORT_VERSION,
+                    rr.ANNUAL_VERSION,
+                    rr.AUDIT_OPTION,
+                    rr.UPDATED_AT,
+                    rr.CREATED_AT,
+                    rr.AUDIT_STATUS,
+                    ROW_NUMBER() OVER (
+                        PARTITION BY rr.ORG_CODE, rr.REPORT_YEAR, rr.NOTICE_ID
+                        ORDER BY
+                            rr.REPORT_VERSION DESC,
+                            rr.ID DESC
+                    ) AS latestNo
+                FROM TSGZ_REALTIME_INDICATOR_REPORT_RECORD rr
+                WHERE rr.ORG_CODE = #{query.orgCode}
+                  AND rr.NOTICE_ID IS NOT NULL
+                  AND NOT EXISTS (
+                      SELECT 1 FROM TSGZ_NOTICE_INFO autonomousNotice
+                      WHERE autonomousNotice.NOTICE_ID = rr.NOTICE_ID
+                        AND autonomousNotice.NOTICE_TYPE = 'BS_NOTICE'
+                  )
+                    <if test="query.reportYear != null and query.reportYear != ''">
+                        AND rr.REPORT_YEAR = #{query.reportYear}
+                    </if>
+            ) latest
+            LEFT JOIN koca_org_info_base org
+              ON org.org_code = latest.ORG_CODE
+            WHERE latest.latestNo = 1
+        ) parent
+        WHERE 1 = 1
+        <if test="query.versionType != null and query.versionType != ''">
+            AND parent.versionType = #{query.versionType}
+        </if>
+        <if test="query.auditStatus != null and query.auditStatus != ''">
+            AND parent.status = #{query.auditStatus}
+        </if>
+        <if test="query.startTime != null">
+            AND parent.updateTime &gt;= #{query.startTime}
+        </if>
+        <if test="query.endTime != null">
+            AND parent.updateTime &lt; #{query.endTime}
+        </if>
+        ORDER BY parent.updateTime DESC, parent.versionKey DESC
+    </select>
+
+    <select id="selectReportSubList" resultType="com.szkingdom.module.dataReport.vo.response.ReportListVo">
+        SELECT
+            versionKey,
+            versionType,
+            noticeId,
+            versionName,
+            orgName,
+            reportYear,
+            startMonth,
+            endMonth,
+            selectedForm,
+            startTime,
+            deadlineTime,
+            recordId,
+            annualRecordId,
+            realtimeRecordId,
+            reportVersion,
+            realTimeVersion,
+            annualVersion,
+            auditOption,
+            updateTime,
+            createTime,
+            status
+        FROM (
+            SELECT
+                CONCAT('NOTICE:', n.NOTICE_ID) AS versionKey,
+                'NOTICE' AS versionType,
+                n.NOTICE_ID AS noticeId,
+                n.TITLE AS versionName,
+                org.org_name AS orgName,
+                ar.REPORT_YEAR AS reportYear,
+                n.START_MONTH AS startMonth,
+                n.END_MONTH AS endMonth,
+                n.SELECTED_FORM AS selectedForm,
+                n.START_TIME AS startTime,
+                n.DEADLINE_TIME AS deadlineTime,
+                ar.recordId AS recordId,
+                ar.annualRecordId AS annualRecordId,
+                ar.realtimeRecordId AS realtimeRecordId,
+                ar.REPORT_VERSION AS reportVersion,
+                ar.REAL_TIME_VERSION AS realTimeVersion,
+                ar.ANNUAL_VERSION AS annualVersion,
+                ar.AUDIT_OPTION AS auditOption,
+                ar.UPDATED_AT AS updateTime,
+                ar.CREATED_AT AS createTime,
+                COALESCE(ar.AUDIT_STATUS, o.AUDIT_STATUS) AS status
+            FROM (
+                <include refid="NoticeHistoryRecords">
+                    <property name="orgParameter" value="orgCode"/>
+                    <property name="yearParameter" value="reportYear"/>
+                    <property name="noticeParameter" value="noticeIds"/>
+                </include>
+            ) ar
+            JOIN TSGZ_NOTICE_INFO n
+              ON n.NOTICE_ID = ar.NOTICE_ID
+             AND n.REPORT_YEAR = ar.REPORT_YEAR
+             AND n.NOTICE_TYPE = 'BS_NOTICE'
+            JOIN TSGZ_NOTICE_ORG_INFO o
+              ON o.NOTICE_ID = ar.NOTICE_ID
+             AND o.ORG_CODE = ar.ORG_CODE
+            LEFT JOIN koca_org_info_base org
+              ON org.org_code = ar.ORG_CODE
+            WHERE ar.ORG_CODE = #{orgCode}
+            <choose>
+                <when test="noticeIds != null and noticeIds.size() > 0">
+                    AND ar.NOTICE_ID IN
+                    <foreach collection="noticeIds" item="noticeId" open="(" separator="," close=")">
+                        #{noticeId}
+                    </foreach>
+                </when>
+                <otherwise>
+                    AND 1 = 0
+                </otherwise>
+            </choose>
+
+            UNION ALL
+
+            SELECT
+                CONCAT('REALTIME:', rr.NOTICE_ID) AS versionKey,
+                'REALTIME' AS versionType,
+                rr.NOTICE_ID AS noticeId,
+                rr.TITLE AS versionName,
+                org.org_name AS orgName,
+                rr.REPORT_YEAR AS reportYear,
+                NULL AS startMonth,
+                NULL AS endMonth,
+                NULL AS selectedForm,
+                NULL AS startTime,
+                NULL AS deadlineTime,
+                rr.ID AS recordId,
+                NULL AS annualRecordId,
+                rr.ID AS realtimeRecordId,
+                rr.REPORT_VERSION AS reportVersion,
+                NULL AS realTimeVersion,
+                rr.ANNUAL_VERSION AS annualVersion,
+                rr.AUDIT_OPTION AS auditOption,
+                rr.UPDATED_AT AS updateTime,
+                rr.CREATED_AT AS createTime,
+                rr.AUDIT_STATUS AS status
+            FROM TSGZ_REALTIME_INDICATOR_REPORT_RECORD rr
+            LEFT JOIN koca_org_info_base org
+              ON org.org_code = rr.ORG_CODE
+            WHERE rr.ORG_CODE = #{orgCode}
+              AND rr.NOTICE_ID IS NOT NULL
+              AND NOT EXISTS (
+                  SELECT 1 FROM TSGZ_NOTICE_INFO autonomousNotice
+                  WHERE autonomousNotice.NOTICE_ID = rr.NOTICE_ID
+                    AND autonomousNotice.NOTICE_TYPE = 'BS_NOTICE'
+              )
+            <if test="reportYear != null and reportYear != ''">
+              AND rr.REPORT_YEAR = #{reportYear}
+            </if>
+            <choose>
+                <when test="realtimeNoticeIds != null and realtimeNoticeIds.size() > 0">
+                    AND rr.NOTICE_ID IN
+                    <foreach collection="realtimeNoticeIds" item="realtimeNoticeId" open="(" separator="," close=")">
+                        #{realtimeNoticeId}
+                    </foreach>
+                </when>
+                <otherwise>
+                    AND 1 = 0
+                </otherwise>
+            </choose>
+        ) sub
+        ORDER BY
+            versionKey,
+            reportVersion DESC,
+            recordId DESC
+    </select>
+    <select id="getCsrcRegionName" resultType="java.lang.String">
+        select distinct csrc_region_name from koca_org_info_base where csrc_region_name is not null and csrc_region_name
+        !=''
+        <if test="idIssAgcy != null and idIssAgcy != ''">
+            and csrc_region_name like concat('%', #{idIssAgcy}, '%')
+        </if>
+        order by csrc_region_name
+    </select>
+    <select id="selectRegulatorReportList"
+            resultType="com.szkingdom.module.dataReport.vo.response.RegulatorReportListVo">
+        WITH notice_latest AS (
+            SELECT
+            o.notice_id,
+            n.title,
+            'NOTICE' AS version_type,
+            latest.id AS record_id,
+            o.report_year,
+            n.start_month,
+            n.end_month,
+            latest.report_version,
+            o.org_code,
+            COALESCE(latest.updated_at, o.updated_at) AS update_time,
+            o.audit_status,
+            n.start_time,
+            n.deadline_time,
+            n.selected_form,
+            latest.audit_option
+            FROM TSGZ_NOTICE_ORG_INFO o
+            JOIN TSGZ_NOTICE_INFO n
+            ON n.notice_id = o.notice_id
+            AND n.notice_type = 'BS_NOTICE'
+            LEFT JOIN (
+                SELECT
+                t.notice_id,
+                t.id,
+                t.report_version,
+                t.org_code,
+                t.updated_at,
+                t.audit_option
+                FROM (
+                    SELECT
+                    ar.notice_id,
+                    ar.id,
+                    ar.report_version,
+                    ar.org_code,
+                    ar.updated_at,
+                    COALESCE(ar.audit_option, paired.audit_option) AS audit_option,
+                    ROW_NUMBER() OVER (
+                        PARTITION BY ar.notice_id, ar.org_code
+                        ORDER BY ar.report_version DESC, ar.id DESC
+                    ) AS rn
+                    FROM TSGZ_ANNUAL_INDICATOR_REPORT_RECORD ar
+                    LEFT JOIN TSGZ_REALTIME_INDICATOR_REPORT_RECORD paired
+                      ON paired.notice_id = ar.notice_id AND paired.org_code = ar.org_code
+                     AND paired.report_year = ar.report_year AND paired.report_version = ar.report_version
+                    WHERE ar.audit_status IS NOT NULL
+                    AND ar.audit_status NOT IN ('NON_SUBMITTED', 'OVERDUE')
+                ) t
+                WHERE t.rn = 1
+            ) latest
+            ON latest.notice_id = o.notice_id
+            AND latest.org_code = o.org_code
+        ),
+        realtime_latest AS (
+            SELECT
+            t.notice_id,
+            t.title,
+            'REALTIME' AS version_type,
+            t.id AS record_id,
+            t.report_year,
+            NULL AS start_month,
+            NULL AS end_month,
+            t.report_version,
+            t.org_code,
+            t.updated_at AS update_time,
+            t.audit_status,
+            NULL AS start_time,
+            NULL AS deadline_time,
+            NULL AS selected_form,
+            t.audit_option
+            FROM (
+                SELECT
+                rr.id,
+                rr.notice_id,
+                rr.title,
+                rr.report_year,
+                rr.report_version,
+                rr.org_code,
+                rr.updated_at,
+                rr.audit_status,
+                rr.audit_option,
+                ROW_NUMBER() OVER (
+                    PARTITION BY rr.org_code, rr.report_year, rr.notice_id
+                    ORDER BY rr.report_version DESC, rr.id DESC
+                ) AS rn
+                FROM TSGZ_REALTIME_INDICATOR_REPORT_RECORD rr
+                WHERE rr.audit_status IS NOT NULL
+                AND rr.audit_status NOT IN ('NON_SUBMITTED', 'OVERDUE')
+                AND rr.NOTICE_ID IS NOT NULL
+                AND NOT EXISTS (
+                    SELECT 1 FROM TSGZ_NOTICE_INFO autonomousNotice
+                    WHERE autonomousNotice.NOTICE_ID = rr.NOTICE_ID
+                      AND autonomousNotice.NOTICE_TYPE = 'BS_NOTICE'
+                )
+            ) t
+            WHERE t.rn = 1
+        )
+        SELECT
+        s.title AS title,
+        s.notice_id AS noticeId,
+        s.version_type AS versionType,
+        s.record_id AS recordId,
+        s.report_year AS reportYear,
+        s.start_month AS startMonth,
+        s.end_month AS endMonth,
+        s.report_version AS reportVersion,
+        s.org_code AS orgCode,
+        c.org_name AS orgName,
+        d.dict_item_name AS orgType,
+        c.csrc_region_name AS csrcRegionName,
+        s.update_time AS updateTime,
+        s.start_time AS startTime,
+        s.deadline_time AS deadlineTime,
+        s.selected_form AS selectedForm,
+        s.audit_option AS auditOption,
+        s.audit_status AS STATUS
+        FROM (
+            SELECT * FROM notice_latest
+            UNION ALL
+            SELECT * FROM realtime_latest
+        ) s
+        LEFT JOIN koca_org_info_base c
+        ON s.org_code = c.org_code
+        LEFT JOIN koca_sys_dictionary_item d
+        ON d.dict_code = 'ORG_TYPE'
+        AND d.dict_item = c.org_type
+        <where>
+            <if test="query.noticeId != '' and query.noticeId != null">
+                AND s.notice_id = #{query.noticeId}
+            </if>
+            <if test="query.versionType != '' and query.versionType != null">
+                AND s.version_type = #{query.versionType}
+            </if>
+            <if test="query.reportYear != '' and query.reportYear != null">
+                AND s.report_year = #{query.reportYear}
+            </if>
+            <if test="query.auditStatus !=null and query.auditStatus !='' ">
+                and s.audit_status = #{query.auditStatus}
+            </if>
+            <if test="query.csrcRegionName != '' and query.csrcRegionName != null ">
+                and c.csrc_region_name = #{query.csrcRegionName}
+            </if>
+            <if test="query.idIssAgcy != '' and query.idIssAgcy != null ">
+                and c.csrc_region_name like concat('%', #{query.idIssAgcy}, '%')
+            </if>
+
+            <if test="query.orgType != '' and query.orgType != null ">
+                and c.org_type = #{query.orgType}
+            </if>
+            <if test="query.orgNameOrCode != '' and query.orgNameOrCode != null ">
+                and (c.org_code like concat('%',#{query.orgNameOrCode}, '%') or c.org_name like concat('%',#{query.orgNameOrCode}, '%'))
+            </if>
+        </where>
+        ORDER BY s.update_time DESC, s.report_version DESC, s.record_id DESC
+    </select>
+    <update id="batchUpdateAnnualReportAuditStatus">
+        UPDATE ${tableName} r
+        SET r.AUDIT_STATUS = #{auditStatus},
+        r.AUDIT_OPTION = #{opinion},
+        r.UPDATED_AT = NOW()
+        WHERE r.AUDIT_STATUS = 'SUBMITTED'
+        <foreach collection="auditList" item="item" open=" AND (" separator=" OR " close=")">
+            (r.NOTICE_ID = #{item.noticeId}
+            AND r.ORG_CODE = #{item.orgCode}
+            AND r.REPORT_VERSION = #{item.reportVersion})
+        </foreach>
+    </update>
+    <update id="batchUpdateRealtimeReportAuditStatus">
+        UPDATE TSGZ_REALTIME_INDICATOR_REPORT_RECORD r
+        SET r.AUDIT_STATUS = #{auditStatus},
+        r.AUDIT_OPTION = #{opinion},
+        r.UPDATED_AT = NOW()
+        WHERE r.AUDIT_STATUS = 'SUBMITTED'
+        <foreach collection="auditList" item="item" open=" AND (" separator=" OR " close=")">
+            (r.ORG_CODE = #{item.orgCode}
+            AND r.REPORT_VERSION = #{item.reportVersion})
+        </foreach>
+    </update>
+    <select id="getDictItemByDictCode" resultType="com.szkingdom.module.dataReport.vo.response.DictItemInfo">
+        SELECT t.dict_code                      AS dictCode,
+               d.dict_name                      AS dictName,
+               t.dict_item                      AS itemCode,
+               t.dict_item_name                 AS itemName,
+               t.dict_ord                       AS ord,
+               NULLIF(t.parent_dict_item, '-1') AS parentItemCode,
+               p.dict_item_name                 AS parentItemName
+        FROM koca_sys_dictionary_item t
+                 LEFT JOIN koca_sys_dictionary d
+                           ON d.dict_code = t.dict_code
+                 LEFT JOIN koca_sys_dictionary_item p
+                           ON p.dict_code = t.dict_code
+                               AND p.dict_item = NULLIF(t.parent_dict_item, '-1')
+        where t.dict_code = #{dictCode}
+        and t.parent_dict_item != '-1'
+        order by t.dict_ord
+    </select>
+    <select id="selectReportMode" resultType="java.lang.String">
+        SELECT INDICATOR_VALUE
+        FROM TSGZ_INDICATOR_DATA
+        where INDICATOR_CODE = '1010108'
+          and REPORT_PERIOD = '年报'
+          and ORG_CODE = #{orgCode}
+          and REPORT_YEAR = #{reportYear}
+    </select>
+    <select id="selectOrgBasicInfoByOrgCode"
+            resultType="com.szkingdom.module.dataReport.dto.form.OrgBasicInfoDTO">
+        SELECT o.org_full_name              AS orgFullName,
+               o.org_code                   AS orgCode,
+               o.org_name                   AS orgShortName,
+               o.unified_social_credit_code AS unifiedSocialCreditCode,
+               o.establish_date             AS establishmentDate,
+               o.registered_capital         AS registeredCapital,
+               d.dict_item_name             AS orgType,
+               o.csrc_region_name           AS regionName,
+               o.is_ci_unit                 AS isCiUnit,
+               case when d.parent_dict_item = 'JYJG' then '经营机构' else '核心机构' end AS orgTypeParent
+        FROM  koca_org_info_base o
+                 LEFT JOIN koca_sys_dictionary_item d
+                           ON d.dict_code = 'ORG_TYPE'
+                               AND d.dict_item = o.org_type
+        WHERE o.org_code = #{orgCode}
+    </select>
+    <select id="selectExistingReportVersions" resultType="java.lang.String">
+        <!-- 仅检查本次候选版本；空参数返回空结果，避免误读全部历史指标。 -->
+        SELECT DISTINCT REPORT_VERSION
+        FROM TSGZ_INDICATOR_DATA
+        WHERE
+        <choose>
+            <when test="versionList != null and versionList.size() > 0">
+                REPORT_VERSION IN
+                <foreach collection="versionList" item="version" open="(" separator="," close=")">
+                    #{version}
+                </foreach>
+            </when>
+            <otherwise>1 = 0</otherwise>
+        </choose>
+    </select>
+    <select id="getDictDataTypeByName" resultType="java.lang.String">
+        SELECT p.dict_item_name
+        FROM koca_sys_dictionary_item c
+                 JOIN koca_sys_dictionary_item p
+                      ON p.dict_code   = c.dict_code
+                          AND p.dict_item   = c.parent_dict_item
+        WHERE c.dict_code      = 'CORE_DATA_CATEGORY'
+          AND c.dict_item_name = #{dataName}
+          AND p.parent_dict_item = '-1'
+            LIMIT 1
+    </select>
+    <select id="selectOrgTypeParent" resultType="java.lang.String">
+        SELECT d.parent_dict_item
+        FROM koca_org_info_base o
+                 INNER JOIN koca_sys_dictionary_item d
+                            ON d.dict_code = 'ORG_TYPE'
+                                AND d.dict_item  = o.org_type
+        WHERE o.org_code = #{orgCode}
+    </select>
+
+
+</mapper>

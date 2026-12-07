@@ -1,0 +1,8 @@
+.jsonInputContainer {
+  :global .kui-json-editor .jsoneditor-mode-code {
+    height: 100%;
+    .jsoneditor-outer {
+      height: 100%;
+    }
+  }
+}

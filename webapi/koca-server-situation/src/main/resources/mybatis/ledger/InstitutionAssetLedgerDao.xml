@@ -1,0 +1,178 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.szkingdom.module.ledger.dao.InstitutionAssetLedgerDao">
+
+    <resultMap id="InstitutionAssetLedgerVoMap" type="com.szkingdom.module.ledger.vo.response.InstitutionAssetLedgerVo">
+        <id column="ORG_CODE" property="orgCode"/>
+        <result column="REPORT_YEAR" property="reportYear"/>
+        <result column="LAST_UPDATED_AT" property="updateTime"/>
+        <result column="ORG_NAME" property="orgName"/>
+        <result column="CSRC_REGION_NAME" property="csrcRegionName"/>
+        <result column="ORG_TYPE" property="orgType"/>
+        <result column="SUBSIDIARY_NAME" property="subsidiaryName"/>
+        <result column="IT_GOVERNANCE_COMMITTEE_TOTAL" property="itGovernanceCommitteeTotal"/>
+        <result column="IT_LEADER_NAME" property="itLeaderName"/>
+        <result column="IT_LEADER_PHONE" property="itLeaderPhone"/>
+        <result column="IT_STAFF_TOTAL" property="itStaffTotal"/>
+        <result column="ANNUAL_IT_INVESTMENT" property="annualItInvestment"/>
+        <result column="CLOUD_PLATFORM_COUNT" property="cloudPlatformCount"/>
+        <result column="IT_DEPARTMENT_COUNT" property="itDepartmentCount"/>
+        <result column="IT_STAFF_RATIO" property="itStaffRatio"/>
+        <result column="IT_INVESTMENT_RATIO" property="itInvestmentRatio"/>
+        <result column="MACHINE_ROOM_COUNT" property="machineRoomCount"/>
+        <result column="IMPORTANT_SYSTEM_COUNT" property="importantSystemCount"/>
+        <result column="WEBSITE_URL" property="websiteUrl"/>
+        <result column="AI_MODEL_COUNT" property="aiModelCount"/>
+        <result column="IMPORTANT_CORE_DATA_TOTAL" property="importantCoreDataTotal"/>
+    </resultMap>
+
+    <sql id="BaseSelect">
+        SELECT
+            o.org_code AS ORG_CODE,
+            <choose>
+                <when test="reportYear != null and reportYear != ''">
+                    COALESCE(a.REPORT_YEAR, #{reportYear}) AS REPORT_YEAR,
+                </when>
+                <otherwise>
+                    a.REPORT_YEAR,
+                </otherwise>
+            </choose>
+            a.LAST_UPDATED_AT,
+            COALESCE(NULLIF(TRIM(o.org_full_name), ''), NULLIF(TRIM(o.org_name), '')) AS ORG_NAME,
+            o.csrc_region_name AS CSRC_REGION_NAME,
+            <include refid="OrgTypeName"/> AS ORG_TYPE,
+            a.SUBSIDIARY_NAME,
+            a.IT_GOVERNANCE_COMMITTEE_TOTAL,
+            a.IT_LEADER_NAME,
+            a.IT_LEADER_PHONE,
+            a.IT_STAFF_TOTAL,
+            a.ANNUAL_IT_INVESTMENT,
+            a.CLOUD_PLATFORM_COUNT,
+            a.IT_DEPARTMENT_COUNT,
+            a.IT_STAFF_RATIO,
+            a.IT_INVESTMENT_RATIO,
+            a.MACHINE_ROOM_COUNT,
+            a.IMPORTANT_SYSTEM_COUNT,
+            a.WEBSITE_URL,
+            a.AI_MODEL_COUNT,
+            a.IMPORTANT_CORE_DATA_TOTAL
+        FROM koca_org_info_base o
+        <choose>
+            <when test="reportYear != null and reportYear != ''">
+                LEFT JOIN V_TSGZ_LEDGER_INSTITUTION_ASSET a
+                  ON a.ORG_CODE = o.org_code AND a.REPORT_YEAR = #{reportYear}
+            </when>
+            <otherwise>
+                LEFT JOIN (
+                    SELECT ledger.*,
+                           ROW_NUMBER() OVER (PARTITION BY ledger.ORG_CODE ORDER BY ledger.REPORT_YEAR DESC) AS YEAR_RANK
+                    FROM V_TSGZ_LEDGER_INSTITUTION_ASSET ledger
+                    <if test="orgCode != null and orgCode != ''">
+                        WHERE ledger.ORG_CODE = #{orgCode}
+                    </if>
+                ) a ON a.ORG_CODE = o.org_code AND a.YEAR_RANK = 1
+            </otherwise>
+        </choose>
+        <include refid="OrgTypeJoin"/>
+    </sql>
+
+    <sql id="OrgTypeName">
+        COALESCE(NULLIF(TRIM(d_org_type.dict_item_name), ''), NULLIF(TRIM(o.org_type), ''))
+    </sql>
+
+    <sql id="OrgTypeJoin">
+        LEFT JOIN koca_sys_dictionary_item d_org_type
+          ON d_org_type.dict_code = 'ORG_TYPE'
+         AND d_org_type.org_code = '-1'
+         AND d_org_type.dict_item = o.org_type
+    </sql>
+
+    <sql id="PageWhere">
+        <where>
+        <include refid="MasterOrgTagWhere"/>
+        <if test="orgCode != null and orgCode != ''">
+            AND o.org_code = #{orgCode}
+        </if>
+        <if test="orgNameOrCode != null and orgNameOrCode != ''">
+            AND (o.org_full_name LIKE #{orgNameOrCode} OR o.org_name LIKE #{orgNameOrCode}
+                 OR o.org_code LIKE #{orgNameOrCode})
+        </if>
+        <if test="csrcRegionName != null and csrcRegionName != ''">
+            AND o.csrc_region_name = #{csrcRegionName}
+        </if>
+        <if test="orgType != null and orgType != ''">
+            AND (o.org_type = #{orgType} OR <include refid="OrgTypeName"/> = #{orgType})
+        </if>
+        <if test="keyword != null and keyword != ''">
+            AND (
+                LOCATE(#{keyword}, o.org_full_name) &gt; 0
+                OR LOCATE(#{keyword}, o.org_name) &gt; 0
+                OR LOCATE(#{keyword}, a.SUBSIDIARY_NAME) &gt; 0
+            )
+        </if>
+        <if test="updatedStart != null">
+            AND a.LAST_UPDATED_AT &gt;= #{updatedStart}
+        </if>
+        <if test="updatedEnd != null">
+            <choose>
+                <when test="updatedEnd.year &lt; 9999">
+                    AND a.LAST_UPDATED_AT &lt; TIMESTAMPADD(DAY, 1, CAST(#{updatedEnd} AS DATE))
+                </when>
+                <otherwise>
+                    <!-- MySQL日期上界无法再加一天，沿用原条件。 -->
+                    AND CAST(a.LAST_UPDATED_AT AS DATE) &lt;= #{updatedEnd}
+                </otherwise>
+            </choose>
+        </if>
+        </where>
+    </sql>
+
+    <select id="selectPage" parameterType="com.szkingdom.module.ledger.vo.request.InstitutionAssetLedgerPageRequest" resultMap="InstitutionAssetLedgerVoMap">
+        <include refid="BaseSelect"/>
+        <include refid="PageWhere"/>
+        ORDER BY a.LAST_UPDATED_AT DESC, o.org_code
+    </select>
+
+    <select id="selectForExport" parameterType="com.szkingdom.module.ledger.vo.request.InstitutionAssetLedgerQueryRequest" resultMap="InstitutionAssetLedgerVoMap">
+        <include refid="BaseSelect"/>
+        <include refid="PageWhere"/>
+        ORDER BY a.LAST_UPDATED_AT DESC, o.org_code
+    </select>
+
+    <select id="selectLedgerReportYears" resultType="java.lang.String">
+        SELECT DISTINCT NULLIF(TRIM(t.REPORT_YEAR), '') AS value
+        FROM TSGZ_INDICATOR_DATA t
+        JOIN koca_org_info_base o ON o.org_code = t.ORG_CODE
+        WHERE NULLIF(TRIM(t.REPORT_YEAR), '') IS NOT NULL
+          <include refid="AccessRegionWhere"/>
+        ORDER BY value DESC
+    </select>
+
+    <select id="selectLedgerCsrcRegionNames" resultType="java.lang.String">
+        SELECT DISTINCT NULLIF(TRIM(o.csrc_region_name), '') AS value
+        FROM koca_org_info_base o
+        WHERE NULLIF(TRIM(o.csrc_region_name), '') IS NOT NULL
+          <include refid="AccessRegionWhere"/>
+        ORDER BY value
+    </select>
+
+    <select id="selectLedgerOrgTypes" resultType="java.lang.String">
+        SELECT DISTINCT <include refid="OrgTypeName"/> AS value
+        FROM koca_org_info_base o
+        <include refid="OrgTypeJoin"/>
+        WHERE NULLIF(TRIM(o.org_type), '') IS NOT NULL
+          <include refid="AccessRegionWhere"/>
+        ORDER BY value
+    </select>
+
+    <sql id="MasterOrgTagWhere">
+        AND o.org_tag = 'CUSTOM'
+    </sql>
+
+    <sql id="AccessRegionWhere">
+        <include refid="MasterOrgTagWhere"/>
+        <if test="regionName != null and regionName != ''">
+            AND o.csrc_region_name = #{regionName}
+        </if>
+    </sql>
+</mapper>

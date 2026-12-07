@@ -1,0 +1,89 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.szkingdom.module.workbench.dao.WorkbenchDao">
+
+    <select id="selectVulnerabilitySummary"
+            resultType="com.szkingdom.module.workbench.vo.response.WorkbenchVulnerabilitySummaryVo">
+        select count(*)                                              collectedVulnerabilityCount,
+               count(distinct nullif(trim(VENDOR_ID), ''))           involvedVendorCount,
+               count(distinct nullif(trim(PRODUCT_ID), ''))          involvedProductCount
+        from TSGZ_VULN_LIBRARY
+        where DELETED_FLAG = 'N'
+    </select>
+
+    <select id="selectWarningNoticeTypeSummary"
+            resultType="com.szkingdom.module.workbench.vo.response.WorkbenchWarningNoticeTypeSummaryVo">
+        select notice_type noticeType,
+               count(*)    noticeCount
+        from TSGZ_WARN_NOTICE
+        where notice_status = 'PUBLISHED' and notice_type != 'DATA_QUALITY'
+        <if test="publisherAgencyName != null and publisherAgencyName != ''">
+            and publisher_role_type = '证监局'
+            and trim(publisher_agency_name) = trim(#{publisherAgencyName})
+        </if>
+        group by notice_type
+    </select>
+
+    <select id="selectOrganizationSummary"
+            resultType="com.szkingdom.module.workbench.vo.response.WorkbenchTechnologyAssetSummaryVo">
+        select count(*)                                              orgArchiveCount,
+               sum(case when is_ci_unit = 'Y' then 1 else 0 end)    criticalOrgCount
+        from koca_org_info_base
+        where unified_social_credit_code is not null
+          and trim(unified_social_credit_code) &lt;&gt; ''
+        <if test="csrcRegionName != null and csrcRegionName != ''">
+            and csrc_region_name = #{csrcRegionName}
+        </if>
+    </select>
+
+    <select id="selectIndicatorAssetSummary"
+            resultType="com.szkingdom.module.workbench.vo.response.WorkbenchTechnologyAssetSummaryVo">
+        with latest_year as (
+            select max(REPORT_YEAR) reportYear
+            from TSGZ_INDICATOR_DATA
+            where REPORT_PERIOD = '年报'
+        ),
+        ranked as (
+            select d.ID,
+                   d.ORG_CODE,
+                   d.PARENT_ID,
+                   d.INDICATOR_CODE,
+                   d.INDICATOR_VALUE,
+                   row_number() over (
+                       partition by d.ORG_CODE, d.INDICATOR_CODE, d.PARENT_ID
+                       order by d.REPORT_VERSION desc, d.ID desc
+                   ) rn
+            from TSGZ_INDICATOR_DATA d
+            join latest_year y on d.REPORT_YEAR = y.reportYear
+            left join koca_org_info_base o on o.org_code = d.ORG_CODE
+            where d.REPORT_PERIOD = '年报'
+              and d.INDICATOR_CODE in ('1020102', '1030101', '1060101', '1120101', '1090101')
+            <if test="csrcRegionName != null and csrcRegionName != ''">
+                and o.csrc_region_name = #{csrcRegionName}
+            </if>
+        )
+        select cast(coalesce(sum(case when INDICATOR_CODE = '1020102' and rn = 1
+                                      then cast(nullif(trim(INDICATOR_VALUE), '') as decimal(20, 0))
+                                      else 0 end), 0) as decimal(20, 0)) itPersonnelCount,
+               cast(coalesce(sum(case when INDICATOR_CODE = '1030101' and rn = 1
+                                      then cast(nullif(trim(INDICATOR_VALUE), '') as decimal(20, 2))
+                                      else 0 end), 0) as decimal(20, 2)) annualItInvestmentAmount,
+               count(distinct case when INDICATOR_CODE = '1060101' and rn = 1
+                                   then concat(ORG_CODE, '|', coalesce(PARENT_ID, ID)) end) importantSystemCount,
+               count(distinct case when INDICATOR_CODE = '1120101' and rn = 1
+                                   then concat(ORG_CODE, '|', coalesce(PARENT_ID, ID)) end) dataCenterCount,
+               count(distinct case when INDICATOR_CODE = '1090101' and rn = 1
+                                   then concat(ORG_CODE, '|', coalesce(PARENT_ID, ID)) end) aiModelCount
+        from ranked
+    </select>
+
+    <select id="selectAppCount" resultType="java.lang.Long">
+        select count(distinct concat(APP_NAME, '||', ORG_NAME)) appCount
+        from TSGZ_APP_FILING
+        where DELETED_FLAG = 'N'
+        <if test="bureauName != null and bureauName != ''">
+            and BUREAU = #{bureauName}
+        </if>
+    </select>
+
+</mapper>

@@ -1,0 +1,215 @@
+// 与信息技术台账一致的白色筛选/表格面板、操作色、行高和分页布局。
+.app-security-page {
+  display: flex;
+  flex-direction: column;
+  width: 100%;
+  height: 100%;
+  min-height: 0;
+  overflow: hidden;
+  background: #eff3fa;
+  color: #606266;
+  font-size: 14px;
+
+  .query-panel {
+    flex: none;
+    padding: 18px 16px 10px;
+    background: #fff;
+  }
+  .query-form,
+  .query-grid,
+  .query-control {
+    width: 100%;
+  }
+  .query-grid {
+    row-gap: 12px;
+  }
+  .query-form .el-form-item,
+  .query-form .el-form-item__content {
+    display: block;
+    min-width: 0;
+    margin-bottom: 0;
+  }
+  .field-label {
+    display: block;
+    margin-bottom: 6px;
+    color: #606266;
+    line-height: 22px;
+  }
+  .query-actions-col {
+    display: flex;
+    justify-content: flex-end;
+  }
+  .query-actions,
+  .row-actions {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+  .table-panel {
+    display: flex;
+    flex: 1;
+    flex-direction: column;
+    min-height: 0;
+    margin-top: 10px;
+    padding: 12px 16px 0;
+    overflow: hidden;
+    background: #fff;
+  }
+  .toolbar {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    flex-wrap: wrap;
+    margin-bottom: 12px;
+  }
+  .btn-icon,
+  .action-icon {
+    width: 14px;
+    height: 14px;
+    margin-right: 4px;
+    flex: none;
+  }
+  .light-action {
+    border-color: #d7e4ff !important;
+    background: #e8f0ff !important;
+    color: #3573f3 !important;
+  }
+  .dataset-summary {
+    margin-left: auto;
+    color: #909399;
+    font-size: 12px;
+  }
+  .summary-divider {
+    padding: 0 10px;
+    color: #dcdfe6;
+  }
+  .table-scroll {
+    flex: 1;
+    min-height: 180px;
+    overflow: auto;
+  }
+  .security-table {
+    width: 100%;
+  }
+  .el-table th.el-table__cell {
+    height: 38px;
+    background: #fafafa;
+    color: #303133;
+    font-weight: 600;
+  }
+  .el-table .el-table__cell {
+    padding: 9px 0;
+    border-bottom-color: #edf1f7;
+    color: #606266;
+    font-size: 13px;
+  }
+  .text-action {
+    display: inline-flex;
+    align-items: center;
+    padding: 0;
+    border: 0;
+    background: transparent;
+    color: #1664ff;
+    font: inherit;
+    cursor: pointer;
+    white-space: nowrap;
+  }
+  .text-action.danger {
+    color: #e5484d;
+  }
+  .text-action:disabled {
+    opacity: 0.5;
+    cursor: not-allowed;
+  }
+  .record-title {
+    display: block;
+    width: 100%;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    text-align: left;
+  }
+  .pagination-bar {
+    flex: none;
+    justify-content: flex-end;
+    padding: 10px 0 12px;
+  }
+  .table-error {
+    margin-bottom: 10px;
+  }
+}
+
+.app-security-dialog {
+  max-width: calc(100vw - 32px);
+  .el-dialog__body {
+    max-height: 72vh;
+    overflow-y: auto;
+  }
+  .record-form-grid {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 0 24px;
+  }
+  .full-width {
+    grid-column: 1 / -1;
+  }
+  .field-control,
+  .news-editor,
+  .news-attachments {
+    width: 100%;
+  }
+  .readonly-value {
+    min-height: 32px;
+    color: #303133;
+    white-space: pre-wrap;
+    overflow-wrap: anywhere;
+  }
+  .news-content-preview {
+    width: 100%;
+    height: 340px;
+    border: 1px solid #edf1f7;
+    border-radius: 4px;
+    background: #fff;
+  }
+  .file-input {
+    display: none;
+  }
+  .attachment-hint,
+  .import-description {
+    color: #909399;
+    line-height: 1.8;
+    font-size: 13px;
+  }
+  .news-attachment-row {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+  }
+  .news-attachment-row > .attachment-list {
+    flex: 1;
+    min-width: 0;
+  }
+  .news-attachment-row .attachment-item {
+    width: 100%;
+  }
+  .import-upload-label {
+    padding: 24px 8px;
+    color: #606266;
+  }
+  .import-error {
+    margin-top: 12px;
+  }
+}
+
+@media (max-width: 767px) {
+  .app-security-dialog .record-form-grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .app-security-page .dataset-summary {
+    width: 100%;
+    margin-top: 4px;
+  }
+  .app-security-page .pagination-bar {
+    overflow-x: auto;
+    justify-content: flex-start;
+  }
+}

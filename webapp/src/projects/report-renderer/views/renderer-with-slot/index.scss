@@ -1,0 +1,35 @@
+.report-renderer-with-slot {
+  height: 100%;
+  display: flex;
+  flex-direction: column;
+  position: relative;
+  .toolbar-box {
+    flex: 0 0 auto;
+  }
+  .queryForm {
+    flex: 0 0 auto;
+    // margin-bottom: 10px;
+    &.lc-web-root{
+      background-color: transparent !important;
+    }
+  }
+  .canvas-box,
+  .empty {
+    flex: 1 1 auto;
+  }
+
+  .sheet-container {
+    .univer-workbench-container-content {
+      border: none !important;
+    }
+    .univer-count-bar {
+      display: none !important;
+    }
+  }
+  .pdf-container {
+    flex: 1 1 auto;
+  }
+  .lc-web-root {
+    height: auto !important;
+  }
+}

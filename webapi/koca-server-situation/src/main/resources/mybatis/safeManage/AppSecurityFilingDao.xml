@@ -1,0 +1,118 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.szkingdom.module.safeManage.dao.AppSecurityFilingDao">
+    <resultMap id="RecordMap" type="com.szkingdom.module.safeManage.model.AppSecurityFiling">
+        <id column="ID" property="id"/>
+        <result column="CREATED_BY" property="createdBy"/>
+        <result column="CREATED_AT" property="createdAt"/>
+        <result column="UPDATED_BY" property="updatedBy"/>
+        <result column="UPDATED_AT" property="updatedAt"/>
+        <result column="APP_NAME" property="appName"/>
+        <result column="APP_CODE" property="appCode"/>
+        <result column="ORG_NAME" property="org"/>
+        <result column="UNIFIED_SOCIAL_CREDIT_CODE" property="unifiedSocialCreditCode"/>
+        <result column="ORG_TYPE" property="orgType"/>
+        <result column="REG_PROVINCE_CITY" property="regProvinceCity"/>
+        <result column="REG_CITY" property="regCity"/>
+        <result column="BUREAU" property="bureau"/>
+        <result column="PLATFORM" property="platform"/>
+        <result column="PLATFORM_OTHER" property="other"/>
+        <result column="CERTIFIED" property="certified"/>
+        <result column="CERT_NO" property="certNo"/>
+        <result column="PUBLIC_STATUS" property="publicStatus"/>
+        <result column="PUBLIC_DATE" property="publicDate"/>
+        <result column="HUAWEI_MARKET_DOWNLOAD" property="huaweiMarketDownload"/>
+        <result column="IPV6_TRAFFIC_RATIO" property="ipv6TrafficRatio"/>
+        <result column="DETECTION_DATE" property="detectionDate"/>
+        <result column="REMARK" property="remark"/>
+        <result column="SOURCE_ORDER" property="sourceOrder"/>
+    </resultMap>
+    <sql id="Columns">ID, CREATED_BY, CREATED_AT, UPDATED_BY, UPDATED_AT, APP_NAME, APP_CODE, ORG_NAME, UNIFIED_SOCIAL_CREDIT_CODE, ORG_TYPE, REG_PROVINCE_CITY, REG_CITY, BUREAU, PLATFORM, PLATFORM_OTHER, CERTIFIED, CERT_NO, PUBLIC_STATUS, PUBLIC_DATE, HUAWEI_MARKET_DOWNLOAD, IPV6_TRAFFIC_RATIO, DETECTION_DATE, REMARK, SOURCE_ORDER</sql>
+    <sql id="PageWhere">
+        WHERE DELETED_FLAG = 'N'
+        <if test="appName != null and appName != ''">
+            AND APP_NAME LIKE CONCAT('%', #{appName}, '%')
+        </if>
+        <if test="org != null and org != ''">
+            AND ORG_NAME LIKE CONCAT('%', #{org}, '%')
+        </if>
+        <if test="unifiedSocialCreditCode != null and unifiedSocialCreditCode != ''">
+            AND UNIFIED_SOCIAL_CREDIT_CODE LIKE CONCAT('%', #{unifiedSocialCreditCode}, '%')
+        </if>
+        <if test="bureau != null and bureau != ''">
+            AND BUREAU LIKE CONCAT('%', #{bureau}, '%')
+        </if>
+        <if test="orgType != null and orgType != ''">
+            AND ORG_TYPE = #{orgType}
+        </if>
+        <if test="platform != null and platform != ''">
+            AND CONCAT('/', PLATFORM, '/') LIKE CONCAT('%/', #{platform}, '/%')
+        </if>
+        <if test="certified != null and certified != ''">
+            AND CERTIFIED = #{certified}
+        </if>
+    </sql>
+    <select id="selectPage" resultMap="RecordMap">
+        SELECT <include refid="Columns"/>
+        FROM TSGZ_APP_FILING
+        <include refid="PageWhere"/>
+        ORDER BY SOURCE_ORDER ASC, ID ASC
+    </select>
+    <select id="selectById" resultMap="RecordMap">
+        SELECT <include refid="Columns"/> FROM TSGZ_APP_FILING
+        WHERE ID = #{id} AND DELETED_FLAG = 'N'
+    </select>
+    <update id="update">
+        UPDATE TSGZ_APP_FILING SET
+            APP_NAME = #{appName},
+            APP_CODE = #{appCode},
+            ORG_NAME = #{org},
+            UNIFIED_SOCIAL_CREDIT_CODE = #{unifiedSocialCreditCode},
+            ORG_TYPE = #{orgType},
+            REG_PROVINCE_CITY = #{regProvinceCity},
+            REG_CITY = #{regCity},
+            BUREAU = #{bureau},
+            PLATFORM = #{platform},
+            PLATFORM_OTHER = #{other},
+            CERTIFIED = #{certified},
+            CERT_NO = #{certNo},
+            PUBLIC_STATUS = #{publicStatus},
+            PUBLIC_DATE = #{publicDate},
+            HUAWEI_MARKET_DOWNLOAD = #{huaweiMarketDownload},
+            IPV6_TRAFFIC_RATIO = #{ipv6TrafficRatio},
+            DETECTION_DATE = #{detectionDate},
+            REMARK = #{remark},
+            UPDATED_BY = #{updatedBy}, UPDATED_AT = #{updatedAt}
+        WHERE ID = #{id} AND DELETED_FLAG = 'N'
+    </update>
+    <update id="logicalDelete">
+        UPDATE TSGZ_APP_FILING
+        SET DELETED_FLAG = 'Y', UPDATED_BY = #{user}, UPDATED_AT = CURRENT_TIMESTAMP
+        WHERE ID = #{id} AND DELETED_FLAG = 'N'
+    </update>
+    <select id="selectForExport" resultMap="RecordMap">
+        SELECT <include refid="Columns"/> FROM TSGZ_APP_FILING
+        <include refid="PageWhere"/> ORDER BY SOURCE_ORDER ASC, ID ASC
+    </select>
+    <delete id="deleteAll">DELETE FROM TSGZ_APP_FILING</delete>
+    <insert id="insertBatch">
+        INSERT INTO TSGZ_APP_FILING (ID, CREATED_BY, CREATED_AT, UPDATED_BY, UPDATED_AT, APP_NAME, APP_CODE, ORG_NAME, UNIFIED_SOCIAL_CREDIT_CODE, ORG_TYPE, REG_PROVINCE_CITY, REG_CITY, BUREAU, PLATFORM, PLATFORM_OTHER, CERTIFIED, CERT_NO, PUBLIC_STATUS, PUBLIC_DATE, HUAWEI_MARKET_DOWNLOAD, IPV6_TRAFFIC_RATIO, DETECTION_DATE, REMARK, SOURCE_ORDER, DELETED_FLAG)
+        VALUES
+        <foreach collection="rows" item="row" separator=",">
+            (#{row.id}, #{row.createdBy}, #{row.createdAt}, #{row.updatedBy}, #{row.updatedAt}, #{row.appName}, #{row.appCode}, #{row.org}, #{row.unifiedSocialCreditCode}, #{row.orgType}, #{row.regProvinceCity}, #{row.regCity}, #{row.bureau}, #{row.platform}, #{row.other}, #{row.certified}, #{row.certNo}, #{row.publicStatus}, #{row.publicDate}, #{row.huaweiMarketDownload}, #{row.ipv6TrafficRatio}, #{row.detectionDate}, #{row.remark}, #{row.sourceOrder}, 'N')
+        </foreach>
+    </insert>
+    <select id="selectOrganizations" resultType="string">
+        SELECT DISTINCT ORG_NAME FROM TSGZ_APP_FILING
+        WHERE DELETED_FLAG = 'N' AND ORG_NAME IS NOT NULL AND ORG_NAME != ''
+        <if test="keyword != null and keyword != ''">AND ORG_NAME LIKE CONCAT('%', #{keyword}, '%')</if>
+        ORDER BY ORG_NAME
+    </select>
+    <select id="selectBureaus" resultType="string">
+        SELECT DISTINCT BUREAU FROM TSGZ_APP_FILING
+        WHERE DELETED_FLAG = 'N' AND BUREAU IS NOT NULL AND TRIM(BUREAU) != ''
+        <if test="keyword != null and keyword != ''">AND BUREAU LIKE CONCAT('%', #{keyword}, '%')</if>
+        ORDER BY BUREAU
+    </select>
+</mapper>
+

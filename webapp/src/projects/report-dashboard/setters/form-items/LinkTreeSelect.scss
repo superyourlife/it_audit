@@ -1,0 +1,13 @@
+.link-tree-select {
+  .el-tree-node__expand-icon {
+    width: 0;
+    padding: 0;
+    margin-left: 12px;
+  }
+  .link-label {
+    width: 70%;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+}

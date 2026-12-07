@@ -1,0 +1,376 @@
+[data-theme="TechPurple"]:root {
+  --layout-main-bg: unset !important;
+  --multiple-height: 44px;
+  --tabnav-fontcolor: #fff;
+  --tabnav-bgcolor-active: none;
+  --multiple-right-icon-color: #fff;
+  --multiple-bgcolor: linear-gradient(90deg, #89c7fb, #97b2fb 67%, #b2a7ff);
+}
+[data-theme="TechPurple"] .kframe-default-layout {
+  background: url("./img/body-bg.webp") no-repeat 0 0/100% 100%;
+  .horizontal-header.image-bg {
+    background: unset;
+  }
+  .kframe-multiple-tabs {
+    border-radius: 6px;
+    margin: 0 var(--content-margin);
+    border-bottom: 1px solid #fff;
+    .nav-home {
+      width: 54px;
+      color: var(--tabnav-fontcolor);
+    }
+    .kframe-nav-wrapper {
+      .nav-prev,
+      .nav-next {
+        color: rgba(255, 255, 255, 0.75);
+      }
+    }
+    .kframe-nav-wrapper .nav-item {
+      margin-top: 0;
+      height: var(--multiple-height);
+      .nav-btn {
+        margin-top: 0;
+      }
+      /* .nav-remove {
+        margin-top: -3px;
+      } */
+      .kframe-multiple-tabs-content__info {
+        line-height: var(--multiple-height);
+      }
+    }
+    .kframe-nav-wrapper .nav-item.nav-item-active {
+      height: var(--multiple-height);
+      /* border-radius:  12px 12px 0px 0px; */
+      margin-top: 0;
+      border: 16px solid #fff;
+      border-image-source: url("./img/acitve-nav-bg.png");
+      border-image-slice: 16 16 16 16 fill;
+      border-image-width: 16px 16px 16px 16px;
+      /* border-image-outset: 16px 16px 16px 16px; */
+      border-image-repeat: repeat;
+
+      .el-dropdown {
+        margin-top: 1px;
+      }
+    }
+    .kframe-multiple-tabs-content__extra-favor {
+      color: rgba(255, 255, 255, 0.9);
+    }
+  }
+}
+
+/* 菜单模式mix-sidebar-sub */
+[data-theme="TechPurple"]:root body[layout="mix-sidebar-sub"] {
+  .horizontal-header {
+    --header-logo-title-color: var(--el-text-color-primary);
+    --header-bg-color: var(--el-fill-color-blank) !important;
+    --header-border-bottom: none;
+    --header-right-font-color: var(--kui-color-info-l7);
+    --header-right-username-font-color: var(--el-text-color-regular) !important;
+  }
+  .sidebar-container {
+    --sider-bg-color: unset;
+    --menu-font-color: var(--kui-color-info-l11);
+    --menu-icon-color: var(--kui-color-info-l9);
+    --menu-footer-border-top: 1px solid var(--kui-color-info-l2);
+    --sub-menu-border-left: none;
+    box-shadow: unset;
+    .kframe-layout-mix-sider-module__item--active {
+      background: url("./img/sider-menu-hover-bg.png") no-repeat 0 0/100% 100%;
+    }
+    .kframe-layout-mix-sider-module__item:not(.kframe-layout-mix-sider-module__item--active):hover {
+      background: url("./img/sider-menu-hover-bg.png") no-repeat 0 0/100% 100%;
+    }
+    .kframe-layout-mix-sider-module__item {
+      padding: 22px 0;
+      margin-bottom: 0;
+    }
+    .kframe-layout-mix-sider-menu-list {
+      border-radius: 10px;
+      height: calc(100% - var(--header-height) - var(--content-margin));
+      box-shadow: none;
+      background: linear-gradient(359deg, #f1f7ff 1%, #ffffff 94%);
+      .kframe-layout-mix-sider-menu-list__title {
+        margin: 0;
+        padding-left: 12px;
+        border-bottom: none;
+        background: url("./img/menu-header-bg.webp") no-repeat 0 0/100% 100%;
+      }
+    }
+  }
+  .sidebar-container.open {
+    .kframe-layout-mix-sider-module__item--active {
+      background: url("./img/sider-menu-active-bg.png") no-repeat 0 0/100% 100%;
+    }
+  }
+  .sidebar-container.kframe-layout-mix-sider > .scroll-container .scrollbar__view {
+    margin-right: 0;
+  }
+}
+
+/* 菜单模式mix-sidebar-sub-extend */
+[data-theme="TechPurple"]:root body[layout="mix-sidebar-sub-extend"] {
+  .horizontal-header {
+    --header-logo-title-color: var(--el-text-color-primary);
+    --header-bg-color: var(--el-fill-color-blank) !important;
+    --header-border-bottom: none;
+    --header-right-font-color: var(--kui-color-info-l7);
+    --header-right-username-font-color: var(--el-text-color-regular) !important;
+  }
+  .sidebar-container {
+    --sider-bg-color: unset;
+    --menu-font-color: var(--kui-color-info-l11);
+    --menu-icon-color: var(--kui-color-info-l9);
+    --menu-footer-border-top: 1px solid var(--kui-color-info-l2);
+    --sub-menu-border-left: none;
+    box-shadow: unset;
+    .kframe-layout-mix-sider-module__item--active {
+      background: url("./img/sider-menu-hover-bg.png") no-repeat 0 0/100% 100%;
+    }
+    .kframe-layout-mix-sider-module__item:hover {
+      background: url("./img/sider-menu-hover-bg.png") no-repeat 0 0/100% 100%;
+    }
+    .kframe-layout-mix-sider-module__item {
+      padding: 22px 0;
+      margin-bottom: 0;
+    }
+    .kframe-layout-mix-sider-menu-list {
+      border-radius: 10px;
+      /* height: calc(100% - var(--header-height) - var(--content-margin)); */
+      box-shadow: 0px 1px 8px 0px rgba(0, 0, 0, 0.1);
+      .kframe-layout-mix-sider-menu-list__title {
+        margin: 0;
+        padding-left: 12px;
+        border-bottom: none;
+        background: url("./img/menu-header-bg.webp") no-repeat 0 0/100% 100%;
+      }
+    }
+  }
+
+  .menu-container {
+    padding: 16px 6px;
+    .menu-wrapper-l2 {
+      border-top: 1px solid var(--kui-color-primary);
+      background: linear-gradient(180deg, #eff6ff, #ffffff);
+      margin: 0 6px;
+      padding-bottom: 32px;
+    }
+    .menu-title-l2 {
+      border-bottom: none;
+    }
+  }
+}
+
+/* 菜单模式mix-sidebar-multi-level */
+[data-theme="TechPurple"]:root body[layout="mix-sidebar-multi-level"] {
+  .horizontal-header {
+    --header-logo-title-color: var(--el-text-color-primary);
+    --header-bg-color: var(--el-fill-color-blank) !important;
+    --header-border-bottom: none;
+    --header-right-font-color: var(--kui-color-info-l7);
+    --header-right-username-font-color: var(--el-text-color-regular) !important;
+  }
+  .sidebar-container {
+    --sider-bg-color: unset;
+    --menu-font-color: var(--kui-color-info-l11);
+    --menu-icon-color: var(--kui-color-info-l9);
+    --menu-footer-border-top: 1px solid var(--kui-color-info-l2);
+    --sub-menu-border-left: none;
+    box-shadow: unset;
+    .kframe-layout-mix-sider-module__item--active {
+      background: #4a83dc;
+    }
+    .kframe-layout-mix-sider-module__item:hover {
+      background: rgba(0, 0, 0, 0.1);
+    }
+    .kframe-layout-mix-sider-module__item {
+      padding: 22px 0;
+      margin-bottom: 0;
+    }
+    .kframe-layout-mix-sider-menu-list {
+      border-radius: 10px;
+      /* height: calc(100% - var(--header-height) - var(--content-margin)); */
+      box-shadow: 0px 1px 8px 0px rgba(0, 0, 0, 0.1);
+      .kframe-layout-mix-sider-menu-list__title {
+        margin: 0;
+        padding-left: 12px;
+        border-bottom: none;
+        background: url("./img/menu-header-bg.webp") no-repeat 0 0/100% 100%;
+      }
+    }
+  }
+
+  .menu-container {
+    padding: 16px 6px;
+    .menu-wrapper-l2 {
+      border-top: 1px solid var(--kui-color-primary);
+      background: linear-gradient(180deg, #eff6ff, #ffffff);
+      margin: 0 6px;
+      padding-bottom: 32px;
+    }
+    .menu-title-l2 {
+      border-bottom: none;
+    }
+  }
+}
+
+/* 菜单模式sidebar */
+[data-theme="TechPurple"]:root body[layout="mix"] {
+  .horizontal-header {
+    --header-logo-title-color: var(--el-text-color-primary);
+    --header-bg-color: var(--el-fill-color-blank) !important;
+    --header-border-bottom: none;
+    --header-right-font-color: var(--kui-color-info-l7);
+    --header-right-username-font-color: var(--el-text-color-regular) !important;
+  }
+  .sidebar-container {
+    --sider-bg-color: rgba(255, 255, 255, 0.75);
+    --menu-font-color: #353941;
+    --menu-icon-color: var(--kui-color-info-l9);
+    --sub-menu-border-left: none;
+    border-radius: 0 10px 10px 0;
+    background: var(--sider-bg-color);
+    box-shadow: unset;
+  }
+  /* 第一级菜单 */
+  .scroll-container .scrollbar__view > .kframe-menu > li > .kframe-menu-submenu-title {
+    background: linear-gradient(270deg, #e7f1ff, #ebf3ff);
+    border-radius: 3px;
+    font-weight: 500;
+  }
+  /* 第二级菜单dot */
+  .scroll-container .scrollbar__view > .kframe-menu > li > ul > li.kframe-menu-item,
+  .scroll-container .scrollbar__view > .kframe-menu > li > ul > li > .kframe-menu-submenu-title {
+    border-radius: 0;
+    border-bottom: 1px dashed var(--kui-color-info-l2);
+    color: #2d3239;
+  }
+  /* 第三级菜单连线 */
+  .scroll-container .scrollbar__view > .kframe-menu > li > ul > li > ul > li {
+    color: #5a6371;
+  }
+  .scroll-container
+    .scrollbar__view
+    > .kframe-menu
+    > li
+    > ul
+    > li
+    > ul
+    > li.kframe-menu-item:before,
+  .scroll-container
+    .scrollbar__view
+    > .kframe-menu
+    > li
+    > ul
+    > li
+    > ul
+    > li
+    > .kframe-menu-submenu-title:before {
+    content: "";
+    position: absolute;
+    width: 12px;
+    height: calc(100% + 2px);
+    top: -1px;
+    background: url("./img/line-gray.svg") no-repeat 0 0/100% 100%;
+  }
+  .scroll-container
+    .scrollbar__view
+    > .kframe-menu
+    > li
+    > ul
+    > li
+    > ul
+    > li.kframe-menu-item:last-child::before,
+  .scroll-container
+    .scrollbar__view
+    > .kframe-menu
+    > li
+    > ul
+    > li
+    > ul
+    > li:last-child
+    > .kframe-menu-submenu-title::before {
+    background: url("./img/line-end.svg") no-repeat 0 0/100% 100%;
+  }
+  .scroll-container
+    .scrollbar__view
+    > .kframe-menu
+    > li
+    > ul
+    > li
+    > ul
+    > li.kframe-menu-item-active::before {
+    background: url("./img/line-blue.svg") no-repeat 0 0/100% 100%;
+  }
+
+  /* 第四级菜单dot */
+  .scroll-container .scrollbar__view > .kframe-menu > li > ul > li > ul > li > ul::before {
+    content: "";
+    position: absolute;
+    width: 12px;
+    height: calc(100% + 2px);
+    top: -1px;
+    left: 48px;
+    background: url("./img/line-empty.svg") repeat-y 0 0;
+  }
+  .scroll-container .scrollbar__view > .kframe-menu > li > ul > li > ul > li > ul > li {
+    color: #7e8590;
+    padding-left: 48px !important;
+  }
+  .scroll-container .scrollbar__view > .kframe-menu > li > ul > li > ul > li > ul > li > span {
+    padding-left: 16px;
+    position: relative;
+  }
+  .scroll-container
+    .scrollbar__view
+    > .kframe-menu
+    > li
+    > ul
+    > li
+    > ul
+    > li
+    > ul
+    > li
+    > span::before {
+    content: "";
+    height: 4px;
+    width: 4px;
+    position: absolute;
+    border-radius: 50%;
+    background-color: #7e8590;
+    top: 20px;
+    left: 8px;
+  }
+  /* 三级及三级后的菜单样式 */
+  .scroll-container .scrollbar__view > .kframe-menu > li > ul > li > ul {
+    --menu-item-bg-active-color: none;
+    --menu-item-bg-hover-color: none;
+  }
+  .scroll-container .scrollbar__view > .kframe-menu > li > ul > li > ul .kframe-menu-item > span {
+    flex: 1;
+    border-radius: 3px;
+    padding-left: 8px;
+  }
+  .scroll-container
+    .scrollbar__view
+    > .kframe-menu
+    > li
+    > ul
+    > li
+    > ul
+    .kframe-menu-item
+    > span:hover {
+    background-color: var(--kui-color-secondary-l1);
+  }
+  .scroll-container
+    .scrollbar__view
+    > .kframe-menu
+    > li
+    > ul
+    > li
+    > ul
+    .kframe-menu-item-active
+    > span {
+    background-color: #ebf3ff;
+  }
+}

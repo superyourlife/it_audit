@@ -1,0 +1,252 @@
+package com.szkingdom.module.custom.ssoLogin.service.impl;
+
+import com.szkingdom.koca.admin.user.constant.UserConstant;
+import com.szkingdom.koca.admin.user.dao.UserOrgInfoDao;
+import com.szkingdom.koca.admin.user.service.UserInfoService;
+import com.szkingdom.koca.admin.user.util.TrustedPrincipalCovertUtils;
+import com.szkingdom.koca.admin.user.vo.response.UserInfoResponseVo;
+import com.szkingdom.koca.admin.user.vo.response.UserOrgInfoResultVo;
+import com.szkingdom.koca.auth.bean.AuthRole;
+import com.szkingdom.koca.auth.bean.TrustedPrincipal;
+import com.szkingdom.koca.auth.security.authentication.token.TokenAuthHandlerDelegate;
+import com.szkingdom.module.custom.ssoLogin.client.ZzjsWeChatClient;
+import com.szkingdom.module.custom.ssoLogin.config.ZzjsWeChatSsoLoginProperties;
+import com.szkingdom.module.custom.ssoLogin.exception.ZzjsHttpSsoErrorCode;
+import com.szkingdom.module.custom.ssoLogin.exception.ZzjsHttpSsoLoginException;
+import com.szkingdom.module.custom.ssoLogin.model.ZzjsWeChatExternalIdentity;
+import com.szkingdom.module.custom.ssoLogin.model.ZzjsWeChatUserDetailResponse;
+import com.szkingdom.module.custom.ssoLogin.model.ZzjsWeChatUserInfoResponse;
+import com.szkingdom.module.custom.ssoLogin.service.ZzjsWeChatSsoLoginService;
+import com.szkingdom.module.custom.ssoLogin.vo.response.SsoLoginResponse;
+import lombok.RequiredArgsConstructor;
+import lombok.extern.slf4j.Slf4j;
+import org.apache.commons.lang3.StringUtils;
+import org.springframework.dao.DataIntegrityViolationException;
+import org.springframework.stereotype.Service;
+
+import java.util.ArrayList;
+import java.util.HashSet;
+import java.util.Set;
+
+/**
+ * 中证技术企业微信 H5 SSO 登录业务实现。
+ *
+ * <p>登录时先通过 H5 code 获取企微 UserId，再查询本地外部身份绑定。
+ * 未绑定用户根据配置自动创建本地用户并建立绑定，随后生成本系统 Token。</p>
+ */
+@Slf4j
+@Service("zzjsWeChatSsoLoginService")
+@RequiredArgsConstructor
+public class ZzjsWeChatSsoLoginServiceImpl implements ZzjsWeChatSsoLoginService {
+
+    /** 企业微信成员已激活状态。 */
+    private static final int WECHAT_USER_STATUS_ACTIVE = 1;
+
+    private final ZzjsWeChatClient weChatClient;
+    private final ZzjsWeChatSsoLoginProperties properties;
+    private final ZzjsWeChatUserProvisioningService provisioningService;
+    private final UserInfoService userInfoService;
+    private final UserOrgInfoDao userOrgInfoDao;
+    private final TokenAuthHandlerDelegate tokenAuthHandlerDelegate;
+
+    /**
+     * 执行企业微信 H5 code 登录。
+     *
+     * <p>成功返回的 {@code code} 字段保留原企业微信登录接口的返回约定。</p>
+     *
+     * @param code 企业微信 H5 OAuth 临时 code
+     * @return 登录成功后的本系统 Token 和企业微信 UserId
+     * @throws ZzjsHttpSsoLoginException code 无效、成员状态异常、自动开户失败或
+     *                                   本地用户状态不允许登录时抛出
+     */
+    @Override
+    public SsoLoginResponse login(String code) {
+        validateCode(code);
+
+        ZzjsWeChatUserInfoResponse userInfoResponse = weChatClient.getUserInfo(code);
+        String userId = provisioningService.normalizeUserId(userInfoResponse.getUserId());
+        if (StringUtils.isBlank(userId)) {
+            throw new ZzjsHttpSsoLoginException(
+                    ZzjsHttpSsoErrorCode.WE_CHAT_TOKEN_CHECK_FAILED,
+                    "中证技术企业微信 H5 用户信息中 UserId 为空");
+        }
+
+        ZzjsWeChatUserDetailResponse detail = weChatClient.getUserDetail(userId);
+        validateWeChatUserStatus(userId, detail);
+
+        UserInfoResponseVo localUser = resolveLocalUser(userId, detail);
+        String token = createToken(localUser);
+        return new SsoLoginResponse(0, token, null, userId, null, code, null);
+    }
+
+    /**
+     * 校验企业微信 H5 OAuth code。
+     *
+     * @param code 前端传入的企业微信 code
+     * @throws ZzjsHttpSsoLoginException code 为空或只包含空白字符时抛出
+     */
+    private void validateCode(String code) {
+        if (StringUtils.isBlank(code)) {
+            log.warn("中证技术企业微信 H5 登录失败：code 为空");
+            throw new ZzjsHttpSsoLoginException(
+                    ZzjsHttpSsoErrorCode.INVALID_PARAMETER,
+                    "中证技术企业微信 H5 code 不能为空");
+        }
+    }
+
+    /**
+     * 校验企微成员身份和激活状态。
+     *
+     * @param userId 规范化后的 H5 UserId
+     * @param detail 企微成员详情
+     */
+    private void validateWeChatUserStatus(
+            String userId,
+            ZzjsWeChatUserDetailResponse detail) {
+        String detailUserId = provisioningService.normalizeUserId(detail.getUserId());
+        if (!userId.equals(detailUserId)) {
+            log.warn("企业微信 H5 UserId 与成员详情不一致，h5UserId={}, detailUserId={}",
+                    userId, detailUserId);
+            throw new ZzjsHttpSsoLoginException(
+                    ZzjsHttpSsoErrorCode.WE_CHAT_USER_DETAIL_FAILED,
+                    "企业微信用户信息不一致");
+        }
+        if (detail.getStatus() == null || detail.getStatus() != WECHAT_USER_STATUS_ACTIVE) {
+            log.warn("企业微信成员状态不允许登录，userId={}, status={}",
+                    userId, detail.getStatus());
+            throw new ZzjsHttpSsoLoginException(
+                    ZzjsHttpSsoErrorCode.WE_CHAT_USER_UNAVAILABLE,
+                    "企业微信成员未激活、已禁用或已退出企业");
+        }
+    }
+
+    /**
+     * 查询绑定用户；未绑定时按配置自动开户。
+     *
+     * @param userId 规范化后的企微 UserId
+     * @param detail 企微成员详情
+     * @return 可登录的本地用户
+     */
+    private UserInfoResponseVo resolveLocalUser(
+            String userId,
+            ZzjsWeChatUserDetailResponse detail) {
+        ZzjsWeChatExternalIdentity binding = provisioningService.findBinding(userId);
+        if (binding != null) {
+            return resolveBoundUser(binding, detail);
+        }
+
+        if (!properties.isAutoProvisionEnabled()) {
+            log.warn("企业微信自动开户未开启，拒绝新用户登录，userId={}", userId);
+            throw new ZzjsHttpSsoLoginException(
+                    ZzjsHttpSsoErrorCode.WE_CHAT_AUTO_PROVISION_DISABLED);
+        }
+
+        try {
+            log.info("企业微信用户首次登录，开始自动开户，userId={}", userId);
+            return provisioningService.createUserAndBinding(userId, detail);
+        } catch (DataIntegrityViolationException e) {
+            log.warn("企业微信用户自动开户发生并发冲突，userId={}", userId);
+            ZzjsWeChatExternalIdentity concurrentBinding =
+                    provisioningService.findBinding(userId);
+            if (concurrentBinding == null) {
+                throw new ZzjsHttpSsoLoginException(
+                        ZzjsHttpSsoErrorCode.WE_CHAT_BINDING_CONFLICT,
+                        "企业微信用户自动开户冲突，请重试");
+            }
+            return resolveBoundUser(concurrentBinding, detail);
+        }
+    }
+
+    /**
+     * 按已有绑定解析本地用户并刷新企微资料。
+     *
+     * @param binding 企微身份绑定
+     * @param detail 企微成员详情
+     * @return 可登录的本地用户
+     */
+    private UserInfoResponseVo resolveBoundUser(
+            ZzjsWeChatExternalIdentity binding,
+            ZzjsWeChatUserDetailResponse detail) {
+        if (!provisioningService.isActiveBinding(binding)) {
+            log.warn("企业微信身份绑定已失效，externalUserId={}, status={}",
+                    binding.getExternalUserId(), binding.getBindingStatus());
+            throw new ZzjsHttpSsoLoginException(
+                    ZzjsHttpSsoErrorCode.WE_CHAT_BINDING_CONFLICT);
+        }
+
+        UserInfoResponseVo localUser =
+                provisioningService.findLocalUser(binding.getLocalUserNo());
+        if (localUser == null) {
+            log.warn("企业微信绑定对应的本地用户不存在，externalUserId={}, localUserNo={}",
+                    binding.getExternalUserId(), binding.getLocalUserNo());
+            throw new ZzjsHttpSsoLoginException(
+                    ZzjsHttpSsoErrorCode.WE_CHAT_LOCAL_USER_INVALID);
+        }
+        validateLocalUserStatus(localUser);
+
+        try {
+            provisioningService.clearInvalidAvatar(
+                    localUser.getUserNo(), localUser.getUserIcon());
+            provisioningService.refreshProfile(localUser.getUserNo(), detail);
+            UserInfoResponseVo refreshedUser =
+                    provisioningService.findLocalUser(binding.getLocalUserNo());
+            if (refreshedUser != null) {
+                localUser = refreshedUser;
+            }
+        } catch (RuntimeException e) {
+            log.warn("企业微信成员资料同步失败，不阻断登录，userNo={}",
+                    localUser.getUserNo(), e);
+        }
+        try {
+            provisioningService.recordLogin(binding.getExternalUserId());
+        } catch (RuntimeException e) {
+            log.warn("企业微信最近登录时间更新失败，不阻断登录，externalUserId={}",
+                    binding.getExternalUserId(), e);
+        }
+        return localUser;
+    }
+
+    /**
+     * 校验本系统用户状态。
+     *
+     * <p>第三方企业微信认证成功不代表本系统用户一定允许登录，仍需遵守本系统
+     * 的注销、锁定和冻结规则。</p>
+     *
+     * @param userInfo 本系统用户信息
+     * @throws ZzjsHttpSsoLoginException 用户注销、锁定或冻结时抛出
+     */
+    private void validateLocalUserStatus(UserInfoResponseVo userInfo) {
+        if (UserConstant.USER_STATUS_CANCEL.equals(userInfo.getUserStatus())) {
+            throw new ZzjsHttpSsoLoginException(
+                    ZzjsHttpSsoErrorCode.LOCAL_USER_CANCELLED);
+        }
+        if (UserConstant.USER_STATUS_LOCK.equals(userInfo.getUserStatus())) {
+            throw new ZzjsHttpSsoLoginException(
+                    ZzjsHttpSsoErrorCode.LOCAL_USER_LOCKED);
+        }
+        if (UserConstant.USER_STATUS_FREEZE.equals(userInfo.getUserStatus())) {
+            throw new ZzjsHttpSsoLoginException(
+                    ZzjsHttpSsoErrorCode.LOCAL_USER_FROZEN);
+        }
+    }
+
+    /**
+     * 组装可信主体并生成本系统 Token。
+     *
+     * @param userInfo 已通过状态校验的本系统用户
+     * @return 本系统认证 Token
+     */
+    private String createToken(UserInfoResponseVo userInfo) {
+        Set<AuthRole> roleSet = userInfoService.getRoleSet(userInfo.getUserNo());
+        if (roleSet == null) {
+            roleSet = new HashSet<>();
+        }
+        UserOrgInfoResultVo userOrgInfo = userOrgInfoDao.getVoByUserNo(userInfo.getUserNo());
+        TrustedPrincipal trustedPrincipal = TrustedPrincipalCovertUtils.covert(
+                userInfo,
+                userOrgInfo,
+                roleSet,
+                new ArrayList<>());
+        return tokenAuthHandlerDelegate.createToken(trustedPrincipal);
+    }
+}

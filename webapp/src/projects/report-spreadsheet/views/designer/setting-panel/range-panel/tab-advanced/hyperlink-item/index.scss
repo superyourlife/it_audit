@@ -1,0 +1,12 @@
+.hyperlink-item {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  .tool {
+    display: flex;
+    gap: 6px;
+    .el-icon {
+      cursor: pointer;
+    }
+  }
+}

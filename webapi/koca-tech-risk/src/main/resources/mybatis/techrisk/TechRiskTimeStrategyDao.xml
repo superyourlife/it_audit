@@ -1,0 +1,133 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
+    "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.szkingdom.audit.module.techrisk.dao.TechRiskTimeStrategyDao">
+
+    <resultMap id="TimeStrategyMap"
+        type="com.szkingdom.audit.module.techrisk.pojo.TechRiskTimeStrategy">
+        <id column="ID" property="id"/>
+        <result column="DOMAIN_ID" property="domainId"/>
+        <result column="STRATEGY_NAME" property="strategyName"/>
+        <result column="STRATEGY_TYPE" property="strategyType"/>
+        <result column="STRATEGY_DESC" property="strategyDesc"/>
+        <result column="FIXED_MODE" property="fixedMode"/>
+        <result column="START_TIME" property="startTime"/>
+        <result column="END_TIME" property="endTime"/>
+        <result column="TIME_POINT" property="timePoint"/>
+        <result column="HANDLER_CODE" property="handlerCode"/>
+        <result column="SORT_NO" property="sortNo"/>
+        <result column="STATE" property="state"/>
+        <result column="CREATED_USER_NO" property="createdUserNo"/>
+        <result column="GMT_CREATED" property="gmtCreated"/>
+        <result column="MODIFIED_USER_NO" property="modifiedUserNo"/>
+        <result column="GMT_MODIFIED" property="gmtModified"/>
+        <result column="REVISION" property="revision"/>
+    </resultMap>
+
+    <resultMap id="TimeStrategyVoMap"
+        type="com.szkingdom.audit.module.techrisk.pojo.vo.TechRiskTimeStrategyVo"
+        extends="TimeStrategyMap">
+        <result column="IS_DEFAULT" property="isDefault"/>
+    </resultMap>
+
+    <sql id="columns">
+        T.ID,
+        T.DOMAIN_ID,
+        T.STRATEGY_NAME,
+        T.STRATEGY_TYPE,
+        T.STRATEGY_DESC,
+        T.FIXED_MODE,
+        T.START_TIME,
+        T.END_TIME,
+        T.TIME_POINT,
+        T.HANDLER_CODE,
+        T.SORT_NO,
+        T.STATE,
+        T.CREATED_USER_NO,
+        T.GMT_CREATED,
+        T.MODIFIED_USER_NO,
+        T.GMT_MODIFIED,
+        T.REVISION
+    </sql>
+
+    <select id="selectByQuery" resultMap="TimeStrategyVoMap">
+        SELECT
+        <include refid="columns"/>,
+        CASE WHEN D.DEFAULT_TIME_STRATEGY_ID = T.ID THEN 1 ELSE 0 END IS_DEFAULT
+        FROM TB_M_TR_TIME_STRATEGY T
+        INNER JOIN TB_M_TR_DOMAIN D ON D.ID = T.DOMAIN_ID
+        <where>
+            <if test="query.domainId != null and query.domainId != ''">
+                AND T.DOMAIN_ID = #{query.domainId}
+            </if>
+            <if test="query.keyword != null and query.keyword != ''">
+                AND T.STRATEGY_NAME LIKE CONCAT('%', #{query.keyword}, '%')
+            </if>
+            <if test="query.state != null and query.state != ''">
+                AND T.STATE = #{query.state}
+            </if>
+        </where>
+        ORDER BY T.SORT_NO ASC, T.STRATEGY_NAME ASC, T.ID ASC
+    </select>
+
+    <select id="selectById" resultMap="TimeStrategyMap">
+        SELECT
+        <include refid="columns"/>
+        FROM TB_M_TR_TIME_STRATEGY T
+        WHERE T.ID = #{id}
+    </select>
+
+    <select id="selectByDomainAndName" resultMap="TimeStrategyMap">
+        SELECT
+        <include refid="columns"/>
+        FROM TB_M_TR_TIME_STRATEGY T
+        WHERE T.DOMAIN_ID = #{domainId}
+        AND T.STRATEGY_NAME = #{strategyName}
+    </select>
+
+    <insert id="insert">
+        INSERT INTO TB_M_TR_TIME_STRATEGY (
+            ID, DOMAIN_ID, STRATEGY_NAME, STRATEGY_TYPE, STRATEGY_DESC,
+            FIXED_MODE, START_TIME, END_TIME, TIME_POINT, HANDLER_CODE,
+            SORT_NO,
+            STATE, CREATED_USER_NO, GMT_CREATED,
+            MODIFIED_USER_NO, GMT_MODIFIED, REVISION
+        ) VALUES (
+            #{entity.id}, #{entity.domainId}, #{entity.strategyName},
+            #{entity.strategyType}, #{entity.strategyDesc}, #{entity.fixedMode},
+            #{entity.startTime}, #{entity.endTime}, #{entity.timePoint},
+            #{entity.handlerCode}, #{entity.sortNo}, #{entity.state}, #{entity.createdUserNo},
+            #{entity.gmtCreated}, #{entity.modifiedUserNo}, #{entity.gmtModified},
+            #{entity.revision}
+        )
+    </insert>
+
+    <update id="update">
+        UPDATE TB_M_TR_TIME_STRATEGY
+        SET STRATEGY_NAME = #{entity.strategyName},
+            STRATEGY_TYPE = #{entity.strategyType},
+            STRATEGY_DESC = #{entity.strategyDesc},
+            FIXED_MODE = #{entity.fixedMode},
+            START_TIME = #{entity.startTime},
+            END_TIME = #{entity.endTime},
+            TIME_POINT = #{entity.timePoint},
+            HANDLER_CODE = #{entity.handlerCode},
+            SORT_NO = #{entity.sortNo},
+            STATE = #{entity.state},
+            MODIFIED_USER_NO = #{entity.modifiedUserNo},
+            GMT_MODIFIED = #{entity.gmtModified},
+            REVISION = REVISION + 1
+        WHERE ID = #{entity.id}
+        AND REVISION = #{entity.revision}
+    </update>
+
+    <update id="deactivate">
+        UPDATE TB_M_TR_TIME_STRATEGY
+        SET STATE = '0',
+            MODIFIED_USER_NO = #{entity.modifiedUserNo},
+            GMT_MODIFIED = #{entity.gmtModified},
+            REVISION = REVISION + 1
+        WHERE ID = #{entity.id}
+        AND REVISION = #{entity.revision}
+    </update>
+</mapper>

@@ -1,0 +1,771 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.szkingdom.module.dataReport.dao.IndicatorReportRecordDao">
+    <sql id="RealtimeIndicatorColumn">
+        ID
+        , REPORT_YEAR, ORG_CODE, REPORT_VERSION, NOTICE_ID, TITLE, ORG_INFO, IT_EXECUTIVE, IT_DEPT_INFO,
+          INTERNET_RES, WEBSITE, SYSTEM_CHANGE,
+          AUDIT_STATUS, AUDIT_OPTION, ANNUAL_VERSION, CREATED_AT, UPDATED_AT
+    </sql>
+
+    <sql id="InsertRealtimeIndicatorColumn">
+        REPORT_YEAR
+        , ORG_CODE, REPORT_VERSION, NOTICE_ID, TITLE, ORG_INFO, IT_EXECUTIVE, IT_DEPT_INFO,
+          INTERNET_RES, WEBSITE, SYSTEM_CHANGE,
+          AUDIT_STATUS, AUDIT_OPTION, ANNUAL_VERSION
+    </sql>
+    <sql id="AnnualIndicatorColumn">
+        ID
+        , REPORT_YEAR, ORG_CODE, REPORT_VERSION, NOTICE_ID,
+          STAFF_INPUT, IT_GOV_COMMITTEE, FUND_INVEST,
+          MACHINE_ROOM, CLOUD_PLATFORM, NETWORK_DEVICE, NETWORK_SECURITY,
+          LEVEL_PROTECT, CRYPTO_ASSESS, CII_PROTECT, ATTACK_DEFENSE,
+          RISK_AUDIT, IMPORTANT_SYSTEM, AI_MODEL, IMPORTANT_DATA,
+          SYSTEM_CHANGE_PLAN, OTHER,
+          AUDIT_STATUS, AUDIT_OPTION, REAL_TIME_VERSION, CREATED_AT, UPDATED_AT
+    </sql>
+    <sql id="ReportYearFilter">
+        <if test="year != null and year != ''">
+            and REPORT_YEAR = #{year}
+        </if>
+    </sql>
+    <sql id="InsertAnnualIndicatorColumn">
+        REPORT_YEAR
+        , ORG_CODE, REPORT_VERSION, NOTICE_ID,
+          STAFF_INPUT, IT_GOV_COMMITTEE, FUND_INVEST,
+          MACHINE_ROOM, CLOUD_PLATFORM, NETWORK_DEVICE, NETWORK_SECURITY,
+          LEVEL_PROTECT, CRYPTO_ASSESS, CII_PROTECT, ATTACK_DEFENSE,
+          RISK_AUDIT, IMPORTANT_SYSTEM, AI_MODEL, IMPORTANT_DATA,
+          SYSTEM_CHANGE_PLAN, OTHER,
+          AUDIT_STATUS, AUDIT_OPTION, REAL_TIME_VERSION
+    </sql>
+    <insert id="saveRealtimeIndicator">
+        INSERT INTO TSGZ_REALTIME_INDICATOR_REPORT_RECORD
+        (
+        <include refid="InsertRealtimeIndicatorColumn"></include>
+        )
+        VALUES
+        (
+        #{realtimeIndicator.reportYear},
+        #{realtimeIndicator.orgCode},
+        #{realtimeIndicator.reportVersion},
+        #{realtimeIndicator.noticeId},
+        #{realtimeIndicator.title},
+        #{realtimeIndicator.orgInfo},
+        #{realtimeIndicator.itExecutive},
+        #{realtimeIndicator.itDeptInfo},
+        #{realtimeIndicator.internetRes},
+        #{realtimeIndicator.website},
+        #{realtimeIndicator.systemChange},
+        #{realtimeIndicator.auditStatus},
+        #{realtimeIndicator.auditOption},
+        #{realtimeIndicator.annualVersion}
+        )
+    </insert>
+    <insert id="saveAnnualIndicator">
+        INSERT INTO TSGZ_ANNUAL_INDICATOR_REPORT_RECORD
+        (
+        <include refid="InsertAnnualIndicatorColumn"></include>
+
+        )
+        VALUES (#{annualIndicator.reportYear},
+        #{annualIndicator.orgCode},
+        #{annualIndicator.reportVersion},
+        #{annualIndicator.noticeId},
+        #{annualIndicator.staffInput},
+        #{annualIndicator.itGovCommittee},
+        #{annualIndicator.fundInvest},
+        #{annualIndicator.machineRoom},
+        #{annualIndicator.cloudPlatform},
+        #{annualIndicator.networkDevice},
+        #{annualIndicator.networkSecurity},
+        #{annualIndicator.levelProtect},
+        #{annualIndicator.cryptoAssess},
+        #{annualIndicator.ciiProtect},
+        #{annualIndicator.attackDefense},
+        #{annualIndicator.riskAudit},
+        #{annualIndicator.importantSystem},
+        #{annualIndicator.aiModel},
+        #{annualIndicator.importantData},
+        #{annualIndicator.systemChangePlan},
+        #{annualIndicator.other},
+        #{annualIndicator.auditStatus},
+        #{annualIndicator.auditOption},
+        #{annualIndicator.realTimeVersion})
+    </insert>
+    <insert id="saveSnapshotAnnualIndicator">
+        insert into TSGZ_ANNUAL_INDICATOR_REPORT_RECORD
+        (
+        <include refid="InsertAnnualIndicatorColumn"/>
+        )
+        select
+        #{newReportYear},
+        ORG_CODE,
+        #{newVersion},
+        #{newNoticeId},
+        STAFF_INPUT,
+        IT_GOV_COMMITTEE,
+        FUND_INVEST,
+        MACHINE_ROOM,
+        CLOUD_PLATFORM,
+        NETWORK_DEVICE,
+        NETWORK_SECURITY,
+        LEVEL_PROTECT,
+        CRYPTO_ASSESS,
+        CII_PROTECT,
+        ATTACK_DEFENSE,
+        RISK_AUDIT,
+        IMPORTANT_SYSTEM,
+        AI_MODEL,
+        IMPORTANT_DATA,
+        SYSTEM_CHANGE_PLAN,
+        OTHER,
+        'SUBMITTED',
+        NULL,
+        REAL_TIME_VERSION
+        from TSGZ_ANNUAL_INDICATOR_REPORT_RECORD
+        where ORG_CODE = #{orgCode}
+        and REPORT_VERSION = #{selectVersion}
+    </insert>
+    <insert id="insertTest">
+        INSERT INTO TSGZ_ANNUAL_INDICATOR_REPORT_RECORD (CREATED_AT,UPDATED_AT) VALUES (#{record.createdAt},#{record.updatedAt})
+    </insert>
+    <insert id="saveSnapshotRealIndicator">
+        INSERT INTO TSGZ_REALTIME_INDICATOR_REPORT_RECORD
+        (
+        <include refid="InsertRealtimeIndicatorColumn"></include>
+        )
+        select
+        #{newReportYear},
+        ORG_CODE,
+        #{newVersion},
+        #{newNoticeId},
+        TITLE,
+        ORG_INFO,
+        IT_EXECUTIVE,
+        IT_DEPT_INFO,
+        INTERNET_RES,
+        WEBSITE,
+        SYSTEM_CHANGE,
+        'SUBMITTED',
+        NULL,
+        ANNUAL_VERSION
+        from TSGZ_REALTIME_INDICATOR_REPORT_RECORD
+        where ORG_CODE = #{orgCode}
+        and REPORT_VERSION = #{selectVersion}
+    </insert>
+    <update id="updateAuditStatus">
+        update ${tableName}
+        set AUDIT_STATUS = #{auditStstus}
+        where ORG_CODE = #{orgCode}
+          and REPORT_VERSION = #{version}
+    </update>
+
+    <select id="getRealtimeIndicatorByMaxVersion"
+            resultType="com.szkingdom.module.dataReport.model.RealtimeIndicatorReportRecord">
+        select
+        <include refid="RealtimeIndicatorColumn"></include>
+        FROM TSGZ_REALTIME_INDICATOR_REPORT_RECORD
+        where ORG_CODE = #{orgCode}
+        and REPORT_YEAR = #{reportYear}
+        order by REPORT_VERSION desc LIMIT 1
+    </select>
+    <select id="selectLatestRealtimeAuditStatus" resultType="com.szkingdom.module.dataReport.model.RealtimeIndicatorReportRecord">
+        select AUDIT_STATUS, REPORT_VERSION
+        from TSGZ_REALTIME_INDICATOR_REPORT_RECORD
+        where ORG_CODE = #{orgCode}
+        order by REPORT_VERSION desc
+        limit 1
+    </select>
+    <select id="selectLatestRealtimeNoticeAndTitle"
+            resultType="com.szkingdom.module.dataReport.model.RealtimeIndicatorReportRecord">
+        select NOTICE_ID, TITLE, REPORT_YEAR
+        from TSGZ_REALTIME_INDICATOR_REPORT_RECORD
+        where ORG_CODE = #{orgCode}
+          <if test="reportYear != null and reportYear != '' ">
+          and REPORT_YEAR = #{reportYear}
+          </if>
+        order by REPORT_VERSION desc
+        limit 1
+    </select>
+    <select id="selectRealtimeTitleByNoticeId" resultType="com.szkingdom.module.dataReport.model.RealtimeIndicatorReportRecord">
+        select TITLE, REPORT_YEAR
+        from TSGZ_REALTIME_INDICATOR_REPORT_RECORD
+        where NOTICE_ID = #{noticeId}
+        order by REPORT_VERSION desc
+        limit 1
+    </select>
+    <select id="countRealtimeTaskByTitle" resultType="java.lang.Integer">
+        select count(1)
+        from TSGZ_REALTIME_INDICATOR_REPORT_RECORD
+        where ORG_CODE = #{orgCode}
+          and REPORT_YEAR = #{reportYear}
+          and TITLE = #{title}
+    </select>
+    <select id="getAnnualIndicatorMaxByNoticeId"
+            resultType="com.szkingdom.module.dataReport.model.AnnualIndicatorReportRecord">
+        select
+        <include refid="AnnualIndicatorColumn"></include>
+        FROM TSGZ_ANNUAL_INDICATOR_REPORT_RECORD
+        where ORG_CODE = #{orgCode}
+        and NOTICE_ID = #{noticeId}
+        order by REPORT_VERSION desc LIMIT 1
+    </select>
+    <select id="getRealtimeSubmittedCount" resultType="java.lang.Integer">
+        select count(1)
+        from TSGZ_REALTIME_INDICATOR_REPORT_RECORD
+        where ORG_CODE = #{orgCode}
+          AND AUDIT_STATUS = 'SUBMITTED'
+    </select>
+    <select id="selectMaxVersion" resultType="java.lang.String">
+        select MAX(REPORT_VERSION)
+        FROM
+        <choose>
+            <when test="queryType == 'annual' ">
+                TSGZ_ANNUAL_INDICATOR_REPORT_RECORD
+            </when>
+            <otherwise>
+                TSGZ_REALTIME_INDICATOR_REPORT_RECORD
+            </otherwise>
+        </choose>
+
+        where ORG_CODE = #{orgCode}
+        <if test="reportYear !=null and reportYear != '' ">
+            and REPORT_YEAR = #{reportYear}
+        </if>
+        and AUDIT_STATUS in ('PASS','SEALED')
+    </select>
+    <select id="selectMaxVersionByStatus" resultType="java.lang.String">
+        select REPORT_VERSION
+        from ${tableName}
+        where ORG_CODE = #{orgCode}
+          and AUDIT_STATUS in ('PASS', 'SEALED')
+        order by REPORT_YEAR desc, REPORT_VERSION desc limit 1
+    </select>
+    <select id="selectRealTimeAllMaxVersion" resultType="java.lang.String">
+        select MAX(REPORT_VERSION)
+        FROM TSGZ_REALTIME_INDICATOR_REPORT_RECORD
+        where ORG_CODE = #{orgCode}
+    </select>
+    <select id="selectRelatedAnnualVersion" resultType="java.lang.String">
+        select ANNUAL_VERSION
+        from TSGZ_REALTIME_INDICATOR_REPORT_RECORD
+        where REPORT_VERSION = #{version}
+    </select>
+    <select id="selectRelatedRealTimeVersion" resultType="java.lang.String">
+        select REAL_TIME_VERSION
+        from TSGZ_ANNUAL_INDICATOR_REPORT_RECORD
+        where REPORT_VERSION = #{version}
+    </select>
+    <select id="selectFormData" resultType="java.lang.String">
+        SELECT ${filedName}
+        from ${tableName}
+        where REPORT_VERSION = #{version}
+    </select>
+    <select id="selectRealtimeValue" resultType="com.szkingdom.module.dataReport.vo.response.IndicatorInfoVo">
+        select indicatorCode, indicatorValue
+        from ((select 1 as sortNo, '1010000' as indicatorCode, ORG_INFO as indicatorValue
+               from TSGZ_REALTIME_INDICATOR_REPORT_RECORD
+               where ORG_CODE = #{orgCode}
+                <include refid="ReportYearFilter"/>
+                 and AUDIT_STATUS in ('PASS', 'SEALED')
+                 and ORG_INFO is not null
+               order by REPORT_YEAR desc, REPORT_VERSION desc limit 1)
+
+              union all
+
+              (select 2 as sortNo, '1020300' as indicatorCode, IT_EXECUTIVE as indicatorValue
+               from TSGZ_REALTIME_INDICATOR_REPORT_RECORD
+               where ORG_CODE = #{orgCode}
+                <include refid="ReportYearFilter"/>
+                 and AUDIT_STATUS in ('PASS', 'SEALED')
+                 and IT_EXECUTIVE is not null
+               order by REPORT_YEAR desc, REPORT_VERSION desc limit 1)
+
+              union all
+
+              (select 3 as sortNo, '1020400' as indicatorCode, IT_DEPT_INFO as indicatorValue
+               from TSGZ_REALTIME_INDICATOR_REPORT_RECORD
+               where ORG_CODE = #{orgCode}
+                <include refid="ReportYearFilter"/>
+                 and AUDIT_STATUS in ('PASS', 'SEALED')
+                 and IT_DEPT_INFO is not null
+               order by REPORT_YEAR desc, REPORT_VERSION desc limit 1)
+
+              union all
+
+              (select 4 as sortNo, '1120300' as indicatorCode, INTERNET_RES as indicatorValue
+               from TSGZ_REALTIME_INDICATOR_REPORT_RECORD
+               where ORG_CODE = #{orgCode}
+                <include refid="ReportYearFilter"/>
+                 and AUDIT_STATUS in ('PASS', 'SEALED')
+                 and INTERNET_RES is not null
+               order by REPORT_YEAR desc, REPORT_VERSION desc limit 1)
+
+              union all
+
+              (select 5 as sortNo, '1080000' as indicatorCode, WEBSITE as indicatorValue
+               from TSGZ_REALTIME_INDICATOR_REPORT_RECORD
+               where ORG_CODE = #{orgCode}
+                <include refid="ReportYearFilter"/>
+                 and AUDIT_STATUS in ('PASS', 'SEALED')
+                 and WEBSITE is not null
+               order by REPORT_YEAR desc, REPORT_VERSION desc limit 1)
+
+              union all
+
+              (select 6 as sortNo, '2020200' as indicatorCode, SYSTEM_CHANGE as indicatorValue
+               from TSGZ_REALTIME_INDICATOR_REPORT_RECORD
+               where ORG_CODE = #{orgCode}
+                <include refid="ReportYearFilter"/>
+                 and AUDIT_STATUS in ('PASS', 'SEALED')
+                 and SYSTEM_CHANGE is not null
+               order by REPORT_YEAR desc, REPORT_VERSION desc limit 1)) t
+        order by sortNo
+    </select>
+
+    <select id="selectAnnualValue" resultType="com.szkingdom.module.dataReport.vo.response.IndicatorInfoVo">
+        select indicatorCode, indicatorValue
+        from ((select 1 as sortNo, '1020100' as indicatorCode, STAFF_INPUT as indicatorValue
+               from TSGZ_ANNUAL_INDICATOR_REPORT_RECORD
+               where ORG_CODE = #{orgCode}
+                <include refid="ReportYearFilter"/>
+                 and AUDIT_STATUS in ('PASS', 'SEALED')
+                 and STAFF_INPUT is not null
+               order by REPORT_YEAR desc, REPORT_VERSION desc limit 1)
+
+              union all
+
+              (select 2 as sortNo, '1020200' as indicatorCode, IT_GOV_COMMITTEE as indicatorValue
+               from TSGZ_ANNUAL_INDICATOR_REPORT_RECORD
+               where ORG_CODE = #{orgCode}
+                <include refid="ReportYearFilter"/>
+                 and AUDIT_STATUS in ('PASS', 'SEALED')
+                 and IT_GOV_COMMITTEE is not null
+               order by REPORT_YEAR desc, REPORT_VERSION desc limit 1)
+
+              union all
+
+              (select 3 as sortNo, '1030000' as indicatorCode, FUND_INVEST as indicatorValue
+               from TSGZ_ANNUAL_INDICATOR_REPORT_RECORD
+               where ORG_CODE = #{orgCode}
+                <include refid="ReportYearFilter"/>
+                 and AUDIT_STATUS in ('PASS', 'SEALED')
+                 and FUND_INVEST is not null
+               order by REPORT_YEAR desc, REPORT_VERSION desc limit 1)
+
+              union all
+
+              (select 4 as sortNo, '1120100' as indicatorCode, MACHINE_ROOM as indicatorValue
+               from TSGZ_ANNUAL_INDICATOR_REPORT_RECORD
+               where ORG_CODE = #{orgCode}
+                <include refid="ReportYearFilter"/>
+                 and AUDIT_STATUS in ('PASS', 'SEALED')
+                 and MACHINE_ROOM is not null
+               order by REPORT_YEAR desc, REPORT_VERSION desc limit 1)
+
+              union all
+
+              (select 5 as sortNo, '1120200' as indicatorCode, CLOUD_PLATFORM as indicatorValue
+               from TSGZ_ANNUAL_INDICATOR_REPORT_RECORD
+               where ORG_CODE = #{orgCode}
+                <include refid="ReportYearFilter"/>
+                 and AUDIT_STATUS in ('PASS', 'SEALED')
+                 and CLOUD_PLATFORM is not null
+               order by REPORT_YEAR desc, REPORT_VERSION desc limit 1)
+
+              union all
+
+              (select 6 as sortNo, '1120400' as indicatorCode, NETWORK_DEVICE as indicatorValue
+               from TSGZ_ANNUAL_INDICATOR_REPORT_RECORD
+               where ORG_CODE = #{orgCode}
+                <include refid="ReportYearFilter"/>
+                 and AUDIT_STATUS in ('PASS', 'SEALED')
+                 and NETWORK_DEVICE is not null
+               order by REPORT_YEAR desc, REPORT_VERSION desc limit 1)
+
+              union all
+
+              (select 7 as sortNo, '1120500' as indicatorCode, NETWORK_SECURITY as indicatorValue
+               from TSGZ_ANNUAL_INDICATOR_REPORT_RECORD
+               where ORG_CODE = #{orgCode}
+                <include refid="ReportYearFilter"/>
+                 and AUDIT_STATUS in ('PASS', 'SEALED')
+                 and NETWORK_SECURITY is not null
+               order by REPORT_YEAR desc, REPORT_VERSION desc limit 1)
+
+              union all
+
+              (select 8 as sortNo, '2010100' as indicatorCode, LEVEL_PROTECT as indicatorValue
+               from TSGZ_ANNUAL_INDICATOR_REPORT_RECORD
+               where ORG_CODE = #{orgCode}
+                <include refid="ReportYearFilter"/>
+                 and AUDIT_STATUS in ('PASS', 'SEALED')
+                 and LEVEL_PROTECT is not null
+               order by REPORT_YEAR desc, REPORT_VERSION desc limit 1)
+
+              union all
+
+              (select 9 as sortNo, '2010200' as indicatorCode, CRYPTO_ASSESS as indicatorValue
+               from TSGZ_ANNUAL_INDICATOR_REPORT_RECORD
+               where ORG_CODE = #{orgCode}
+                <include refid="ReportYearFilter"/>
+                 and AUDIT_STATUS in ('PASS', 'SEALED')
+                 and CRYPTO_ASSESS is not null
+               order by REPORT_YEAR desc, REPORT_VERSION desc limit 1)
+
+              union all
+
+              (select 10 as sortNo, '2010300' as indicatorCode, CII_PROTECT as indicatorValue
+               from TSGZ_ANNUAL_INDICATOR_REPORT_RECORD
+               where ORG_CODE = #{orgCode}
+                <include refid="ReportYearFilter"/>
+                 and AUDIT_STATUS in ('PASS', 'SEALED')
+                 and CII_PROTECT is not null
+               order by REPORT_YEAR desc, REPORT_VERSION desc limit 1)
+
+              union all
+
+              (select 11 as sortNo, '2010400' as indicatorCode, ATTACK_DEFENSE as indicatorValue
+               from TSGZ_ANNUAL_INDICATOR_REPORT_RECORD
+               where ORG_CODE = #{orgCode}
+                <include refid="ReportYearFilter"/>
+                 and AUDIT_STATUS in ('PASS', 'SEALED')
+                 and ATTACK_DEFENSE is not null
+               order by REPORT_YEAR desc, REPORT_VERSION desc limit 1)
+
+              union all
+
+              (select 12 as sortNo, '2010500' as indicatorCode, RISK_AUDIT as indicatorValue
+               from TSGZ_ANNUAL_INDICATOR_REPORT_RECORD
+               where ORG_CODE = #{orgCode}
+                <include refid="ReportYearFilter"/>
+                 and AUDIT_STATUS in ('PASS', 'SEALED')
+                 and RISK_AUDIT is not null
+               order by REPORT_YEAR desc, REPORT_VERSION desc limit 1)
+
+              union all
+
+              (select 13 as sortNo, '1060000' as indicatorCode, IMPORTANT_SYSTEM as indicatorValue
+               from TSGZ_ANNUAL_INDICATOR_REPORT_RECORD
+               where ORG_CODE = #{orgCode}
+                <include refid="ReportYearFilter"/>
+                 and AUDIT_STATUS in ('PASS', 'SEALED')
+                 and IMPORTANT_SYSTEM is not null
+               order by REPORT_YEAR desc, REPORT_VERSION desc limit 1)
+
+              union all
+
+              (select 14 as sortNo, '1090000' as indicatorCode, AI_MODEL as indicatorValue
+               from TSGZ_ANNUAL_INDICATOR_REPORT_RECORD
+               where ORG_CODE = #{orgCode}
+                <include refid="ReportYearFilter"/>
+                 and AUDIT_STATUS in ('PASS', 'SEALED')
+                 and AI_MODEL is not null
+               order by REPORT_YEAR desc, REPORT_VERSION desc limit 1)
+
+              union all
+
+              (select 15 as sortNo, '1100000' as indicatorCode, IMPORTANT_DATA as indicatorValue
+               from TSGZ_ANNUAL_INDICATOR_REPORT_RECORD
+               where ORG_CODE = #{orgCode}
+                <include refid="ReportYearFilter"/>
+                 and AUDIT_STATUS in ('PASS', 'SEALED')
+                 and IMPORTANT_DATA is not null
+               order by REPORT_YEAR desc, REPORT_VERSION desc limit 1)
+
+              union all
+
+              (select 16 as sortNo, '2020100' as indicatorCode, SYSTEM_CHANGE_PLAN as indicatorValue
+               from TSGZ_ANNUAL_INDICATOR_REPORT_RECORD
+               where ORG_CODE = #{orgCode}
+                <include refid="ReportYearFilter"/>
+                 and AUDIT_STATUS in ('PASS', 'SEALED')
+                 and SYSTEM_CHANGE_PLAN is not null
+               order by REPORT_YEAR desc, REPORT_VERSION desc limit 1)
+
+              union all
+
+              (select 17 as sortNo, '3010000' as indicatorCode, OTHER as indicatorValue
+               from TSGZ_ANNUAL_INDICATOR_REPORT_RECORD
+               where ORG_CODE = #{orgCode}
+                <include refid="ReportYearFilter"/>
+                 and AUDIT_STATUS in ('PASS', 'SEALED')
+                 and OTHER is not null
+               order by REPORT_YEAR desc, REPORT_VERSION desc limit 1)) t
+        order by sortNo
+    </select>
+
+    <select id="selectValue" resultType="java.lang.String">
+        select ${filedName} as indicatorValue
+        from ${tableName}
+        where ORG_CODE = #{orgCode}
+          and AUDIT_STATUS in ('PASS', 'SEALED')
+          and ${filedName} is not null
+        order by REPORT_YEAR desc, REPORT_VERSION desc limit 1
+    </select>
+    <select id="existsLedgerRegion" resultType="boolean">
+        SELECT EXISTS (
+            SELECT 1 FROM TSGZ_INDICATOR_DATA
+            WHERE ORG_CODE = #{orgCode}
+              AND REPORT_YEAR = #{year}
+              AND INDICATOR_CODE = '1010107'
+              AND PARENT_ID IS NULL
+              AND TRIM(INDICATOR_VALUE) = #{regionName}
+        )
+    </select>
+    <select id="selectValueByYear" resultType="java.lang.String">
+        select ${filedName} as indicatorValue
+        from ${tableName}
+        where ORG_CODE = #{orgCode}
+          and REPORT_YEAR = #{year}
+          and AUDIT_STATUS in ('PASS', 'SEALED')
+          and ${filedName} is not null
+        order by REPORT_VERSION desc limit 1
+    </select>
+    <select id="getRealtimeIndicatorByVersion"
+            resultType="com.szkingdom.module.dataReport.model.RealtimeIndicatorReportRecord">
+        select
+        <include refid="RealtimeIndicatorColumn"></include>
+        from TSGZ_REALTIME_INDICATOR_REPORT_RECORD where ORG_CODE = #{orgCode} and REPORT_VERSION = #{reportVersion}
+
+    </select>
+    <select id="selectLatestRealtimeIndicator"
+            resultType="com.szkingdom.module.dataReport.model.RealtimeIndicatorReportRecord">
+        select
+        <include refid="RealtimeIndicatorColumn"></include>
+        from TSGZ_REALTIME_INDICATOR_REPORT_RECORD
+        where ORG_CODE = #{orgCode}
+          and AUDIT_STATUS in ('PASS', 'SEALED')
+        order by REPORT_YEAR desc, REPORT_VERSION desc limit 1
+    </select>
+    <select id="getAnnualIndicatorByVersion"
+            resultType="com.szkingdom.module.dataReport.model.AnnualIndicatorReportRecord">
+        select
+        <include refid="AnnualIndicatorColumn"></include>
+        from TSGZ_ANNUAL_INDICATOR_REPORT_RECORD where ORG_CODE = #{orgCode} and REPORT_VERSION = #{reportVersion}
+    </select>
+    <select id="selectLatestAnnualIndicator"
+            resultType="com.szkingdom.module.dataReport.model.AnnualIndicatorReportRecord">
+        select
+        <include refid="AnnualIndicatorColumn"></include>
+        from TSGZ_ANNUAL_INDICATOR_REPORT_RECORD
+        where ORG_CODE = #{orgCode}
+          and AUDIT_STATUS in ('PASS', 'SEALED')
+        order by REPORT_YEAR desc, REPORT_VERSION desc limit 1
+    </select>
+    <select id="selectMaxVersionByNoticeId" resultType="java.lang.String">
+        select MAX(REPORT_VERSION) from ${tableName} where ORG_CODE = #{orgCode} and NOTICE_ID = #{noticeId}
+    </select>
+    <select id="selecAllMaxVersion" resultType="java.lang.String">
+        select MAX(REPORT_VERSION)
+        from ${tableName}
+        where ORG_CODE = #{orgCode}
+    </select>
+    <select id="selectAnnualByVersions"
+            resultType="com.szkingdom.module.dataReport.model.AnnualIndicatorReportRecord">
+        select <include refid="AnnualIndicatorColumn"></include> from TSGZ_ANNUAL_INDICATOR_REPORT_RECORD where
+        REPORT_VERSION in
+        <foreach collection="versionList" item="version" open="(" separator="," close=")">
+        #{version}
+    </foreach>
+    </select>
+    <select id="selectRealTimeByVersions"
+            resultType="com.szkingdom.module.dataReport.model.RealtimeIndicatorReportRecord">
+        select <include refid="RealtimeIndicatorColumn"></include> from TSGZ_REALTIME_INDICATOR_REPORT_RECORD where
+        REPORT_VERSION in
+        <foreach collection="versionList" item="version" open="(" separator="," close=")">
+            #{version}
+        </foreach>
+    </select>
+
+    <select id="getVersionByNoticeId"
+            resultType="com.szkingdom.module.dataReport.vo.request.RegulatorAuditOrgRequest">
+        select NOTICE_ID as noticeId, REPORT_VERSION as reportVersion from TSGZ_ANNUAL_INDICATOR_REPORT_RECORD
+        where NOTICE_ID =#{noticeId} and AUDIT_STATUS = 'SEALED'
+    </select>
+
+    <select id="selectYearFormCount" resultType="java.lang.Integer">
+        select count(1) from TSGZ_ANNUAL_INDICATOR_REPORT_RECORD where ORG_CODE = #{orgCode} and AUDIT_STATUS = 'SUBMITTED'
+    </select>
+
+    <select id="selectMergeVersion" resultType="com.szkingdom.module.dataReport.dto.AnnualReportVersion">
+        SELECT t.categoryCode, t.reportVersion
+        FROM ((SELECT 1 AS sortNo, '1020100' AS categoryCode, MAX(REPORT_VERSION) AS reportVersion
+               FROM TSGZ_ANNUAL_INDICATOR_REPORT_RECORD
+               WHERE ORG_CODE = #{orgCode}
+                 AND AUDIT_STATUS IN ('PASS', 'SEALED')
+                 AND STAFF_INPUT IS NOT NULL)
+
+              UNION ALL
+
+              (SELECT 2, '1020200', MAX(REPORT_VERSION)
+               FROM TSGZ_ANNUAL_INDICATOR_REPORT_RECORD
+               WHERE ORG_CODE = #{orgCode}
+                 AND AUDIT_STATUS IN ('PASS', 'SEALED')
+                 AND IT_GOV_COMMITTEE IS NOT NULL)
+
+              UNION ALL
+
+              (SELECT 3, '1030000', MAX(REPORT_VERSION)
+               FROM TSGZ_ANNUAL_INDICATOR_REPORT_RECORD
+               WHERE ORG_CODE = #{orgCode}
+                 AND AUDIT_STATUS IN ('PASS', 'SEALED')
+                 AND FUND_INVEST IS NOT NULL)
+
+              UNION ALL
+
+              (SELECT 4, '1120100', MAX(REPORT_VERSION)
+               FROM TSGZ_ANNUAL_INDICATOR_REPORT_RECORD
+               WHERE ORG_CODE = #{orgCode}
+                 AND AUDIT_STATUS IN ('PASS', 'SEALED')
+                 AND MACHINE_ROOM IS NOT NULL)
+
+              UNION ALL
+
+              (SELECT 5, '1120200', MAX(REPORT_VERSION)
+               FROM TSGZ_ANNUAL_INDICATOR_REPORT_RECORD
+               WHERE ORG_CODE = #{orgCode}
+                 AND AUDIT_STATUS IN ('PASS', 'SEALED')
+                 AND CLOUD_PLATFORM IS NOT NULL)
+
+              UNION ALL
+
+              (SELECT 6, '1120400', MAX(REPORT_VERSION)
+               FROM TSGZ_ANNUAL_INDICATOR_REPORT_RECORD
+               WHERE ORG_CODE = #{orgCode}
+                 AND AUDIT_STATUS IN ('PASS', 'SEALED')
+                 AND NETWORK_DEVICE IS NOT NULL)
+
+              UNION ALL
+
+              (SELECT 7, '1120500', MAX(REPORT_VERSION)
+               FROM TSGZ_ANNUAL_INDICATOR_REPORT_RECORD
+               WHERE ORG_CODE = #{orgCode}
+                 AND AUDIT_STATUS IN ('PASS', 'SEALED')
+                 AND NETWORK_SECURITY IS NOT NULL)
+
+              UNION ALL
+
+              (SELECT 8, '2010100', MAX(REPORT_VERSION)
+               FROM TSGZ_ANNUAL_INDICATOR_REPORT_RECORD
+               WHERE ORG_CODE = #{orgCode}
+                 AND AUDIT_STATUS IN ('PASS', 'SEALED')
+                 AND LEVEL_PROTECT IS NOT NULL)
+
+              UNION ALL
+
+              (SELECT 9, '2010200', MAX(REPORT_VERSION)
+               FROM TSGZ_ANNUAL_INDICATOR_REPORT_RECORD
+               WHERE ORG_CODE = #{orgCode}
+                 AND AUDIT_STATUS IN ('PASS', 'SEALED')
+                 AND CRYPTO_ASSESS IS NOT NULL)
+
+              UNION ALL
+
+              (SELECT 10, '2010300', MAX(REPORT_VERSION)
+               FROM TSGZ_ANNUAL_INDICATOR_REPORT_RECORD
+               WHERE ORG_CODE = #{orgCode}
+                 AND AUDIT_STATUS IN ('PASS', 'SEALED')
+                 AND CII_PROTECT IS NOT NULL)
+
+              UNION ALL
+
+              (SELECT 11, '2010400', MAX(REPORT_VERSION)
+               FROM TSGZ_ANNUAL_INDICATOR_REPORT_RECORD
+               WHERE ORG_CODE = #{orgCode}
+                 AND AUDIT_STATUS IN ('PASS', 'SEALED')
+                 AND ATTACK_DEFENSE IS NOT NULL)
+
+              UNION ALL
+
+              (SELECT 12, '2010500', MAX(REPORT_VERSION)
+               FROM TSGZ_ANNUAL_INDICATOR_REPORT_RECORD
+               WHERE ORG_CODE = #{orgCode}
+                 AND AUDIT_STATUS IN ('PASS', 'SEALED')
+                 AND RISK_AUDIT IS NOT NULL)
+
+              UNION ALL
+
+              (SELECT 13, '1060000', MAX(REPORT_VERSION)
+               FROM TSGZ_ANNUAL_INDICATOR_REPORT_RECORD
+               WHERE ORG_CODE = #{orgCode}
+                 AND AUDIT_STATUS IN ('PASS', 'SEALED')
+                 AND IMPORTANT_SYSTEM IS NOT NULL)
+
+              UNION ALL
+
+              (SELECT 14, '1090000', MAX(REPORT_VERSION)
+               FROM TSGZ_ANNUAL_INDICATOR_REPORT_RECORD
+               WHERE ORG_CODE = #{orgCode}
+                 AND AUDIT_STATUS IN ('PASS', 'SEALED')
+                 AND AI_MODEL IS NOT NULL)
+
+              UNION ALL
+
+              (SELECT 15, '1100000', MAX(REPORT_VERSION)
+               FROM TSGZ_ANNUAL_INDICATOR_REPORT_RECORD
+               WHERE ORG_CODE = #{orgCode}
+                 AND AUDIT_STATUS IN ('PASS', 'SEALED')
+                 AND IMPORTANT_DATA IS NOT NULL)
+
+              UNION ALL
+
+              (SELECT 16, '2020100', MAX(REPORT_VERSION)
+               FROM TSGZ_ANNUAL_INDICATOR_REPORT_RECORD
+               WHERE ORG_CODE = #{orgCode}
+                 AND AUDIT_STATUS IN ('PASS', 'SEALED')
+                 AND SYSTEM_CHANGE_PLAN IS NOT NULL)
+
+              UNION ALL
+
+              (SELECT 17, '3010000', MAX(REPORT_VERSION)
+               FROM TSGZ_ANNUAL_INDICATOR_REPORT_RECORD
+               WHERE ORG_CODE = #{orgCode}
+                 AND AUDIT_STATUS IN ('PASS', 'SEALED')
+                 AND OTHER IS NOT NULL)) t
+        where reportVersion is not null
+        <if test="categoryCode != null and categoryCode != ''">
+            and categoryCode =#{categoryCode}
+        </if>
+        ORDER BY sortNo
+    </select>
+    <select id="selectMaxVersionByNoticeIds" resultType="java.lang.String">
+        select MAX(REPORT_VERSION) from TSGZ_ANNUAL_INDICATOR_REPORT_RECORD
+        where ORG_CODE = #{orgCode}
+          and NOTICE_ID in
+        <foreach collection="noticeIds" item="noticeId" open="(" separator="," close=")">
+            #{noticeId}
+        </foreach>
+          and IMPORTANT_SYSTEM is not null
+
+    </select>
+    <!--最新版本的数据，排除月度任务-->
+    <select id="selectMaxVersionByFormCode" resultType="java.lang.String">
+        SELECT MAX(a.REPORT_VERSION) AS reportVersion
+        FROM ${tableName} a
+        WHERE a.ORG_CODE = #{orgCode}
+        AND a.${filedName} IS NOT NULL
+        AND NOT EXISTS (
+        SELECT 1
+        FROM TSGZ_NOTICE_INFO b
+        WHERE b.NOTICE_ID = a.NOTICE_ID
+        AND b.START_MONTH IS NOT NULL
+        AND b.END_MONTH IS NOT NULL
+        )
+        AND a.AUDIT_STATUS IN ('PASS', 'SEALED')
+
+    </select>
+    <select id="selectReportVersionByNoticeId" resultType="java.lang.String">
+        select MAX(REPORT_VERSION) from ${tableName}
+        where ORG_CODE = #{orgCode}
+        <if test="noticeId != null and noticeId != ''">
+            and NOTICE_ID = #{noticeId}
+        </if>
+    </select>
+    <select id="selectRealtimeByNoticeId"
+            resultType="com.szkingdom.module.dataReport.model.RealtimeIndicatorReportRecord">
+        select <include refid="RealtimeIndicatorColumn"></include> from TSGZ_REALTIME_INDICATOR_REPORT_RECORD where NOTICE_ID = #{noticeId}
+        order by REPORT_VERSION desc limit 1
+    </select>
+</mapper>

@@ -1,0 +1,456 @@
+:where(.asset-page) .net-board {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  margin-bottom: 20px;
+}
+:where(.asset-page) .net-portal-grid,
+:where(.asset-page) .net-room-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 16px;
+  margin-bottom: 20px;
+}
+:where(.asset-page) .net-card {
+  background: #fff;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  padding: 14px 16px 16px;
+  min-width: 0;
+}
+:where(.asset-page) .net-card h2 {
+  margin: 0;
+  font-size: 14px;
+  font-weight: 600;
+}
+:where(.asset-page) .net-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin-bottom: 8px;
+}
+:where(.asset-page) .net-note {
+  margin: 0 0 8px;
+  color: #9a6b12;
+  font-size: 12px;
+  line-height: 1.5;
+}
+:where(.asset-page) .net-top {
+  display: grid;
+  grid-template-columns: 816px minmax(0, 1fr);
+  gap: 16px;
+  align-items: stretch;
+}
+:where(.asset-page) .net-map-body {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 200px;
+  gap: 16px;
+  align-items: stretch;
+  min-width: 0;
+  min-height: 0;
+  flex: 1;
+}
+@media (max-width: 1200px) {
+  :where(.asset-page) .net-top,
+  :where(.asset-page) .net-map-body,
+  :where(.asset-page) .net-portal,
+  :where(.asset-page) .net-drill {
+    grid-template-columns: 1fr;
+  }
+}
+:where(.asset-page) .net-metrics {
+  min-width: 0;
+  overflow: hidden;
+  display: flex;
+  height: 100%;
+}
+:where(.asset-page) .net-metric-table {
+  width: 100%;
+  height: 100%;
+  border-collapse: collapse;
+  table-layout: fixed;
+}
+:where(.asset-page) .net-metric-table col.name {
+  width: 120px;
+}
+:where(.asset-page) .net-metric-table col.num {
+  width: 80px;
+}
+:where(.asset-page) .net-metric-table th:not(.el-table__cell),
+:where(.asset-page) .net-metric-table td:not(.el-table__cell) {
+  padding: 0 8px;
+  border-bottom: 1px solid #e7eef6;
+  font-size: 13px;
+}
+:where(.asset-page) .net-metric-table thead th:not(.el-table__cell) {
+  background: #e7f2fc;
+  color: #1a5cab;
+  font-weight: 600;
+  text-align: left;
+  height: 40px;
+}
+:where(.asset-page) .net-metric-table thead th:not(.el-table__cell):last-child,
+:where(.asset-page) .net-metric-table td:not(.el-table__cell) {
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+}
+:where(.asset-page) .net-metric-table tbody th:not(.el-table__cell) {
+  text-align: left;
+  font-weight: 400;
+  color: #24354a;
+}
+:where(.asset-page) .net-metric-table td:not(.el-table__cell) {
+  color: #1f63b7;
+  font-weight: 650;
+}
+:where(.asset-page) .net-metric-table tbody tr[data-metric] {
+  cursor: pointer;
+}
+:where(.asset-page) .net-metric-table tbody tr[data-metric]:hover,
+:where(.asset-page) .net-metric-table tbody tr.active {
+  background: #f4f8fd;
+}
+:where(.asset-page) .net-scope {
+  color: #607089;
+  font-size: 12px;
+  font-weight: 600;
+}
+:where(.asset-page) .net-level-chart {
+  height: 300px;
+}
+:where(.asset-page) .net-table-wrap {
+  overflow: hidden;
+  min-height: 0;
+  max-width: 100%;
+}
+:where(.asset-page) .net-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 13px;
+  table-layout: fixed;
+}
+:where(.asset-page) .net-table th:not(.el-table__cell):nth-child(1),
+:where(.asset-page) .net-table td:not(.el-table__cell):nth-child(1) {
+  width: 132px;
+}
+:where(.asset-page) .net-table th:not(.el-table__cell):nth-child(2),
+:where(.asset-page) .net-table td:not(.el-table__cell):nth-child(2) {
+  width: 72px;
+}
+:where(.asset-page) .net-table th:not(.el-table__cell):nth-child(4),
+:where(.asset-page) .net-table td:not(.el-table__cell):nth-child(4) {
+  width: 34%;
+}
+:where(.asset-page) .net-table th:not(.el-table__cell),
+:where(.asset-page) .net-table td:not(.el-table__cell) {
+  text-align: left;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: clip;
+  min-width: 0;
+}
+:where(.asset-page) .net-table th:not(.el-table__cell) {
+  background: #1f63b7;
+  color: #fff;
+  font-weight: 600;
+  padding: 8px 10px;
+}
+:where(.asset-page) .net-table td:not(.el-table__cell) {
+  padding: 8px 10px;
+  border-bottom: 1px solid #e6eef6;
+  vertical-align: middle;
+}
+:where(.asset-page) .net-table tbody tr {
+  cursor: pointer;
+}
+:where(.asset-page) .net-table tbody tr:hover {
+  background: #f5f9fd;
+}
+:where(.asset-page) .net-table tbody tr.active {
+  background: #e7f1fb;
+}
+:where(.asset-page) .rank-list {
+  display: flex;
+  flex-wrap: nowrap;
+  align-items: center;
+  gap: 0 4px;
+  min-width: 0;
+}
+:where(.asset-page) .rank-item {
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+  white-space: nowrap;
+}
+:where(.asset-page) .rank {
+  display: inline-grid;
+  place-items: center;
+  width: 14px;
+  height: 14px;
+  border-radius: 50%;
+  font-style: normal;
+  font-size: 9px;
+  font-weight: 700;
+  line-height: 1;
+  color: #fff;
+  flex: none;
+}
+:where(.asset-page) .rank-1 {
+  background: linear-gradient(160deg, #ffe08a, #e0a31a);
+}
+:where(.asset-page) .rank-2 {
+  background: linear-gradient(160deg, #e8edf2, #8d99a8);
+}
+:where(.asset-page) .rank-3 {
+  background: linear-gradient(160deg, #f0c09a, #c17a42);
+}
+:where(.asset-page) .net-table td:not(.el-table__cell).rank-cell {
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: clip;
+}
+:where(.asset-page) .net-count {
+  display: inline-block;
+  width: 72px;
+  height: 8px;
+  margin-right: 8px;
+  border-radius: 4px;
+  background: #e7eef6;
+  vertical-align: middle;
+  overflow: hidden;
+}
+:where(.asset-page) .net-count i {
+  display: block;
+  height: 100%;
+  background: #8eb6e4;
+}
+:where(.asset-page) .net-portal {
+  display: grid;
+  grid-template-columns: minmax(220px, 0.75fr) minmax(0, 1.35fr);
+  gap: 16px;
+}
+:where(.asset-page) .net-chart {
+  position: relative;
+  height: 260px;
+}
+:where(.asset-page) .net-mode-legend {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  column-gap: 16px;
+  row-gap: 4px;
+  flex: none;
+  margin-top: 4px;
+}
+:where(.asset-page) .net-mode-legend button {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  border: 0;
+  background: transparent;
+  padding: 0;
+  font-size: 11px;
+  line-height: 16px;
+  color: #24354a;
+  white-space: nowrap;
+}
+:where(.asset-page) .net-mode-legend i {
+  width: 10px;
+  height: 10px;
+  border-radius: 2px;
+  flex: none;
+}
+:where(.asset-page) .net-donut-center {
+  position: absolute;
+  left: 18%;
+  top: 50%;
+  transform: translate(-50%, -50%);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  pointer-events: none;
+  line-height: 1.2;
+}
+:where(.asset-page) .net-donut-center b {
+  font-size: 26px;
+  color: #24364a;
+}
+:where(.asset-page) .net-donut-center span {
+  font-size: 12px;
+  color: #607089;
+}
+:where(.asset-page) .net-drill {
+  display: grid;
+  grid-template-columns: minmax(0, 1.15fr) minmax(260px, 0.85fr);
+  gap: 16px;
+  margin-top: 12px;
+  padding-top: 12px;
+  border-top: 1px solid var(--line);
+}
+:where(.asset-page) .net-drill h3 {
+  margin: 0 0 8px;
+  font-size: 13px;
+}
+:where(.asset-page) .net-drill-chart {
+  height: 220px;
+}
+:where(.asset-page) .net-vendors {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 13px;
+}
+:where(.asset-page) .net-vendors td:not(.el-table__cell) {
+  padding: 7px 8px;
+  border-bottom: 1px solid #e6eef6;
+}
+:where(.asset-page) .net-vendors tr {
+  cursor: pointer;
+}
+:where(.asset-page) .net-vendors tr:hover {
+  background: #f5f9fd;
+}
+:where(.asset-page) .net-rank {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 18px;
+  height: 18px;
+  margin-right: 6px;
+  border-radius: 4px;
+  background: #1f63b7;
+  color: #fff;
+  font-size: 11px;
+}
+.asset-page.net-page .main {
+  padding-top: 10px;
+  padding-bottom: 16px;
+}
+.asset-page.net-page .section-head {
+  margin-bottom: 8px;
+}
+.asset-page.net-page .net-board {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 520px;
+  grid-template-rows: minmax(0, 1.08fr) minmax(0, 0.92fr);
+  gap: 10px;
+  height: calc(100vh - 176px);
+  margin-bottom: 12px;
+}
+.asset-page.net-page .net-top {
+  grid-column: 1 / -1;
+  grid-template-columns: 810px minmax(0, 1fr);
+  height: 100%;
+  min-height: 0;
+  gap: 10px;
+}
+.asset-page.net-page .net-map-body {
+  gap: 10px;
+  min-height: 0;
+}
+.asset-page.net-page .net-card {
+  height: 100%;
+  min-height: 0;
+  padding: 10px 12px;
+  display: flex;
+  flex-direction: column;
+  overflow: auto;
+}
+.asset-page.net-page .net-table-card {
+  overflow: hidden;
+}
+.asset-page.net-page .net-table-card .net-table-wrap {
+  flex: none;
+  overflow: hidden;
+}
+.asset-page.net-page .net-table-card .net-drill {
+  flex: 1;
+  min-height: 0;
+  overflow: hidden;
+  margin-top: 6px;
+  padding-top: 6px;
+}
+.asset-page.net-page .net-table-card .net-drill-chart {
+  height: 100%;
+  min-height: 0;
+}
+.asset-page.net-page .net-head {
+  margin-bottom: 4px;
+  flex: none;
+}
+.asset-page.net-page .net-note {
+  margin: 0 0 4px;
+  flex: none;
+}
+.asset-page.net-page .map-frame {
+  flex: 1 1 auto;
+  height: auto;
+  min-height: 0;
+}
+.asset-page.net-page .net-level-chart {
+  flex: 1 1 auto;
+  height: auto;
+  min-height: 0;
+}
+.asset-page.net-page .net-metrics {
+  min-height: 0;
+  height: 100%;
+}
+.asset-page.net-page .net-table {
+  font-size: 11px;
+}
+.asset-page.net-page .net-table th:not(.el-table__cell),
+.asset-page.net-page .net-table td:not(.el-table__cell) {
+  padding: 1px 4px;
+  font-size: 11px;
+  line-height: 16px;
+  text-align: left;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: clip;
+  min-width: 0;
+}
+.asset-page.net-page .net-table td:not(.el-table__cell).rank-cell {
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: clip;
+  line-height: 16px;
+}
+.asset-page.net-page .net-portal {
+  flex: 1;
+  min-height: 0;
+  gap: 12px;
+  grid-template-columns: minmax(220px, 0.75fr) minmax(0, 1.35fr);
+  grid-template-rows: minmax(0, 1fr);
+}
+.asset-page.net-page .net-portal > div {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  min-height: 0;
+}
+.asset-page.net-page .net-chart {
+  flex: 1 1 auto;
+  height: auto;
+  min-height: 0;
+}
+.asset-page.net-page .net-drill {
+  flex: none;
+}
+@media (max-width: 1200px) {
+  .asset-page.net-page .net-board {
+    height: auto;
+    display: flex;
+    flex-direction: column;
+  }
+  .asset-page.net-page .net-portal {
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-rows: minmax(220px, 1fr) minmax(180px, 0.8fr);
+  }
+  .asset-page.net-page .map-frame,
+  .asset-page.net-page .net-level-chart,
+  .asset-page.net-page .net-chart {
+    height: 240px;
+    flex: none;
+  }
+}

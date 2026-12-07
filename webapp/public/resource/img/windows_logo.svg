@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg width="50px" height="50px" viewBox="0 0 50 50" version="1.1" xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink">
+    <title>windows</title>
+    <g id="临时小需求" stroke="none" stroke-width="1" fill="none" fill-rule="evenodd">
+        <g id="插件提示页" transform="translate(-935.000000, -319.000000)">
+            <g id="编组-8" transform="translate(480.000000, 200.000000)">
+                <g id="windows" transform="translate(455.000000, 119.000000)">
+                    <rect id="矩形" x="0" y="0" width="50" height="50"></rect>
+                    <path d="M1,1 L23.7509385,1 L23.7509385,23.7509385 L1,23.7509385 L1,1 Z M26.2470921,1 L48.9980306,1 L48.9980306,23.7509385 L26.2470921,23.7509385 L26.2470921,1 Z M1,26.2490615 L23.7509385,26.2490615 L23.7509385,49 L1,49 L1,26.2490615 Z M26.2470921,26.2490615 L48.9980306,26.2490615 L48.9980306,49 L26.2470921,49 L26.2470921,26.2490615 Z" id="形状结合" fill="#0078D4" fill-rule="nonzero"></path>
+                </g>
+            </g>
+        </g>
+    </g>
+</svg>

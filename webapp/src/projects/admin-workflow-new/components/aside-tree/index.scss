@@ -1,0 +1,115 @@
+.aside-tree.kui-field {
+  height: 100%;
+  display: flex;
+  flex-direction: column;
+  .field-wrap {
+    flex: 1;
+    overflow: hidden;
+    .field-body {
+      height: 100%;
+      overflow: hidden;
+      padding-bottom: 0px;
+      padding-top: 0px;
+      .kui-input {
+        margin-bottom: 12px;
+      }
+    }
+  }
+  .field-header {
+    border-bottom: none;
+    height: 16px;
+    line-height: 16px;
+  }
+  .field-title-right {
+    .header-btns > div {
+      display: flex;
+      align-items: center;
+      overflow: hidden;
+    }
+    // img {
+    //   width: 20px;
+    //   height: 20px;
+    //   margin-right: 8px;
+    // }
+    span {
+      margin-left: 8px;
+      color: rgba(0, 0, 0, 0.8);
+    }
+  }
+  .field-title-bar:before {
+    display: none;
+  }
+  .el-tree {
+    // background-color: #f7f9fb;
+    .el-tree-node__content {
+      display: flex;
+      height: 30px;
+      margin-bottom: 0;
+      font-size: 12px;
+      img {
+        margin-right: 4px;
+        width: 12px;
+        height: 12px;
+      }
+      .aside-tree-node-icon {
+        margin-right: 4px;
+        width: 12px;
+        height: 12px;
+        font-size: 12px;
+        line-height: 12px;
+      }
+      .svg-icon {
+        width: 12px;
+        height: 12px;
+        margin-right: 4px;
+      }
+    }
+    &--highlight-current {
+      .el-tree-node.is-current > .el-tree-node__content {
+        color: var(--kui-color-primary);
+        .aside-tree-node-icon {
+          color: var(--kui-color-primary);
+        }
+        // position: relative;
+        // &::before {
+        //   content: "";
+        //   position: absolute;
+        //   left: 0;
+        //   top: 0;
+        //   background-color: var(--kui-color-primary);
+        //   width: 3px;
+        //   height: 100%;
+        //   border-top-left-radius: 2px;
+        //   border-bottom-left-radius: 2px;
+        // }
+      }
+    }
+  }
+  .total-btn {
+    height: 30px;
+    padding: 0 8px;
+    color: #1e2125;
+    cursor: pointer;
+    font-size: 12px;
+    // font-weight: bold;
+    border-radius: 4px;
+    line-height: 30px;
+    &:hover {
+      background-color: #f7f9fb;
+    }
+    &.is-current {
+      background-color: var(--el-color-primary-light-9);
+      .total-btn-text {
+        // color: var(--kui-color-primary);
+      }
+    }
+    &-icon {
+      width: 20px;
+      height: 20px;
+      border-radius: 4px;
+      text-align: center;
+      line-height: 20px;
+      margin-right: 4px;
+    }
+  }
+}

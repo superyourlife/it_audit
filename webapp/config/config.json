@@ -1,0 +1,57 @@
+{
+  "#spa-logo": "",
+  "APP_LOGO": "supervision-logo.svg",
+  "APP_COLLAPSED_LOGO": "supervision-logo.svg",
+  "# spa-title": "",
+  "APP_TITLE": "行业科技监管系统",
+  "# app custom config": "",
+  "MODULE_API_PREFIX": {
+    "AUTH_URL_PREFIX": "it-authcenter/auth/",
+    "PARAM_URL_PREFIX": "it-authcenter/",
+    "USER_URL_PREFIX": "it-authcenter/",
+    "FILE_URL_PREFIX": "it-file/",
+    "CONFIG_URL_PREFIX": "cloud/",
+    "LCP_URL_PREFIX": "lcp/",
+    "AI_COMMON_AGENT_URL_PREFIX": "ai-assist/",
+    "BACKLOG_URL_PREFIX": "admin/",
+    "METADATA_URL_PREFIX": "it-report-bi/",
+    "DATASOURCE_URL_PREFIX": "it-report-bi/",
+    "REPORT_BI_URL_PREFIX": "it-report-bi/",
+    "SPREADSHEET_URL_PREFIX": "it-report-bi/",
+    "PAGE_URL_PREFIX": "",
+    "SUBJECT_URL_PREFIX": "it-report-bi/",
+    "WORKFLOW_URL_PREFIX": "workflow/",
+    "WORKFLOW_ADMIN_URL_PREFIX": "admin/",
+    "RENDERER_URL_PREFIX": "",
+    "JOB_URL_PREFIX": "it-jobschedule/",
+    "BIZLOG_URL_PREFIX": "it-bizlog/",
+    "AUDIT_URL_PREFIX": "",
+    "AUTHCENTER_URL_PREFIX": "it-authcenter/"
+  },
+  "APP_CONFIG": {
+    "ENABLE_BASE_URL": true,
+    "BASE_URL": "",
+    "ENABLE_API_ENCRYPT": false,
+    "APP_SETTINGS": {
+      "LOGIN_CHECK": true,
+      "JWT_TOKEN_ENABLE": true,
+      "GREY": false,
+      "WEAKNESS": false,
+      "ENV_MARK": "VUE3.0演示环境",
+      "SSO_ENABLE": false
+    },
+    "TIMEOUT": 300000,
+    "ROUTER_H5_HISTORY": false,
+    "ENABLE_REPORT_BI_AI": true,
+    "BI_ASSIST_PROVIDER": "kllpChatflow",
+    "BI_ASSIST_KEY": "789",
+    "LOCALE": "zh-CN",
+    "ENABLE_REPORT_DASHBOARD_AI": true
+  },
+  "API_URL_PREFIX": "",
+  "HARDWARE_EXTEND": "",
+  "REPORT_AUTO_SAVE": false,
+  "BI_CONFIG": {
+    "publicPrefix": ""
+  }
+}

@@ -1,0 +1,103 @@
+.lc-absolute-border-detecting {
+  position: absolute;
+  border: 1px dashed #09f;
+  pointer-events: none;
+  &-toolbar {
+    position: absolute;
+    top: 0;
+    right: 0;
+    transform: translateY(-100%);
+    display: flex;
+    align-items: center;
+    height: 20px;
+    pointer-events: auto;
+    mix-blend-mode: difference;
+    background: rgba(0, 102, 255, 0.9);
+    color: #fff;
+    font-size: 12px;
+    border-radius: 3px;
+    white-space: nowrap;
+    line-height: 16px;
+    > i {
+      margin: 2px;
+      font-size: 12px;
+      cursor: pointer;
+    }
+  }
+  &-port {
+    position: absolute;
+    width: 8px;
+    height: 8px;
+    border-radius: 100%;
+    background: #0066FF;
+    border: 2px solid #ECF4FF;
+    transform: translate(-50%, -50%);
+    pointer-events: auto;
+    cursor: move;
+    &.port_nw {
+      top: 0;
+      left: 0;
+      cursor: nwse-resize;
+    }
+    &.port_n {
+      top: 0;
+      left: 50%;
+      cursor: ns-resize;
+    }
+    &.port_ne {
+      top: 0;
+      left: 100%;
+      cursor: nesw-resize;
+    }
+    &.port_e {
+      top: 50%;
+      left: 100%;
+      cursor: ew-resize;
+    }
+    &.port_se {
+      top: 100%;
+      left: 100%;
+      cursor: nwse-resize;
+    }
+    &.port_s {
+      top: 100%;
+      left: 50%;
+      cursor: ns-resize;
+    }
+    &.port_sw {
+      top: 100%;
+      left: 0;
+      cursor: nesw-resize;
+    }
+    &.port_w {
+      top: 50%;
+      left: 0;
+      cursor: ew-resize;
+    }
+    &.port_move {
+      top: 0;
+      left: 0;
+      width: 100%;
+      height: 100%;
+      transform: unset;
+      border-radius: unset;
+      border: unset;
+      background: rgba(115, 170, 229, 0.5);
+    }
+  }
+}
+.lc-absolute-border-detecting-line-left {
+  position: absolute;
+  height: 1px;
+  background-color: red;
+}
+.lc-absolute-border-detecting-line-top {
+  position: absolute;
+  width: 1px;
+  background-color: red;
+}
+.lc-absolute-border-detecting-value {
+  position: absolute;
+  transform: translate(-100%, -100%);
+  color: red;
+}

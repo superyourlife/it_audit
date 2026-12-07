@@ -1,0 +1,46 @@
+package com.szkingdom.module.custom.ssoLogin.dao;
+
+import com.szkingdom.module.custom.ssoLogin.model.ZzjsWeChatExternalIdentity;
+import org.apache.ibatis.annotations.Mapper;
+import org.apache.ibatis.annotations.Param;
+
+import java.util.Date;
+
+/**
+ * 企微外部身份绑定数据访问接口。
+ */
+@Mapper
+public interface ZzjsWeChatExternalIdentityDao {
+
+    /**
+     * 按身份来源和企微 UserId 查询绑定。
+     *
+     * @param provider 身份来源
+     * @param externalUserId 企微 UserId
+     * @return 绑定关系，不存在时返回 null
+     */
+    ZzjsWeChatExternalIdentity getByExternalUserId(
+            @Param("provider") String provider,
+            @Param("externalUserId") String externalUserId);
+
+    /**
+     * 新增绑定关系。
+     *
+     * @param identity 绑定关系
+     * @return 受影响行数
+     */
+    int insert(ZzjsWeChatExternalIdentity identity);
+
+    /**
+     * 更新最近登录时间。
+     *
+     * @param provider 身份来源
+     * @param externalUserId 企微 UserId
+     * @param lastLoginTime 最近登录时间
+     * @return 受影响行数
+     */
+    int updateLastLoginTime(
+            @Param("provider") String provider,
+            @Param("externalUserId") String externalUserId,
+            @Param("lastLoginTime") Date lastLoginTime);
+}

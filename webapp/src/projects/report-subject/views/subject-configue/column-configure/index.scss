@@ -1,0 +1,43 @@
+.rs-col-configure {
+  & .switch {
+    margin: 0 0 10px 0;
+    &-tip {
+      font-size: 13px;
+      margin-left: 10px;
+    }
+  }
+
+  & .main {
+    & .table-btns {
+      margin: 15px 0 10px 0;
+    }
+  }
+}
+
+.col-configure-form {
+  & .search {
+    margin-bottom: 10px;
+  }
+
+  & .rule-operations {
+    display: flex;
+    align-items: center;
+    & .el-radio {
+      margin-right: 15px;
+    }
+
+    & .reset {
+      margin-left: 20px;
+    }
+  }
+}
+
+.sensitive-radio {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+
+  & .sensitive-label {
+    margin-right: 6px;
+  }
+}

@@ -1,0 +1,14 @@
+.intervention-detail {
+  position: relative;
+  inset: 0;
+  height: 100%;
+  display: flex;
+  flex-direction: column;
+  z-index: 1;
+  overflow: hidden;
+  .right {
+    position: relative;
+    height: 100%;
+    padding: 12px 20px;
+  }
+}

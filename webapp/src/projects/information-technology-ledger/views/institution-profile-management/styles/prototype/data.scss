@@ -1,0 +1,198 @@
+.asset-page.data-page .main {
+  padding-top: 10px;
+  padding-bottom: 16px;
+}
+.asset-page.data-page .section-head {
+  margin-bottom: 8px;
+}
+.asset-page.data-page .data-board {
+  display: grid;
+  grid-template-columns: minmax(0, 1.62fr) minmax(300px, 0.68fr);
+  grid-template-rows: minmax(0, 1fr) minmax(0, 0.62fr);
+  gap: 10px;
+  height: calc(100vh - 66px - 65px - 10px - 8px - 24px);
+  margin-bottom: 12px;
+  min-height: 0;
+}
+:where(.asset-page) .data-card {
+  background: #fff;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  padding: 10px 14px;
+  min-width: 0;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+}
+:where(.asset-page) .data-stack {
+  grid-column: 1;
+  grid-row: 1;
+  overflow: hidden;
+}
+:where(.asset-page) .data-pair {
+  grid-column: 2;
+  grid-row: 1;
+  display: grid;
+  grid-template-rows: minmax(0, 1fr);
+  gap: 10px;
+  min-height: 0;
+}
+:where(.asset-page) .data-assess {
+  grid-column: 1 / -1;
+  grid-row: 2;
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 10px;
+  min-height: 0;
+}
+:where(.asset-page) .data-triple {
+  grid-column: 1 / -1;
+  grid-row: 3;
+  overflow: hidden;
+}
+:where(.asset-page) .data-personal {
+  overflow: hidden;
+}
+:where(.asset-page) .data-chart {
+  position: relative;
+  flex: 1;
+  min-height: 0;
+}
+:where(.asset-page) .data-chart canvas {
+  width: 100% !important;
+  height: 100% !important;
+}
+:where(.asset-page) .data-head {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 12px;
+  margin-bottom: 4px;
+  flex: none;
+}
+:where(.asset-page) .data-head h2,
+:where(.asset-page) .data-card > h2 {
+  margin: 0;
+  font-size: 14px;
+  font-weight: 600;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  flex: none;
+}
+:where(.asset-page) .data-unit {
+  color: var(--muted);
+  font-size: 12px;
+  flex: none;
+}
+:where(.asset-page) .data-note {
+  margin: 0 0 4px;
+  color: var(--muted);
+  font-size: 12px;
+  line-height: 1.35;
+  flex: none;
+}
+:where(.asset-page) .data-legend {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 12px;
+  margin-top: 6px;
+  flex: none;
+}
+:where(.asset-page) .data-legend span {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 12px;
+  color: #24354a;
+}
+:where(.asset-page) .data-legend i {
+  width: 10px;
+  height: 10px;
+  border-radius: 2px;
+}
+:where(.asset-page) .data-metric {
+  justify-content: center;
+  gap: 4px;
+  padding: 8px 12px;
+}
+:where(.asset-page) .data-metric-main {
+  display: flex;
+  align-items: baseline;
+  gap: 6px;
+}
+:where(.asset-page) .data-metric-main b {
+  font-size: 28px;
+  line-height: 1;
+  color: #1f63b7;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+:where(.asset-page) .data-pair .data-metric-main b {
+  font-size: 32px;
+}
+:where(.asset-page) .data-assess .data-metric-main b {
+  font-size: 26px;
+}
+:where(.asset-page) .data-metric-main span {
+  color: #607089;
+  font-size: 13px;
+}
+:where(.asset-page) .data-metric-share {
+  margin-left: auto;
+  color: #607089;
+  font-size: 12px;
+  white-space: nowrap;
+}
+:where(.asset-page) .data-meter {
+  height: 6px;
+  border-radius: 4px;
+  background: #e7eef6;
+  overflow: hidden;
+}
+:where(.asset-page) .data-meter i {
+  display: block;
+  height: 100%;
+  background: #2c75c9;
+}
+:where(.asset-page) .data-facet {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  min-height: 0;
+}
+:where(.asset-page) .data-facet + .data-facet {
+  border-left: 1px solid #edf2f8;
+  padding-left: 14px;
+}
+:where(.asset-page) .data-facet h3 {
+  margin: 0 0 4px;
+  font-size: 13px;
+  font-weight: 600;
+  flex: none;
+}
+:where(.asset-page) .data-facet .data-note {
+  margin-bottom: 4px;
+}
+@media (max-width: 1400px) {
+  .asset-page.data-page .data-board {
+    height: auto;
+    grid-template-columns: 1fr;
+    grid-template-rows: auto;
+  }
+  .asset-page.data-page .data-stack,
+  .asset-page.data-page .data-pair,
+  .asset-page.data-page .data-assess,
+  .asset-page.data-page .data-triple,
+  .asset-page.data-page .data-personal {
+    grid-column: auto;
+    grid-row: auto;
+  }
+  .asset-page.data-page .data-facet + .data-facet {
+    border-left: 0;
+    padding-left: 0;
+    border-top: 1px solid #edf2f8;
+    padding-top: 8px;
+    margin-top: 8px;
+  }
+}

@@ -1,0 +1,21 @@
+.option-tree {
+  height: 240px;
+  display: flex;
+  gap: 4px;
+
+  .tree-box-item {
+    flex: 0 0 180px;
+  }
+
+  .description {
+    height: 100%;
+    border-bottom: 1px solid #edf0f6;
+    overflow: auto;
+    padding: 8px 22px;
+    font-size: 12px;
+    .formula-select-function-content {
+      overflow-y: auto;
+      margin: 8px 0;
+    }
+  }
+}

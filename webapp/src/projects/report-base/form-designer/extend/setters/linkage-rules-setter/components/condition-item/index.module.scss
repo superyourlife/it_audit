@@ -1,0 +1,87 @@
+.condition-item {
+  position: relative;
+  padding: 8px;
+  margin-top: 5px;
+  margin-bottom: 15px;
+  background-color: #f8f8f8;
+  &::after {
+    position: absolute;
+    top: 40px;
+    right: 0;
+    bottom: 28px;
+    left: 24px;
+    display: block;
+    width: 2px;
+    background-color: #e0e1e4;
+    content: "";
+  }
+  :global {
+    .kui-icon-minus-circle {
+      color: var(--kui-color-danger) !important;
+    }
+  }
+  .condition-item {
+    margin: 8px 0;
+    // border: 1px solid var(--kui-color-warning);
+    border: 1px dotted #333;
+    &::before {
+      position: absolute;
+      bottom: 11px;
+      left: -13px;
+      display: block;
+      width: 12px;
+      height: 2px;
+      background-color: #e0e1e4;
+      content: "";
+    }
+  }
+  .sub-condition-item {
+    position: relative;
+    .sub-condition-item-remove-btn {
+      position: absolute;
+      top: 50%;
+      transform: translateY(-50%);
+      right: -18px;
+      background-color: #fff;
+      :global {
+        .kui-icon-minus-circle {
+          background: #fff;
+        }
+      }
+    }
+  }
+  .condition-item-logic {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    align-items: flex-start;
+    position: relative;
+    height: 48px;
+  }
+  .condition-item-list {
+    margin-left: 30px;
+  }
+  .condition-item-content {
+    position: relative;
+    margin: 8px 0;
+    &::after {
+      position: absolute;
+      top: 20px;
+      left: -14px;
+      display: block;
+      width: 14px;
+      height: 2px;
+      background-color: #e0e1e4;
+      content: "";
+    }
+    :global {
+      .kui-select,
+      .kui-input {
+        margin-right: 8px;
+      }
+    }
+    &:last-child {
+      margin-right: 0;
+    }
+  }
+}

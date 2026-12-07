@@ -1,0 +1,23 @@
+.richtext-editor {
+  height: 360px;
+  display: flex;
+  .title {
+    font-size: 14px;
+    font-weight: 600;
+    color: #333;
+  }
+  .tips {
+    font-size: 12;
+    color: #999;
+  }
+  .params {
+    flex: 0 0 180px;
+    overflow: auto;
+    margin-left: 6px;
+    height: 100%;
+  }
+
+  .tox-tinymce {
+    height: 360px !important;
+  }
+}

@@ -1,0 +1,14 @@
+{
+  "lodash": {
+    "name": "_",
+    "urls": [
+      "https://www.unpkg.com/lodash@4.17.21/lodash.min.js"
+    ]
+  },
+  "dayjs": {
+    "name": "dayjs",
+    "urls": [
+      "https://www.unpkg.com/dayjs@1.11.11/dayjs.min.js"
+    ]
+  }
+}

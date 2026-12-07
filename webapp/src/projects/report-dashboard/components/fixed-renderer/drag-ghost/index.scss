@@ -1,0 +1,10 @@
+.bi-absolute-dragghost {
+  position: absolute;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  pointer-events: none;
+  background-color: rgba(0, 0, 0, 0.4);
+  box-shadow: 0 0 6px grey;
+  color: var(--bi-primary-font-color, rgba(0, 0, 0, 0.6));
+}

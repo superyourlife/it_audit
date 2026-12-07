@@ -1,0 +1,272 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
+    "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.szkingdom.audit.module.techrisk.dao.TechRiskObjectDao">
+
+    <resultMap id="ObjectMap" type="com.szkingdom.audit.module.techrisk.pojo.TechRiskObject">
+        <id column="ID" property="id"/>
+        <result column="DOMAIN_ID" property="domainId"/>
+        <result column="CATEGORY_ID" property="categoryId"/>
+        <result column="OBJECT_NAME" property="objectName"/>
+        <result column="OBJECT_CODE" property="objectCode"/>
+        <result column="SOURCE_TYPE" property="sourceType"/>
+        <result column="SOURCE_ID" property="sourceId"/>
+        <result column="OBJECT_DESC" property="objectDesc"/>
+        <result column="STATE" property="state"/>
+        <result column="CREATED_USER_NO" property="createdUserNo"/>
+        <result column="GMT_CREATED" property="gmtCreated"/>
+        <result column="MODIFIED_USER_NO" property="modifiedUserNo"/>
+        <result column="GMT_MODIFIED" property="gmtModified"/>
+        <result column="REVISION" property="revision"/>
+    </resultMap>
+
+    <resultMap id="ObjectVoMap" type="com.szkingdom.audit.module.techrisk.pojo.vo.TechRiskObjectVo"
+        extends="ObjectMap">
+        <result column="CATEGORY_NAME" property="categoryName"/>
+    </resultMap>
+
+    <sql id="columns">
+        O.ID,
+        O.DOMAIN_ID,
+        O.CATEGORY_ID,
+        O.OBJECT_NAME,
+        O.OBJECT_CODE,
+        O.SOURCE_TYPE,
+        O.SOURCE_ID,
+        O.OBJECT_DESC,
+        O.STATE,
+        O.CREATED_USER_NO,
+        O.GMT_CREATED,
+        O.MODIFIED_USER_NO,
+        O.GMT_MODIFIED,
+        O.REVISION
+    </sql>
+
+    <sql id="queryConditions">
+        <where>
+            <if test="query.domainId != null and query.domainId != ''">
+                AND O.DOMAIN_ID = #{query.domainId}
+            </if>
+            <if test="query.categoryId != null and query.categoryId != ''">
+                AND O.CATEGORY_ID = #{query.categoryId}
+            </if>
+            <if test="query.keyword != null and query.keyword != ''">
+                AND (
+                    O.OBJECT_NAME LIKE CONCAT('%', #{query.keyword}, '%')
+                    OR O.OBJECT_CODE LIKE CONCAT('%', #{query.keyword}, '%')
+                )
+            </if>
+            <if test="query.state != null and query.state != ''">
+                AND O.STATE = #{query.state}
+            </if>
+            <if test="query.state == null or query.state == ''">
+                AND O.STATE = '1'
+            </if>
+        </where>
+    </sql>
+
+    <select id="selectByQuery" resultMap="ObjectVoMap">
+        SELECT
+        <include refid="columns"/>,
+        C.CATEGORY_NAME
+        FROM TB_M_TR_OBJECT O
+        LEFT JOIN TB_M_TR_OBJECT_CATEGORY C ON C.ID = O.CATEGORY_ID
+        <include refid="queryConditions"/>
+        ORDER BY O.GMT_CREATED DESC
+    </select>
+
+    <select id="selectPageByQuery" resultMap="ObjectVoMap">
+        SELECT
+        <include refid="columns"/>,
+        C.CATEGORY_NAME
+        FROM TB_M_TR_OBJECT O
+        LEFT JOIN TB_M_TR_OBJECT_CATEGORY C ON C.ID = O.CATEGORY_ID
+        <where>
+            <if test="domainId != null and domainId != ''">
+                AND O.DOMAIN_ID = #{domainId}
+            </if>
+            <if test="categoryIds != null and categoryIds.size() > 0">
+                AND O.CATEGORY_ID IN
+                <foreach collection="categoryIds" item="categoryId" open="(" separator="," close=")">
+                    #{categoryId}
+                </foreach>
+            </if>
+            <if test="sceneSelected != null and sceneSelected and (objectIds == null or objectIds.size() == 0)">
+                AND 1 = 0
+            </if>
+            <if test="objectIds != null and objectIds.size() > 0">
+                AND O.ID IN
+                <foreach collection="objectIds" item="objectId" open="(" separator="," close=")">
+                    #{objectId}
+                </foreach>
+            </if>
+            <if test="keyword != null and keyword != ''">
+                AND (
+                    O.OBJECT_NAME LIKE CONCAT('%', #{keyword}, '%')
+                    OR O.OBJECT_CODE LIKE CONCAT('%', #{keyword}, '%')
+                )
+            </if>
+            <if test="sourceType != null and sourceType != ''">
+                AND O.SOURCE_TYPE = #{sourceType}
+            </if>
+            <if test="state != null and state != ''">
+                AND O.STATE = #{state}
+            </if>
+            <if test="state == null or state == ''">
+                AND O.STATE = '1'
+            </if>
+        </where>
+        ORDER BY O.GMT_CREATED DESC
+    </select>
+
+    <select id="selectByDomain" resultMap="ObjectMap">
+        SELECT
+        <include refid="columns"/>
+        FROM TB_M_TR_OBJECT O
+        WHERE O.DOMAIN_ID = #{domainId}
+    </select>
+
+    <select id="selectById" resultMap="ObjectMap">
+        SELECT
+        <include refid="columns"/>
+        FROM TB_M_TR_OBJECT O
+        WHERE O.ID = #{id}
+    </select>
+
+    <select id="selectByDomainAndCode" resultMap="ObjectMap">
+        SELECT
+        <include refid="columns"/>
+        FROM TB_M_TR_OBJECT O
+        WHERE O.DOMAIN_ID = #{domainId}
+        AND O.OBJECT_CODE = #{objectCode}
+    </select>
+
+    <select id="selectByIds" resultMap="ObjectMap">
+        SELECT
+        <include refid="columns"/>
+        FROM TB_M_TR_OBJECT O
+        WHERE O.ID IN
+        <foreach collection="ids" item="id" open="(" separator="," close=")">
+            #{id}
+        </foreach>
+    </select>
+
+    <insert id="insert">
+        INSERT INTO TB_M_TR_OBJECT (
+            ID,
+            DOMAIN_ID,
+            CATEGORY_ID,
+            OBJECT_NAME,
+            OBJECT_CODE,
+            SOURCE_TYPE,
+            SOURCE_ID,
+            OBJECT_DESC,
+            STATE,
+            CREATED_USER_NO,
+            GMT_CREATED,
+            MODIFIED_USER_NO,
+            GMT_MODIFIED,
+            REVISION
+        ) VALUES (
+            #{entity.id},
+            #{entity.domainId},
+            #{entity.categoryId},
+            #{entity.objectName},
+            #{entity.objectCode},
+            #{entity.sourceType},
+            #{entity.sourceId},
+            #{entity.objectDesc},
+            #{entity.state},
+            #{entity.createdUserNo},
+            #{entity.gmtCreated},
+            #{entity.modifiedUserNo},
+            #{entity.gmtModified},
+            #{entity.revision}
+        )
+    </insert>
+
+    <update id="update">
+        UPDATE TB_M_TR_OBJECT
+        SET CATEGORY_ID = #{entity.categoryId},
+            OBJECT_NAME = #{entity.objectName},
+            SOURCE_TYPE = #{entity.sourceType},
+            SOURCE_ID = #{entity.sourceId},
+            OBJECT_DESC = #{entity.objectDesc},
+            STATE = #{entity.state},
+            MODIFIED_USER_NO = #{entity.modifiedUserNo},
+            GMT_MODIFIED = #{entity.gmtModified},
+            REVISION = REVISION + 1
+        WHERE ID = #{entity.id}
+        AND REVISION = #{entity.revision}
+    </update>
+
+    <update id="deactivate">
+        UPDATE TB_M_TR_OBJECT
+        SET STATE = '0',
+            MODIFIED_USER_NO = #{entity.modifiedUserNo},
+            GMT_MODIFIED = #{entity.gmtModified},
+            REVISION = REVISION + 1
+        WHERE ID = #{entity.id}
+        AND REVISION = #{entity.revision}
+    </update>
+
+    <select id="countSceneReferences" resultType="int">
+        SELECT COUNT(1)
+        FROM TB_M_TR_SCENE_OBJECT
+        WHERE OBJECT_ID = #{objectId}
+    </select>
+
+    <insert id="insertBatch" parameterType="java.util.List">
+        INSERT INTO TB_M_TR_OBJECT (
+            ID,
+            DOMAIN_ID,
+            CATEGORY_ID,
+            OBJECT_NAME,
+            OBJECT_CODE,
+            SOURCE_TYPE,
+            SOURCE_ID,
+            OBJECT_DESC,
+            STATE,
+            CREATED_USER_NO,
+            GMT_CREATED,
+            MODIFIED_USER_NO,
+            GMT_MODIFIED,
+            REVISION
+        ) VALUES
+        <foreach collection="list" item="item" separator=",">
+            (
+                #{item.id},
+                #{item.domainId},
+                #{item.categoryId},
+                #{item.objectName},
+                #{item.objectCode},
+                #{item.sourceType},
+                #{item.sourceId},
+                #{item.objectDesc},
+                #{item.state},
+                #{item.createdUserNo},
+                #{item.gmtCreated},
+                #{item.modifiedUserNo},
+                #{item.gmtModified},
+                #{item.revision}
+            )
+        </foreach>
+    </insert>
+
+    <update id="updateBatch" parameterType="java.util.List">
+        <foreach collection="list" item="item" separator=";">
+            UPDATE TB_M_TR_OBJECT
+            SET CATEGORY_ID = #{item.categoryId},
+                OBJECT_NAME = #{item.objectName},
+                SOURCE_TYPE = #{item.sourceType},
+                SOURCE_ID = #{item.sourceId},
+                OBJECT_DESC = #{item.objectDesc},
+                STATE = #{item.state},
+                MODIFIED_USER_NO = #{item.modifiedUserNo},
+                GMT_MODIFIED = #{item.gmtModified},
+                REVISION = REVISION + 1
+            WHERE ID = #{item.id}
+            AND REVISION = #{item.revision}
+        </foreach>
+    </update>
+</mapper>

@@ -1,0 +1,39 @@
+.common-query-drawer {
+  & .drawer-header {
+    display: flex;
+    justify-content: space-between;
+    padding-right: 40px;
+    font-weight: 600;
+  }
+
+  & .el-drawer__body {
+    overflow: hidden;
+  }
+
+  & .top {
+    display: flex;
+    height: 100%;
+
+    & .left {
+      width: calc(100% - 300px);
+      height: 100%;
+      overflow-y: auto;
+      margin-right: 10px;
+    }
+
+    & .right {
+      width: 300px;
+    }
+  }
+  & .bottom {
+    overflow-y: auto;
+    height: 300px;
+    & .el-tabs__content {
+      overflow-y: auto;
+    }
+
+    & .kui-empty {
+      margin-top: 45px;
+    }
+  }
+}

@@ -1,0 +1,183 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.szkingdom.module.warningnotice.dao.WarningNoticeOrgDao">
+
+    <select id="selectGroupPage" resultType="com.szkingdom.module.warningnotice.vo.response.GroupListVo">
+        select
+            r.org_tag groupId,
+            r.org_tag groupName,
+            max(r.group_tag) groupTag,
+            max(r.remark) groupDesc,
+            max(r.CREATED_USER_ID) ownerNo,
+            min(r.CREATED_AT) createTime,
+            max(r.UPDATED_AT) updateTime,
+            count(distinct r.org_code) orgCount
+        from TSGZ_ORG_TAG_REL r
+        where 1 = 1
+        <if test="ownerNo != null and ownerNo != ''">
+            and r.CREATED_USER_ID = #{ownerNo}
+        </if>
+        <if test="keyword != null and keyword != ''">
+            and (r.org_tag like #{keyword} or r.remark like #{keyword})
+        </if>
+        <if test="groupTag != null and groupTag != ''">
+            and r.group_tag = #{groupTag}
+        </if>
+        group by r.org_tag
+        order by max(r.UPDATED_AT) desc, r.org_tag
+    </select>
+
+    <select id="selectGroupCompositions" resultType="com.szkingdom.module.warningnotice.vo.response.OrgCompositionVo">
+        select
+            r.org_tag groupId,
+            coalesce(nullif(d_org_type.dict_item_name, ''), nullif(o.org_type, ''), '机构') orgLabel,
+            count(1) count
+        from TSGZ_ORG_TAG_REL r
+        left join koca_org_info_base o on o.org_code = r.org_code
+        left join koca_sys_dictionary_item d_org_type
+            on d_org_type.dict_code = 'ORG_TYPE'
+           and d_org_type.org_code = '-1'
+           and d_org_type.dict_item = o.org_type
+        where 1 = 1
+        <if test="ownerNo != null and ownerNo != ''">
+            and r.CREATED_USER_ID = #{ownerNo}
+        </if>
+        <if test="groupIds != null and groupIds.size() &gt; 0">
+            and r.org_tag in
+            <foreach collection="groupIds" item="groupId" open="(" close=")" separator=",">
+                #{groupId}
+            </foreach>
+        </if>
+        group by r.org_tag, coalesce(nullif(d_org_type.dict_item_name, ''), nullif(o.org_type, ''), '机构')
+    </select>
+
+    <select id="selectGroup" resultType="com.szkingdom.module.warningnotice.model.WarningNoticeGroup">
+        select
+            r.org_tag groupId,
+            r.org_tag groupName,
+            max(r.group_tag) groupTag,
+            max(r.remark) groupDesc,
+            max(r.CREATED_USER_ID) ownerNo,
+            min(r.CREATED_AT) createTime,
+            max(r.UPDATED_AT) updateTime,
+            count(distinct r.org_code) orgCount
+        from TSGZ_ORG_TAG_REL r
+        where r.org_tag = #{groupId}
+        <if test="ownerNo != null and ownerNo != ''">
+            and r.CREATED_USER_ID = #{ownerNo}
+        </if>
+        group by r.org_tag
+    </select>
+
+    <delete id="deleteGroup">
+        delete from TSGZ_ORG_TAG_REL
+        where org_tag = #{groupId}
+        <if test="ownerNo != null and ownerNo != ''">
+            and CREATED_USER_ID = #{ownerNo}
+        </if>
+    </delete>
+
+    <delete id="deleteGroupOrgs">
+        delete from TSGZ_ORG_TAG_REL
+        where org_tag = #{groupId}
+        <if test="ownerNo != null and ownerNo != ''">
+            and CREATED_USER_ID = #{ownerNo}
+        </if>
+    </delete>
+
+    <insert id="upsertGroupOrg">
+        insert into TSGZ_ORG_TAG_REL(
+            org_code, org_tag, group_tag, remark, CREATED_USER_ID, CREATED_AT, UPDATED_AT
+        ) values (
+            #{org.orgCode}, #{group.groupName}, #{group.groupTag}, #{group.groupDesc}, #{group.ownerNo}, current_timestamp, current_timestamp
+        )
+        on duplicate key update
+            group_tag = values(group_tag),
+            remark = values(remark),
+            UPDATED_AT = current_timestamp
+    </insert>
+
+    <select id="selectGroupOrgs" resultType="com.szkingdom.module.warningnotice.model.WarningNoticeOrg">
+        select
+            o.org_code orgCode,
+            o.org_name orgName,
+            coalesce(nullif(d_org_type.dict_item_name, ''), o.org_type) orgType,
+            r.org_tag orgTag,
+            o.parent_org parentOrg,
+            r.CREATED_AT createTime,
+            r.UPDATED_AT updateTime
+        from TSGZ_ORG_TAG_REL r
+        left join koca_org_info_base o on o.org_code = r.org_code
+        left join koca_sys_dictionary_item d_org_type
+            on d_org_type.dict_code = 'ORG_TYPE'
+           and d_org_type.org_code = '-1'
+           and d_org_type.dict_item = o.org_type
+        where r.org_tag = #{groupId}
+        <if test="ownerNo != null and ownerNo != ''">
+            and r.CREATED_USER_ID = #{ownerNo}
+        </if>
+        order by o.org_code
+    </select>
+
+    <select id="searchOrg" resultType="com.szkingdom.module.warningnotice.model.WarningNoticeOrg">
+        select
+            o.org_code orgCode,
+            o.org_name orgName,
+            coalesce(nullif(d_org_type.dict_item_name, ''), o.org_type) orgType,
+            o.unified_social_credit_code socialCode,
+            o.CREATED_AT createTime,
+            o.UPDATED_AT updateTime
+        from koca_org_info_base o
+        left join koca_sys_dictionary_item d_org_type
+            on d_org_type.dict_code = 'ORG_TYPE'
+           and d_org_type.org_code = '-1'
+           and d_org_type.dict_item = o.org_type
+        where o.unified_social_credit_code is NOT NULL and trim(o.unified_social_credit_code) != ''
+        <if test="keyword != null and keyword != ''">
+            and (o.org_code like concat('%', #{keyword}, '%') or o.org_name like  concat('%', #{keyword}, '%'))
+        </if>
+        <if test="orgType != null and orgType != ''">
+            and o.org_type = #{orgType}
+        </if>
+        <if test="idIssAgcy != null and idIssAgcy != ''">
+            and o.csrc_region_name like concat('%', #{idIssAgcy}, '%')
+        </if>
+        <if test="hxOrg != null and hxOrg != ''">
+            and d_org_type.dict_code = 'ORG_TYPE' and d_org_type.parent_dict_item = 'HXJG'
+        </if>
+        order by o.org_code
+    </select>
+
+    <select id="searchOrgNonPage" resultType="com.szkingdom.module.warningnotice.model.WarningNoticeOrg">
+        select
+        o.org_code orgCode,
+        o.org_name orgName,
+        coalesce(nullif(d_org_type.dict_item_name, ''), o.org_type) orgType,
+        o.unified_social_credit_code socialCode,
+        o.CREATED_AT createTime,
+        o.UPDATED_AT updateTime
+        from koca_org_info_base o
+        left join koca_sys_dictionary_item d_org_type
+        on d_org_type.dict_code = 'ORG_TYPE'
+        and d_org_type.org_code = '-1'
+        and d_org_type.dict_item = o.org_type
+        where o.unified_social_credit_code is NOT NULL and trim(o.unified_social_credit_code) != ''
+        order by o.org_code
+    </select>
+
+    <select id="selectOrgUsers" resultType="com.szkingdom.module.warningnotice.vo.response.OrgUserVo">
+        select distinct
+            u.user_no userNo,
+            u.org_code orgCode,
+            u.user_no userName
+        from koca_user_org_info u
+        where 1 = 1
+        <if test="orgCode != null and orgCode != ''">
+            and u.org_code = #{orgCode}
+        </if>
+        <if test="userNo != null and userNo != ''">
+            and u.user_no = #{userNo}
+        </if>
+        order by u.user_no
+    </select>
+</mapper>

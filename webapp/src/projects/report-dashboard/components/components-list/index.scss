@@ -1,0 +1,53 @@
+.bi-components-list {
+  padding: 0 12px;
+  width: 250px;
+  background: #fff;
+  .kui-tabs {
+    height: calc(100% - 36px);
+  }
+  .el-tabs__content {
+    overflow: hidden auto;
+  }
+  &.extra-padding {
+    padding: 12px;
+  }
+  .bi-components-list-group {
+    font-size: 12px;
+    .group-title {
+      height: 20px;
+      margin-bottom: 4px;
+      color: rgba(0, 0, 0, .85);
+      user-select: none;
+    }
+    .group-list {
+      display: flex;
+      flex-wrap: wrap;
+      margin: 0 -6px 6px;
+      .group-item {
+        border-radius: 4px;
+        cursor: pointer;
+        margin: 0 2px;
+        width: 52px;
+        display: flex;
+        align-items: center;
+        flex-direction: column;
+        padding: 4px;
+        &:hover {
+          background-color: #f1f1f1;
+        }
+        .item-label {
+          color: rgba(0, 0, 0, .45);
+          line-height: 20px;
+          overflow: hidden;
+          text-overflow: ellipsis;
+          transform: scale(.9);
+          transform-origin: center center;
+          white-space: nowrap;
+          user-select: none;
+          width: 100%;
+          text-align: center;
+        }
+      }
+    }
+  }
+}

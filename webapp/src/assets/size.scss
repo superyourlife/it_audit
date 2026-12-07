@@ -1,0 +1,28 @@
+/* 只需要重写你需要的即可 */
+
+@forward  "@szkingdom.koca/ui/theme-chalk/src/index.scss" with (
+  // 表单元素，按钮等
+  $common-component-size: (
+    "large": 40px,
+    "default": 32px,
+    "small": 24px,
+  ),
+  // 文字行高默认为23px
+  $table-padding: (
+    'large': 12px 0,
+    'default': 6px 0,
+    'small': 4px 0,
+  ),
+  $tag-padding:
+  (
+    'large': 5px,
+    'default': 100px,
+    'small': 5px,
+  ),
+  $tree-node-content-height:(
+    'default': 100px
+  )
+);
+
+
+

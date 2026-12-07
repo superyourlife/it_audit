@@ -1,0 +1,17 @@
+.bi-tab-view {
+  width: 100%;
+  height: 100%;
+  padding: 6px 12px 12px;
+  border-radius: 8px;
+  box-shadow: 0 0 0 1px var(--bi-border-color);
+  background: var(--bi-background-color);
+  user-select: none;
+  .kui-tabs,
+  .el-tab-pane {
+    height: 100%;
+  }
+  .el-tabs__item {
+    color: var(--bi-primary-font-color);
+    font-weight: 500;
+  }
+}

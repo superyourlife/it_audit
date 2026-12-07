@@ -1,0 +1,23 @@
+.designer-panel {
+  &.panel_globalSetting {
+    flex-shrink: 0;
+  }
+  &.panel_settings {
+    flex-shrink: 0;
+    .el-tabs__nav {
+      transform: translateX(30px)!important;
+    }
+  }
+  &.panel_dataset {
+    flex-shrink: 0;
+  }
+}
+.bi-preview-dialog {
+  .el-dialog__body {
+    padding: 0 !important;
+    .el-scrollbar__view {
+      padding: 0 !important;
+      height: 100% !important;
+    }
+  }
+}

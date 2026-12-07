@@ -1,0 +1,29 @@
+.delete-group-model {
+  display: flex;
+  .model-content {
+    margin-left: 6px;
+    .title {
+      color: #333333;
+      font-weight: 600;
+      line-height: 24px;
+      font-size: 14px;
+      padding: 0 10px;
+    }
+    .content {
+      height: auto;
+      font-size: 14px;
+      font-weight: 400;
+      color: #f04730;
+      margin: 10px 0 12px 0;
+      padding: 0 10px;
+    }
+    .check-content {
+      font-size: 14px;
+      font-weight: 400;
+      color: #555555;
+    }
+  }
+  .el-checkbox__input.is-checked + .el-checkbox__label {
+    color: #555555;
+  }
+}

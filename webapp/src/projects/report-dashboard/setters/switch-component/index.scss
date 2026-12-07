@@ -1,0 +1,20 @@
+.switch-component {
+  &-trigger {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    border: 1px solid #0066ff;
+    cursor: pointer;
+    height: 30px;
+    .display-icon {
+      margin-right: 20px;
+    }
+  }
+}
+.switch-component-popper {
+  height: 500px;
+  padding: 0!important;
+  width: 250px!important;
+  overflow-y: auto;
+  overflow-x: hidden;
+}

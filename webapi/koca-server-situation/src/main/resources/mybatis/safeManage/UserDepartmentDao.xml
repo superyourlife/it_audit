@@ -1,0 +1,40 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.szkingdom.module.safeManage.dao.UserDepartmentDao">
+    <!-- 仅读取 koca 既有用户，不复制用户表、不变更第三方用户资料。 -->
+    <select id="selectPage" resultType="com.szkingdom.module.safeManage.model.UserDepartment">
+        SELECT u.user_no AS userNo, u.user_code AS userCode, u.user_name AS userName,
+               d.DEPARTMENT_CODE AS departmentCode, d.UPDATED_BY AS updatedBy, d.UPDATED_AT AS updatedAt
+        FROM koca_user_info_base u
+        LEFT JOIN TSGZ_USER_DEPARTMENT d ON d.USER_NO = u.user_no
+        WHERE 1 = 1
+        <if test="keyword != null and keyword != ''">
+            AND (u.user_no LIKE CONCAT('%', #{keyword}, '%')
+                 OR u.user_code LIKE CONCAT('%', #{keyword}, '%')
+                 OR u.user_name LIKE CONCAT('%', #{keyword}, '%'))
+        </if>
+        <choose>
+            <when test="departmentCode == 'UNASSIGNED'">AND d.USER_NO IS NULL</when>
+            <when test="departmentCode != null and departmentCode != ''">AND d.DEPARTMENT_CODE = #{departmentCode}</when>
+        </choose>
+        ORDER BY u.user_no
+    </select>
+    <select id="selectDepartment" resultType="java.lang.String">
+        SELECT DEPARTMENT_CODE FROM TSGZ_USER_DEPARTMENT WHERE USER_NO = #{userNo}
+    </select>
+    <select id="userExists" resultType="int">
+        SELECT COUNT(*) FROM koca_user_info_base WHERE user_no = #{userNo}
+    </select>
+    <insert id="insert">
+        INSERT INTO TSGZ_USER_DEPARTMENT (USER_NO, DEPARTMENT_CODE, UPDATED_BY, UPDATED_AT)
+        VALUES (#{userNo}, #{departmentCode}, #{updatedBy}, CURRENT_TIMESTAMP)
+    </insert>
+    <update id="update">
+        UPDATE TSGZ_USER_DEPARTMENT
+        SET DEPARTMENT_CODE = #{departmentCode}, UPDATED_BY = #{updatedBy}, UPDATED_AT = CURRENT_TIMESTAMP
+        WHERE USER_NO = #{userNo}
+    </update>
+    <delete id="delete">
+        DELETE FROM TSGZ_USER_DEPARTMENT WHERE USER_NO = #{userNo}
+    </delete>
+</mapper>

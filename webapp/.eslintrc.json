@@ -1,0 +1,7 @@
+{
+  "root": true,
+  "extends": ["@szkingdom.koca/eslint-config", ".eslintrc-auto-import.json"],
+  "rules": {
+    "prettier/prettier": "off"
+  }
+}

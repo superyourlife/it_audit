@@ -1,0 +1,59 @@
+.wf-template-container {
+  position: relative;
+  .wf-template-list {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, 180px);
+    grid-column-gap: 20px;
+    grid-row-gap: 20px;
+    &-item {
+      position: relative;
+      display: flex;
+      flex-direction: column;
+      width: 180px;
+      height: 240px;
+      border: 1px solid #e8ecf0;
+      cursor: pointer;
+      &.checked {
+        border: 2px solid #1c77ff;
+      }
+      .list-item-wrapper {
+        flex: 1;
+        pointer-events: none;
+        overflow: hidden;
+      }
+      .list-item-renderer {
+        width: 200%;
+        height: 200%;
+        transform: scale(0.5);
+        transform-origin: 0 0;
+      }
+      .list-item-title {
+        padding: 0 10px;
+        flex: 0 0 36px;
+        display: flex;
+        justify-content: center;
+        align-items: center;
+        border-top: 1px solid #e8ecf0;
+      }
+      .list-item-deleteBtn {
+        position: absolute;
+        top: 10px;
+        right: 10px;
+        display: none;
+        z-index: 9;
+      }
+      &:hover {
+        .list-item-deleteBtn {
+          display: flex;
+        }
+      }
+    }
+  }
+  .wf-template-pickInfo {
+    position: absolute;
+    left: 0;
+    bottom: 0;
+    display: flex;
+    align-items: center;
+  }
+}

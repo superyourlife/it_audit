@@ -1,0 +1,19 @@
+.style-number-setter {
+  display: flex;
+  flex-wrap: wrap;
+  width: 100%;
+  &-item {
+    display: flex;
+    align-items: center;
+    margin: 5px;
+    width: calc(50% - 10px);
+    :global {
+      label {
+        margin-right: 10px;
+      }
+      .kui-input-number {
+        flex: 1;
+      }
+    }
+  }
+}

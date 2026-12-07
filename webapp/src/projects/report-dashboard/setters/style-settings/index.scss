@@ -1,0 +1,27 @@
+.style-settings {
+  &-row {
+    display: flex;
+    align-items: center;
+    margin-bottom: 8px;
+  }
+  .style-btn-item {
+    display: flex;
+    align-content: center;
+    justify-content: center;
+    width: 24px;
+    height: 24px;
+    padding: 4px;
+    color: rgba(0, 0, 0, .7);
+    border-radius: 4px;
+    cursor: pointer;
+    &.active {
+      background: var(--kui-color-secondary-l2)!important;
+    }
+    &:hover {
+      background: var(--kui-color-secondary-l3)!important;
+    }
+    & + .style-btn-item {
+      margin-left: 8px;
+    }
+  }
+}

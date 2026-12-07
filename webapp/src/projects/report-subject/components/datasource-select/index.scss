@@ -1,0 +1,11 @@
+.rs-datasource-select {
+  & .header {
+    font-size: 15px;
+    font-weight: 600;
+    margin: 0 0 10px 0;
+  }
+
+  & .kui-tree-select {
+    width: 100%;
+  }
+}

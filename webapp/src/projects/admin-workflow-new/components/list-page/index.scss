@@ -1,0 +1,130 @@
+.list-page-layout {
+  height: 100%;
+  display: flex;
+  flex-direction: column;
+  background-color: #fff;
+  // padding: var(--kui-page-x-padding) var(--kui-page-y-padding);
+  .kui-form-page {
+    background-color: #f9f9f9;
+    padding: 16px;
+    border: 1px solid #ebebeb;
+    border-radius: 8px;
+    margin-bottom: 16px;
+  }
+  .list-main {
+    display: flex;
+    flex-direction: column;
+    background-color: #fff;
+    overflow: hidden;
+    // padding: 16px 0;
+    flex: 1;
+    .k-list {
+      // margin: 16px 0;
+      overflow: hidden;
+      flex: 1;
+    }
+    .k-empty {
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      flex-direction: column;
+      font-size: 14px;
+      font-weight: 400;
+      color: rgba(0, 0, 0, 0.6);
+      line-height: 14px;
+      > img {
+        width: 192px;
+        // height: 68px;
+        // margin-bottom: 22px;
+      }
+    }
+    .list {
+      height: 100%;
+    }
+  }
+}
+.list-main {
+  display: flex;
+  flex-direction: column;
+  .list-toolbar {
+    display: flex;
+    margin-bottom: 12px;
+    justify-content: space-between;
+    .kui-button + .kui-dropdown {
+      margin-left: 12px;
+    }
+  }
+  .list-page-header {
+    height: 46px;
+    border-radius: 4px;
+    line-height: 16px;
+    display: flex;
+    align-items: center;
+    padding: 0 20px;
+    margin-bottom: 10px;
+    background-color: #ebf3ff;
+    background-repeat: no-repeat;
+    background-position: right center;
+    background-size: auto 56px;
+    background-image: url(./assets/bg.svg);
+    &-checkbox {
+      width: 32px;
+      height: 32px;
+      .el-checkbox__input.is-indeterminate .el-checkbox__inner::before {
+        top: 6px;
+      }
+      .el-checkbox__inner {
+        width: 16px;
+        height: 16px;
+        &::after {
+          top: 2px;
+          left: 5px;
+        }
+      }
+    }
+    &-title {
+      font-size: 16px;
+      font-weight: bold;
+      color: rgba(0, 0, 0, 0.8);
+    }
+    .desc {
+      font-size: 16px;
+      font-weight: bold;
+      color: rgba(0, 0, 0, 0.8);
+    }
+    .slpit {
+      width: 1px;
+      height: 24px;
+      background-color: rgba(0, 0, 0, 0.24);
+      margin: 0 16px;
+    }
+  }
+
+  .list-page-footer {
+    margin-top: 12px;
+  }
+  .list-main {
+    display: flex;
+    flex: 1;
+    .list {
+      flex: 1;
+    }
+  }
+}
+
+.list-page-header {
+  .delete-btn {
+    .kui-icon-delete {
+      color: var(--kui-color-error);
+    }
+  }
+}
+
+.list-page-popper {
+  .delete-btn {
+    color: var(--kui-color-error);
+    &:hover {
+      color: var(--kui-color-error);
+    }
+  }
+}

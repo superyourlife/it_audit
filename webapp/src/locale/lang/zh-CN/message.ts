@@ -1,0 +1,33 @@
+export default {
+  record: {
+    xiaoxi_jilu: "消息记录",
+    chakan: "查看",
+    chaxun: "查询",
+    qizhi_shijian: "起止时间",
+    xiaoxi_id: "消息ID",
+    xiaoxi_leixing: "消息类型",
+    xiaoxi_zhuangtai: "消息状态",
+    liushuihao: "流水号",
+    xiaoxi_xindao: "消息信道",
+    xiaoxi_baowen: "消息报文",
+    shengchanzhe_fuwuming: "生产者服务名",
+    xiaofeizhe_fuwuming: "消费者服务名",
+    cuowu_leixing: "错误类型",
+    cuowu_xiangqing: "错误详情",
+    gengxin_shijian: "更新时间",
+    chuangjian_shijian: "创建时间",
+    beizhu: "备注",
+    bianji: "编辑",
+    xiugai_chenggong: "修改成功",
+    xiugai_shibai: "修改失败",
+    queren: "确认",
+    quxiao: "取消",
+    xiaoxi_chongfa: "消息重发",
+    chongfa_chenggong: "重发成功",
+    chongfa_shibai: "重发失败",
+    queren_chongfa: "确认重发吗？",
+    chongfa: "重发",
+    xiugai: "修改",
+    shanchu: "删除"
+  }
+};

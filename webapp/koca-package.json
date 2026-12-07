@@ -1,0 +1,133 @@
+{
+  "archetype": {
+    "name": "koca-template-v3",
+    "packageName": "@szkingdom.koca/template-base",
+    "desc": "KOCA-Vue3标准版",
+    "archetype": true,
+    "preset": "3",
+    "sourceCodeUrl": "http://10.200.0.3/KOCA/koca-front.git@src/pc/template-v3",
+    "publishScript": "npm publish && cd lib && npm publish",
+    "forCli": true
+  },
+  "archetype_version": "6.4.1",
+  "modules": [
+    {
+      "name": "admin-basic",
+      "desc": "基础管理",
+      "packageName": "@szkingdom.koca/admin-basic",
+      "version": "6.3.0",
+      "type": "source"
+    },
+    {
+      "name": "admin-workflow-new",
+      "desc": "工作流(新)",
+      "packageName": "@szkingdom.koca/admin-workflow-new",
+      "version": "6.4.2",
+      "type": "source"
+    },
+    {
+      "name": "admin-file-manage-new",
+      "desc": "文件服务",
+      "packageName": "@szkingdom.koca/admin-file-manage-new",
+      "version": "5.3.0",
+      "type": "source"
+    },
+    {
+      "name": "admin-role-interceptor",
+      "desc": "数据权限管理",
+      "packageName": "@szkingdom.koca/admin-role-interceptor",
+      "version": "5.0.0",
+      "type": "source"
+    },
+    {
+      "name": "admin-jobschedule",
+      "desc": "定时任务",
+      "packageName": "@szkingdom.koca/admin-jobschedule",
+      "version": "6.3.0",
+      "type": "source"
+    },
+    {
+      "name": "admin-biz-log",
+      "desc": "操作流水",
+      "packageName": "@szkingdom.koca/admin-biz-log",
+      "version": "6.1.0",
+      "type": "source"
+    },
+    {
+      "name": "admin-authentication",
+      "desc": "认证中心",
+      "packageName": "@szkingdom.koca/admin-authentication",
+      "version": "5.0.1",
+      "type": "source"
+    },
+    {
+      "name": "admin-mask",
+      "desc": "脱敏管理",
+      "packageName": "@szkingdom.koca/admin-mask",
+      "version": "5.0.1",
+      "type": "source"
+    },
+    {
+      "name": "koca-report-subject",
+      "desc": "KOCA-数据主题",
+      "packageName": "@szkingdom.koca/report-subject",
+      "version": "7.0.1",
+      "type": "source"
+    },
+    {
+      "name": "koca-report-dashboard",
+      "desc": "KOCA-bi仪表盘模块",
+      "packageName": "@szkingdom.koca/report-dashboard",
+      "version": "6.4.1",
+      "type": "source"
+    },
+    {
+      "name": "koca-report-spreadsheet",
+      "desc": "KOCA-电子表格",
+      "packageName": "@szkingdom.koca/report-spreadsheet",
+      "version": "6.4.1",
+      "type": "source"
+    },
+    {
+      "name": "koca-report-bi",
+      "desc": "KOCA-BI报表",
+      "packageName": "@szkingdom.koca/report-bi",
+      "version": "7.0.2",
+      "type": "source"
+    },
+    {
+      "name": "admin-datasource",
+      "desc": "数据源管理",
+      "packageName": "@szkingdom.koca/admin-datasource",
+      "version": "7.0.1",
+      "type": "source"
+    },
+    {
+      "name": "admin-datasource-meta",
+      "desc": "元数据管理",
+      "packageName": "@szkingdom.koca/admin-datasource-meta",
+      "version": "7.0.0-6",
+      "type": "source"
+    },
+    {
+      "name": "admin-ai-common-agent",
+      "desc": "koca通用助手模块",
+      "packageName": "@szkingdom.koca/admin-ai-common-agent",
+      "version": "7.0.0"
+    },
+    {
+      "name": "admin-app-access",
+      "desc": "第三方应用接入",
+      "packageName": "@szkingdom.koca/admin-app-access",
+      "version": "5.0.1",
+      "type": "source"
+    },
+    {
+      "name": "admin-message",
+      "desc": "消息队列管理",
+      "packageName": "@szkingdom.koca/admin-message",
+      "version": "5.0.0",
+      "type": "source"
+    }
+  ]
+}

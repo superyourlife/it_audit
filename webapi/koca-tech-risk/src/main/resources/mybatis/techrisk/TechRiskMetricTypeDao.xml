@@ -1,0 +1,138 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.szkingdom.audit.module.techrisk.dao.TechRiskMetricTypeDao">
+
+  <resultMap id="MetricTypeMap" type="com.szkingdom.audit.module.techrisk.pojo.TechRiskMetricType">
+    <id column="ID" property="id"/>
+    <result column="DOMAIN_ID" property="domainId"/>
+    <result column="TYPE_USAGE" property="typeUsage"/>
+    <result column="PARENT_ID" property="parentId"/>
+    <result column="TYPE_NAME" property="typeName"/>
+    <result column="TYPE_CODE" property="typeCode"/>
+    <result column="SORT_NO" property="sortNo"/>
+    <result column="STATE" property="state"/>
+    <result column="CREATED_USER_NO" property="createdUserNo"/>
+    <result column="GMT_CREATED" property="gmtCreated"/>
+    <result column="MODIFIED_USER_NO" property="modifiedUserNo"/>
+    <result column="GMT_MODIFIED" property="gmtModified"/>
+    <result column="REVISION" property="revision"/>
+  </resultMap>
+
+  <resultMap id="MetricTypeVoMap" type="com.szkingdom.audit.module.techrisk.pojo.vo.TechRiskMetricTypeVo"
+      extends="MetricTypeMap">
+    <result column="METRIC_COUNT" property="metricCount"/>
+    <result column="CHILD_COUNT" property="childCount"/>
+  </resultMap>
+
+  <sql id="columns">
+    ID, DOMAIN_ID, TYPE_USAGE, PARENT_ID, TYPE_NAME, TYPE_CODE, SORT_NO, STATE,
+    CREATED_USER_NO, GMT_CREATED, MODIFIED_USER_NO, GMT_MODIFIED, REVISION
+  </sql>
+
+  <select id="selectByQuery" resultMap="MetricTypeVoMap">
+    SELECT T.*,
+      (SELECT COUNT(1) FROM TB_M_TR_METRIC M WHERE M.TYPE_ID = T.ID AND M.STATE = '1') AS METRIC_COUNT,
+      (SELECT COUNT(1) FROM TB_M_TR_METRIC_TYPE C WHERE C.PARENT_ID = T.ID AND C.STATE = '1') AS CHILD_COUNT
+    FROM TB_M_TR_METRIC_TYPE T
+    <where>
+      <if test="query.domainId != null and query.domainId != ''">
+        AND T.DOMAIN_ID = #{query.domainId}
+      </if>
+      <if test="query.typeUsage != null">
+        AND T.TYPE_USAGE = #{query.typeUsage}
+      </if>
+      <if test="query.parentId != null and query.parentId != ''">
+        AND T.PARENT_ID = #{query.parentId}
+      </if>
+      <if test="query.keyword != null and query.keyword != ''">
+        AND (T.TYPE_NAME LIKE CONCAT('%', #{query.keyword}, '%')
+          OR T.TYPE_CODE LIKE CONCAT('%', #{query.keyword}, '%'))
+      </if>
+      <if test="query.state != null and query.state != ''">
+        AND T.STATE = #{query.state}
+      </if>
+    </where>
+    ORDER BY T.SORT_NO, T.GMT_CREATED DESC
+  </select>
+
+  <select id="selectById" resultMap="MetricTypeMap">
+    SELECT <include refid="columns" />
+    FROM TB_M_TR_METRIC_TYPE
+    WHERE ID = #{id}
+  </select>
+
+  <select id="selectByDomainAndCode" resultMap="MetricTypeMap">
+    SELECT <include refid="columns" />
+    FROM TB_M_TR_METRIC_TYPE
+    WHERE DOMAIN_ID = #{domainId}
+      AND TYPE_USAGE = #{typeUsage}
+      AND TYPE_CODE = #{typeCode}
+  </select>
+
+  <select id="selectCodesByPrefix" resultType="string">
+    SELECT TYPE_CODE
+    FROM TB_M_TR_METRIC_TYPE
+    WHERE DOMAIN_ID = #{domainId}
+      AND TYPE_USAGE = #{typeUsage}
+      AND TYPE_CODE LIKE CONCAT(#{codePrefix}, '%')
+  </select>
+
+  <insert id="insert">
+    INSERT INTO TB_M_TR_METRIC_TYPE (
+      ID, DOMAIN_ID, TYPE_USAGE, PARENT_ID, TYPE_NAME, TYPE_CODE, SORT_NO, STATE,
+      CREATED_USER_NO, GMT_CREATED, MODIFIED_USER_NO, GMT_MODIFIED, REVISION
+    ) VALUES (
+      #{entity.id}, #{entity.domainId}, #{entity.typeUsage}, #{entity.parentId},
+      #{entity.typeName},
+      #{entity.typeCode}, #{entity.sortNo}, #{entity.state}, #{entity.createdUserNo},
+      #{entity.gmtCreated}, #{entity.modifiedUserNo}, #{entity.gmtModified}, #{entity.revision}
+    )
+  </insert>
+
+  <update id="update">
+    UPDATE TB_M_TR_METRIC_TYPE
+    SET PARENT_ID = #{entity.parentId},
+        TYPE_NAME = #{entity.typeName},
+        SORT_NO = #{entity.sortNo},
+        STATE = #{entity.state},
+        MODIFIED_USER_NO = #{entity.modifiedUserNo},
+        GMT_MODIFIED = #{entity.gmtModified},
+        REVISION = REVISION + 1
+    WHERE ID = #{entity.id}
+      AND REVISION = #{entity.revision}
+  </update>
+
+  <update id="updateSortNo">
+    UPDATE TB_M_TR_METRIC_TYPE
+    SET SORT_NO = #{sortNo},
+        MODIFIED_USER_NO = #{modifiedUserNo},
+        GMT_MODIFIED = #{gmtModified},
+        REVISION = REVISION + 1
+    WHERE ID = #{id}
+      AND REVISION = #{revision}
+  </update>
+
+  <update id="deactivate">
+    UPDATE TB_M_TR_METRIC_TYPE
+    SET STATE = '0',
+        MODIFIED_USER_NO = #{entity.modifiedUserNo},
+        GMT_MODIFIED = #{entity.gmtModified},
+        REVISION = REVISION + 1
+    WHERE ID = #{entity.id}
+      AND REVISION = #{entity.revision}
+  </update>
+
+  <select id="countMetrics" resultType="int">
+    SELECT COUNT(1)
+    FROM TB_M_TR_METRIC
+    WHERE TYPE_ID = #{typeId}
+      AND STATE = '1'
+  </select>
+
+  <select id="countChildren" resultType="int">
+    SELECT COUNT(1)
+    FROM TB_M_TR_METRIC_TYPE
+    WHERE PARENT_ID = #{typeId}
+      AND STATE = '1'
+  </select>
+</mapper>

@@ -1,0 +1,65 @@
+.wf-file-upload {
+  :global(.el-upload-list__item) {
+    transition: unset !important;
+  }
+  .wf-upload-tip {
+    margin: 8px 0;
+    color: #b9babb;
+    line-height: 1;
+  }
+  .wf-upload-item {
+    display: flex;
+    height: 56px;
+    padding: 4px 12px;
+    background-color: rgb(241, 242, 243);
+    border-radius: 8px;
+    & + .wf-upload-item {
+      margin-top: 4px;
+    }
+    &-left {
+      display: flex;
+      align-items: center;
+      margin-right: auto;
+      .wf-upload-item-icon {
+        width: 36px;
+      }
+      .wf-upload-item-img {
+        width: 36px;
+        height: 36px;
+      }
+      .wf-upload-item-title {
+        margin-left: 10px;
+        color: #000;
+        font-size: 16px;
+      }
+      .wf-upload-item-size {
+        margin-left: 10px;
+        color: #b9babb;
+        font-size: 14px;
+      }
+    }
+    &-right {
+      display: flex;
+      align-items: center;
+      justify-content: flex-end;
+      .wf-upload-item-rightIcon {
+        cursor: pointer;
+        & + .wf-upload-item-rightIcon {
+          margin-left: 10px;
+        }
+      }
+    }
+  }
+}
+
+.wf-file-upload {
+  :global(.kui-upload) {
+    display: flex;
+  }
+  .custom-btn {
+    margin-left: 12px;
+  }
+  .file-list-table {
+    margin-top: 12px;
+  }
+}

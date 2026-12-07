@@ -1,0 +1,80 @@
+.wf-drawer {
+  position: absolute;
+  inset: 0;
+  height: 100%;
+  display: flex;
+  flex-direction: column;
+  z-index: 10;
+  overflow: hidden;
+  .header {
+    height: 48px;
+    background-color: #d9e1ff;
+    display: flex;
+    align-items: center;
+    justify-content: flex-start;
+    padding: 0 20px;
+    margin-bottom: 12px;
+    flex-shrink: 0;
+    .back-icon {
+      width: 24px;
+      height: 24px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      background-color: #fff;
+      border-radius: 50%;
+      box-shadow: 0px 0px 6px 0px rgba(0, 0, 0, 0.1);
+      cursor: pointer;
+      margin-right: 16px;
+    }
+    .title {
+      font-size: 16px;
+      font-weight: bold;
+    }
+  }
+  .footer {
+    position: relative;
+    height: 48px;
+    background: #ffffff;
+    box-shadow: 0px -1px 4px -2px rgba(0, 0, 0, 0.2);
+    display: flex;
+    align-items: center;
+    justify-content: flex-end;
+    padding: 0 20px;
+    flex-shrink: 0;
+  }
+  .content {
+    background-color: #fff;
+    flex: 1;
+    display: flex;
+    overflow: hidden;
+  }
+}
+
+.wf-drawer-animation-enter-active {
+  animation: wf-drawer-in 0.3s;
+}
+
+.wf-drawer-animation-leave-active {
+  animation: wf-drawer-out 0.2s;
+}
+
+@keyframes wf-drawer-in {
+  0% {
+    transform: translate(100%, 0px);
+  }
+
+  100% {
+    transform: translate(0px, 0px);
+  }
+}
+
+@keyframes wf-drawer-out {
+  0% {
+    transform: translate(0px, 0px);
+  }
+
+  100% {
+    transform: translate(100%, 0px);
+  }
+}

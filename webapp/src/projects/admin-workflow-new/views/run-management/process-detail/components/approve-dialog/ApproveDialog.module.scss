@@ -1,0 +1,65 @@
+.approve-dialog {
+  :global {
+    .kui-form-item {
+      display: flex;
+      flex-direction: column;
+      .el-form-item__label {
+        width: 100%;
+        justify-content: flex-start;
+      }
+      .el-form-item__content {
+        display: unset;
+        .kui-input {
+          width: 100% !important;
+        }
+      }
+    }
+    .el-radio.is-bordered {
+      border-radius: 17px;
+      margin: 0 8px 8px 0;
+    }
+  }
+  .operate {
+    :global {
+      .el-form-item__label {
+        width: 100%;
+        display: flex;
+        justify-content: flex-start;
+      }
+    }
+  }
+}
+.approve-dialog-mobile {
+  :global {
+    .kui-form-item {
+      display: flex;
+      flex-direction: column;
+      .el-form-item__label {
+        width: 100%;
+        justify-content: flex-start;
+      }
+      .el-form-item__content {
+        display: unset;
+        .kui-input {
+          width: 100% !important;
+        }
+      }
+    }
+    .el-form--inline .el-form-item {
+      margin-right: 0 !important;
+    }
+    .el-radio.is-bordered {
+      border-radius: 17px;
+      margin: 0 8px 8px 0;
+    }
+  }
+  .operate {
+    :global {
+      .el-form-item__label {
+        width: 100%;
+        display: flex;
+        justify-content: flex-start;
+      }
+    }
+  }
+}

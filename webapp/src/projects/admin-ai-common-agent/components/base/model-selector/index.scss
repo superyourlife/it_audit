@@ -1,0 +1,128 @@
+.model-selector-trigger {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 6px 10px;
+  background-color: #f5f5f5;
+  border-radius: 4px;
+  cursor: pointer;
+  user-select: none;
+  transition: all 0.2s;
+
+  &:hover {
+    background-color: #e8e8e8;
+  }
+
+  .model-icon {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    flex-shrink: 0;
+  }
+
+  .model-name {
+    font-size: 12px;
+    color: #333;
+    font-weight: 500;
+  }
+
+  .model-tag {
+    font-size: 10px;
+    color: #666;
+    background-color: #e8e8e8;
+    padding: 2px 4px;
+    border-radius: 2px;
+    text-transform: uppercase;
+  }
+
+  .dropdown-icon {
+    margin-left: auto;
+    color: #666;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+  }
+}
+
+.model-selector-popover {
+  padding: 0 !important;
+}
+
+.model-selector-panel {
+  padding: 12px;
+  min-width: 320px;
+
+  .model-section,
+  .parameters-section {
+    .section-title {
+      font-size: 12px;
+      font-weight: 600;
+      color: #333;
+      margin-bottom: 10px;
+    }
+
+    .model-select {
+      width: 100%;
+    }
+  }
+
+  .parameters-section {
+    .parameter-item {
+      margin-bottom: 16px;
+
+      &:last-child {
+        margin-bottom: 0;
+      }
+
+      .parameter-header {
+        margin-bottom: 6px;
+
+        .parameter-label-wrapper {
+          display: flex;
+          align-items: center;
+          gap: 6px;
+
+          .parameter-switch {
+            flex-shrink: 0;
+          }
+
+          .parameter-label {
+            font-size: 12px;
+            color: #333;
+            font-weight: 500;
+          }
+
+          .parameter-help {
+            color: #999;
+            font-size: 12px;
+            cursor: help;
+            margin-left: 3px;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            
+            svg {
+              color: currentColor;
+            }
+          }
+        }
+      }
+
+      .parameter-controls {
+        display: flex;
+        align-items: center;
+        gap: 10px;
+
+        .parameter-slider {
+          flex: 1;
+        }
+
+        .parameter-input {
+          width: 80px;
+          flex-shrink: 0;
+        }
+      }
+    }
+  }
+}
+

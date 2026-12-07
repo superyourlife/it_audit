@@ -1,0 +1,68 @@
+.rs-query-bex {
+  & .field-body {
+    padding: 0;
+  }
+
+  & .left {
+    padding-right: 40px;
+  }
+
+  & .kui-list {
+    // height: 800px;
+
+    & .el-input {
+      width: calc(100% - 50px);
+    }
+    .node-label-right {
+      display: none;
+      font-size: 16px;
+
+      & .el-icon {
+        margin-left: 10px;
+      }
+    }
+    & .toolbar {
+      border-bottom: none;
+      margin: 0 !important;
+      padding: 0 0 10px 0;
+      & .add-btn {
+        background-color: #f4f4f4;
+      }
+      // & .hide-btn {
+      //   display: none;
+      // }
+    }
+
+    & .kui-list-node {
+      & .node-label {
+        width: calc(100% - 60px);
+        max-width: calc(100% - 60px);
+
+        & .service-name {
+          margin: 0 0 4px 0;
+        }
+
+        & .rs-tooltip {
+          max-width: 100%;
+        }
+      }
+      .node-label-right {
+        display: none;
+        font-size: 16px;
+        // padding-right: 10px;
+        & .el-icon {
+          margin-left: 10px;
+        }
+      }
+      &.is-current {
+        border-left: inset 4px #0066ff;
+      }
+      &.is-current > .node-label-right {
+        display: flex;
+      }
+      &:hover > .node-label-right {
+        display: flex;
+      }
+    }
+  }
+}

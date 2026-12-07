@@ -1,0 +1,171 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.szkingdom.module.dataReport.dao.IndicatorDao">
+
+    <resultMap id="BaseResultMap" type="com.szkingdom.module.dataReport.model.Indicator">
+        <id column="INDICATOR_CODE" property="indicatorCode" jdbcType="VARCHAR" />
+        <result column="PARENT_CODE" property="parentCode" jdbcType="VARCHAR" />
+        <result column="BUSINESS_TYPE" property="businessType" jdbcType="VARCHAR" />
+        <result column="INDICATOR_NAME" property="indicatorName" jdbcType="VARCHAR" />
+        <result column="INDICATOR_LEVEL" property="indicatorLevel" jdbcType="VARCHAR" />
+        <result column="UPDATE_FREQUENCY" property="updateFrequency" jdbcType="VARCHAR" />
+        <result column="DESC" property="description" jdbcType="VARCHAR" />
+        <result column="INDICATOR_TYPE" property="indicatorType" jdbcType="VARCHAR" />
+        <result column="IS_FILE" property="isFile" jdbcType="VARCHAR" />
+        <result column="ENABLED_FLAG" property="enabledFlag" jdbcType="VARCHAR" />
+        <result column="SORT_NO" property="sortNo" jdbcType="INTEGER" />
+        <result column="LIMIT_RULE" property="limitRule" jdbcType="VARCHAR" />
+        <result column="REMARK" property="remark" jdbcType="VARCHAR" />
+        <result column="EFFECTIVE_DATE" property="effectiveDate" jdbcType="DATE" />
+        <result column="EXPIRE_DATE" property="expireDate" jdbcType="DATE" />
+        <result column="CREATED_USER_ID" property="createdUserId" jdbcType="VARCHAR" />
+        <result column="CREATED_AT" property="createdAt" jdbcType="TIMESTAMP" />
+        <result column="UPDATED_USER_ID" property="updatedUserId" jdbcType="VARCHAR" />
+        <result column="UPDATED_AT" property="updatedAt" jdbcType="TIMESTAMP" />
+    </resultMap>
+
+    <sql id="Base_Column_List">
+        INDICATOR_CODE, PARENT_CODE, BUSINESS_TYPE, INDICATOR_NAME, INDICATOR_LEVEL, UPDATE_FREQUENCY, DESC, INDICATOR_TYPE, IS_FILE, ENABLED_FLAG, SORT_NO, LIMIT_RULE, REMARK, EFFECTIVE_DATE, EXPIRE_DATE, CREATED_USER_ID, CREATED_AT, UPDATED_USER_ID, UPDATED_AT
+    </sql>
+    <!-- 编码、名称、层级、频率和父级均取自目录；仅整表业务例外固定，不按编码前缀推断父级。 -->
+    <sql id="EffectiveFormPredicate">
+        UPDATE_FREQUENCY = #{updateFrequency}
+        AND (
+            (INDICATOR_LEVEL = '2'
+             AND (PARENT_CODE IS NULL OR PARENT_CODE NOT IN ('1010000', '1030000', '1060000', '1080000', '1090000', '1100000')))
+            OR
+            (INDICATOR_LEVEL = '1'
+             AND (
+                 (#{updateFrequency} = '定期' AND INDICATOR_CODE IN ('1030000', '1060000', '1090000', '1100000'))
+                 OR (#{updateFrequency} = '变更' AND INDICATOR_CODE IN ('1010000', '1080000'))
+                 OR (#{updateFrequency} = '定期' AND INDICATOR_CODE = '3010000')
+                 OR (INDICATOR_CODE NOT IN ('1010000', '1030000', '1060000', '1080000', '1090000', '1100000', '3010000') AND NOT EXISTS (
+                     SELECT 1 FROM TSGZ_INDICATOR child
+                     WHERE child.PARENT_CODE = TSGZ_INDICATOR.INDICATOR_CODE
+                       AND child.INDICATOR_LEVEL = '2'
+                 ))
+             ))
+        )
+    </sql>
+
+    <!-- 通知可组合定期与变更；只固定六个整表例外，普通二级随定义目录变化。 -->
+    <select id="selectNoticeFormCodesForUpdate" resultType="java.lang.String" flushCache="true" useCache="false">
+        SELECT INDICATOR_CODE
+        FROM TSGZ_INDICATOR
+        WHERE INDICATOR_CODE = '3010000'
+           OR (
+               UPDATE_FREQUENCY IN ('定期', '变更')
+               AND (
+                   (INDICATOR_LEVEL = '1' AND (
+                       (UPDATE_FREQUENCY = '定期' AND INDICATOR_CODE IN ('1030000', '1060000', '1090000', '1100000'))
+                       OR (UPDATE_FREQUENCY = '变更' AND INDICATOR_CODE IN ('1010000', '1080000'))
+                       OR (INDICATOR_CODE NOT IN ('1010000', '1030000', '1060000', '1080000', '1090000', '1100000', '3010000')
+                           AND NOT EXISTS (
+                               SELECT 1 FROM TSGZ_INDICATOR child
+                               WHERE child.PARENT_CODE = TSGZ_INDICATOR.INDICATOR_CODE
+                                 AND child.INDICATOR_LEVEL = '2'
+                           ))
+                   ))
+                   OR (INDICATOR_LEVEL = '2'
+                       AND PARENT_CODE NOT IN ('1010000', '1030000', '1060000', '1080000', '1090000', '1100000')
+                       AND EXISTS (
+                           SELECT 1 FROM TSGZ_INDICATOR parent
+                           WHERE parent.INDICATOR_CODE = TSGZ_INDICATOR.PARENT_CODE
+                             AND parent.INDICATOR_LEVEL = '1'
+                       ))
+               )
+           )
+        ORDER BY INDICATOR_CODE
+    </select>
+
+    <select id="selectPeriodicNoticeFormCodesForUpdate" resultType="java.lang.String" flushCache="true" useCache="false">
+        <bind name="updateFrequency" value="'定期'"/>
+        SELECT INDICATOR_CODE
+        FROM TSGZ_INDICATOR
+        WHERE (<include refid="EffectiveFormPredicate"/>)
+           OR INDICATOR_CODE = '3010000'
+        ORDER BY INDICATOR_CODE
+    </select>
+
+    <select id="selectExistingIndicatorCodes" resultType="java.lang.String">
+        SELECT INDICATOR_CODE
+        FROM TSGZ_INDICATOR
+        WHERE INDICATOR_CODE IN
+        <foreach collection="indicatorCodes" item="indicatorCode" open="(" separator="," close=")">
+            #{indicatorCode}
+        </foreach>
+    </select>
+
+    <select id="query" parameterType="com.szkingdom.module.dataReport.dto.IndicatorQueryDTO" resultType="com.szkingdom.module.dataReport.vo.response.IndicatorQueryVo">
+        SELECT INDICATOR_CODE as indicatorCode,
+               INDICATOR_NAME as indicatorName,
+               PARENT_CODE as parentCode,
+               INDICATOR_LEVEL as indicatorLevel,
+               UPDATE_FREQUENCY as updateFrequency,
+               SORT_NO as sortNo,
+               CASE WHEN EXISTS (
+                   SELECT 1 FROM TSGZ_INDICATOR child
+                   WHERE child.PARENT_CODE = TSGZ_INDICATOR.INDICATOR_CODE
+                     AND child.INDICATOR_LEVEL = '2'
+               ) THEN 1 ELSE 0 END as hasChildren
+        FROM TSGZ_INDICATOR
+        WHERE 1 = 1
+        <choose>
+            <when test="indicatorLevels != null and indicatorLevels.size() > 0">
+                AND INDICATOR_LEVEL IN
+                <foreach collection="indicatorLevels" item="level" open="(" separator="," close=")">#{level}</foreach>
+            </when>
+            <when test="indicatorLevel != null and indicatorLevel != ''">
+                AND INDICATOR_LEVEL = #{indicatorLevel}
+            </when>
+        </choose>
+        <choose>
+            <when test="updateFrequencies != null and updateFrequencies.size() > 0">
+                AND UPDATE_FREQUENCY IN
+                <foreach collection="updateFrequencies" item="frequency" open="(" separator="," close=")">#{frequency}</foreach>
+            </when>
+            <when test="updateFrequency != null and updateFrequency != ''">
+                AND UPDATE_FREQUENCY = #{updateFrequency}
+            </when>
+        </choose>
+        ORDER BY SORT_NO, INDICATOR_CODE
+    </select>
+    <select id="selectHistoryForms" resultType="com.szkingdom.module.dataReport.vo.response.IndicatorQueryVo">
+        SELECT INDICATOR_CODE AS indicatorCode,
+               INDICATOR_NAME AS indicatorName
+        FROM TSGZ_INDICATOR
+        WHERE <include refid="EffectiveFormPredicate"/>
+        ORDER BY SORT_NO, INDICATOR_CODE
+    </select>
+
+    <select id="selectFormInfoByCodes" resultType="com.szkingdom.module.dataReport.vo.response.ReportFormVo">
+        SELECT INDICATOR_CODE as categoryCode,
+               INDICATOR_NAME as categoryName
+        FROM TSGZ_INDICATOR
+
+        WHERE INDICATOR_CODE IN
+        <foreach collection="indicatorCodes" item="indicatorCode" open="(" separator="," close=")">
+            #{indicatorCode}
+        </foreach>
+    </select>
+    <select id="selectIndicator" resultType="com.szkingdom.module.dataReport.vo.response.IndicatorInfoVo">
+        SELECT INDICATOR_CODE as indicatorCode,
+        INDICATOR_NAME as indicatorName,
+        UPDATE_FREQUENCY as updateFrequency
+        FROM TSGZ_INDICATOR
+        WHERE UPDATE_FREQUENCY is not null
+        <if test="request.indicatorLevel != null and request.indicatorLevel != ''">
+            AND INDICATOR_LEVEL = #{request.indicatorLevel}
+        </if>
+        <if test="request.updateFrequency != null and request.updateFrequency != ''">
+            AND UPDATE_FREQUENCY = #{request.updateFrequency}
+        </if>
+        ORDER BY SORT_NO
+    </select>
+    <select id="getUpdateFrequency" resultType="java.lang.String">
+        SELECT
+               UPDATE_FREQUENCY
+        FROM TSGZ_INDICATOR
+        WHERE INDICATOR_CODE = #{indicatorCode}
+    </select>
+</mapper>

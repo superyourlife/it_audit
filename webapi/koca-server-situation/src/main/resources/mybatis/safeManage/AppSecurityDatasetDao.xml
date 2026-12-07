@@ -1,0 +1,30 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.szkingdom.module.safeManage.dao.AppSecurityDatasetDao">
+    <!-- 同一个数据集的导入、人工修改与删除按数据库锁顺序执行；多实例也有效。 -->
+    <!-- 无值变更的 UPDATE 获取行锁，持有至业务事务结束，不改动导入时间及操作人。 -->
+    <update id="lockDataset" flushCache="true">
+        UPDATE TSGZ_APP_DATASET SET UPDATED_BY = UPDATED_BY
+        WHERE DATASET_TYPE = #{dataset}
+    </update>
+    <!-- 不依赖无值变更 UPDATE 的影响行数判断存在性；直接查询数据库，避免缓存。 -->
+    <select id="selectDataset" resultType="string" useCache="false" flushCache="true">
+        SELECT DATASET_TYPE FROM TSGZ_APP_DATASET
+        WHERE DATASET_TYPE = #{dataset}
+    </select>
+    <update id="markImported">
+        UPDATE TSGZ_APP_DATASET SET LAST_IMPORT_AT = #{importedAt}, UPDATED_BY = #{user}
+        WHERE DATASET_TYPE = #{dataset}
+    </update>
+    <select id="selectFilingSummary" resultType="com.szkingdom.module.safeManage.vo.response.AppSecurityDatasetSummary">
+        SELECT d.DATASET_TYPE AS dataset, d.LAST_IMPORT_AT AS lastImportAt,
+               (SELECT COUNT(*) FROM TSGZ_APP_FILING WHERE DELETED_FLAG = 'N') AS total
+        FROM TSGZ_APP_DATASET d WHERE d.DATASET_TYPE = 'FILING'
+    </select>
+    <select id="selectCertificationSummary" resultType="com.szkingdom.module.safeManage.vo.response.AppSecurityDatasetSummary">
+        SELECT d.DATASET_TYPE AS dataset, d.LAST_IMPORT_AT AS lastImportAt,
+               (SELECT COUNT(*) FROM TSGZ_APP_CERTIFICATION WHERE DELETED_FLAG = 'N') AS total
+        FROM TSGZ_APP_DATASET d WHERE d.DATASET_TYPE = 'CERTIFICATION'
+    </select>
+</mapper>
+

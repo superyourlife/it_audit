@@ -1,0 +1,27 @@
+spring:
+  application:
+    name: koca-workflow
+  main:
+    allow-circular-references: true # 开启循环依赖，因为加载顺序，写在nacos配置文件不会生效
+  cloud:
+    nacos:
+      config:
+        server-addr: 192.168.75.13:8848
+        file-extension: yaml
+        namespace: 8c5a2fc4-ad29-4f05-998b-0b0cf1343422
+        extension-configs:
+          - data-id: jdbc.yml
+            group: DEFAULT_GROUP
+            refresh: true
+          - data-id: redis.yml
+            group: DEFAULT_GROUP
+            refresh: true
+          - data-id: registry.yml
+            group: DEFAULT_GROUP
+            refresh: true
+          - data-id: mybatis.yml
+            group: DEFAULT_GROUP
+            refresh: true
+          - data-id: workflow.yml
+            group: DEFAULT_GROUP
+            refresh: true

@@ -1,0 +1,10 @@
+.input-dialog {
+  min-width: 1100px;
+}
+.content-wrap {
+  // margin: 0 48px;
+}
+
+.input-dialog.kui-dialog .el-dialog__body > .el-scrollbar {
+  height: inherit !important;
+}

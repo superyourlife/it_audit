@@ -1,0 +1,40 @@
+.expression-dialog {
+  .el-dialog__body {
+    padding: 0 !important;
+    .el-scrollbar__view {
+      padding: 0 !important;
+    }
+    .el-scrollbar {
+      height: 100% !important;
+    }
+  }
+  .el-dialog__footer {
+    border-top: none !important;
+    padding: 0 40px !important;
+  }
+  .expression-wrapper {
+    padding: 12px;
+    .suggestion {
+      .banner {
+        display: flex;
+        align-items: center;
+        background-color: #edf0f6;
+        font-size: 14px;
+        font-family:
+          PingFang SC,
+          PingFang SC-Regular;
+        text-align: left;
+        color: rgba(0, 0, 0, 0.6);
+        line-height: 24px;
+        padding: 7px 12px;
+        margin-bottom: 8px;
+      }
+    }
+  }
+
+  .footer-box {
+    .right {
+      text-align: right;
+    }
+  }
+}

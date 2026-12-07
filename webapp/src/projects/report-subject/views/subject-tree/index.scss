@@ -1,0 +1,87 @@
+.rs-subject-tree {
+  height: 100%;
+  overflow: auto;
+  &::-webkit-scrollbar {
+    display: none;
+  }
+
+  & .filters-area {
+    width: 100%;
+    & .kui-button {
+      margin-left: 6px;
+    }
+  }
+
+  & .el-tree {
+    width: 100%;
+    height: calc(100% - 45px);
+    overflow-y: auto;
+    scrollbar-width: none;
+
+    & .el-tree-node.is-current > .el-tree-node__content {
+      background: #e6f0ff;
+      & .node-actions {
+        visibility: visible;
+      }
+      & .node-left {
+        color: #0052d9;
+      }
+    }
+
+    .tree-node {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      width: calc(100% - 28px);
+      height: 100%;
+
+      &:hover,
+      .is-current {
+        .node-left {
+          color: #0052d9;
+        }
+        .node-actions {
+          visibility: visible;
+        }
+      }
+
+      & .node-left {
+        display: flex;
+        align-items: center;
+        width: calc(100% - 40px);
+
+        &.full-node-left {
+          width: 100%;
+        }
+
+        & .el-icon {
+          margin-right: 6px;
+        }
+
+        & .label {
+          cursor: pointer;
+          white-space: nowrap;
+          text-overflow: ellipsis;
+          overflow: hidden;
+          margin-left: 6px;
+        }
+      }
+
+      & .node-actions {
+        display: flex;
+        align-items: center;
+        justify-content: flex-end;
+        visibility: hidden;
+        width: 40px;
+
+        & .icon-create-subject,
+        .icon-edit-subject {
+          margin-right: 10px;
+        }
+        & .el-icon {
+          color: #0052d9;
+        }
+      }
+    }
+  }
+}

@@ -1,0 +1,617 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.szkingdom.module.workNotice.dao.WorkNoticeDao">
+
+    <sql id="noticeColumns">
+        n.notice_id noticeId,
+        n.report_year reportYear,
+        n.start_month startMonth,
+        n.end_month endMonth,
+        n.notice_type noticeType,
+        n.title,
+        n.content,
+        n.notice_status noticeStatus,
+        n.deadline_time deadlineTime,
+        n.selected_form selectedForm,
+        n.start_time startTime,
+        n.target_scope_name targetScopeName,
+        n.CREATED_USER_ID createdUserId,
+        n.CREATED_AT createdAt,
+        n.UPDATED_AT updatedAt
+    </sql>
+
+    <sql id="noticeQueryFilter">
+        <if test="reportYear != null and reportYear != ''">
+            and n.report_year = #{reportYear}
+        </if>
+        <if test="noticeType != null and noticeType != ''">
+            and n.notice_type = #{noticeType}
+        </if>
+        <if test="noticeStatus != null and noticeStatus != ''">
+            and n.notice_status = #{noticeStatus}
+        </if>
+        <if test="createdUserId != null and createdUserId != ''">
+            and n.CREATED_USER_ID = #{createdUserId}
+        </if>
+        <if test="keyword != null and keyword != ''">
+            and (
+                n.title like #{keyword}
+                or n.content like #{keyword}
+                or n.target_scope_name like #{keyword}
+            )
+        </if>
+        <if test="deadlineStart != null">
+            and n.deadline_time &gt;= #{deadlineStart}
+        </if>
+        <if test="deadlineEnd != null">
+            and n.deadline_time &lt;= #{deadlineEnd}
+        </if>
+    </sql>
+
+    <select id="selectRegulatorPage" resultType="com.szkingdom.module.workNotice.vo.response.WorkNoticeListVo">
+        select
+            <include refid="noticeColumns" />,
+            coalesce(s.targetCount, 0) targetCount,
+            coalesce(s.readCount, 0) readCount
+        from TSGZ_NOTICE_INFO n
+        left join (
+            select
+                notice_id,
+                count(1) targetCount,
+                sum(case when read_time is not null then 1 else 0 end) readCount
+            from TSGZ_NOTICE_ORG_INFO
+            group by notice_id
+        ) s on s.notice_id = n.notice_id
+        where 1 = 1
+        <include refid="noticeQueryFilter" />
+        order by n.UPDATED_AT desc, n.CREATED_AT desc
+    </select>
+
+    <select id="selectNoticeById" resultType="com.szkingdom.module.workNotice.model.WorkNoticeInfo">
+        select
+            notice_id noticeId,
+            report_year reportYear,
+            start_month startMonth,
+            end_month endMonth,
+            notice_type noticeType,
+            title,
+            content,
+            notice_status noticeStatus,
+            start_time startTime,
+            deadline_time deadlineTime,
+            selected_form selectedForm,
+            target_scope_name targetScopeName,
+            CREATED_USER_ID createdUserId,
+            CREATED_AT createdAt,
+            UPDATED_AT updatedAt
+        from TSGZ_NOTICE_INFO
+        where notice_id = #{noticeId}
+    </select>
+
+    <select id="countNoticeById" resultType="java.lang.Integer">
+        select count(1)
+        from TSGZ_NOTICE_INFO
+        where NOTICE_ID = #{noticeId}
+    </select>
+
+    <select id="selectReportYearByNoticeId" resultType="java.lang.String">
+        select REPORT_YEAR
+        from TSGZ_NOTICE_INFO
+        where NOTICE_ID = #{noticeId}
+    </select>
+
+    <insert id="insertNotice" parameterType="com.szkingdom.module.workNotice.model.WorkNoticeInfo">
+        insert into TSGZ_NOTICE_INFO (
+            notice_id,
+            report_year,
+            start_month,
+            end_month,
+            notice_type,
+            title,
+            content,
+            notice_status,
+            start_time,
+            deadline_time,
+            selected_form,
+            target_scope_name,
+            CREATED_USER_ID,
+            CREATED_AT,
+            UPDATED_AT
+        ) values (
+            #{noticeId},
+            #{reportYear},
+            #{startMonth},
+            #{endMonth},
+            #{noticeType},
+            #{title},
+            #{content},
+            #{noticeStatus},
+            #{startTime},
+            #{deadlineTime},
+            #{selectedForm},
+            #{targetScopeName},
+            #{createdUserId},
+            #{createdAt},
+            #{updatedAt}
+        )
+    </insert>
+
+    <update id="updateNotice" parameterType="com.szkingdom.module.workNotice.model.WorkNoticeInfo">
+        update TSGZ_NOTICE_INFO
+        set report_year = #{reportYear},
+            start_month = #{startMonth},
+            end_month = #{endMonth},
+            notice_type = #{noticeType},
+            title = #{title},
+            content = #{content},
+            notice_status = #{noticeStatus},
+            start_time = #{startTime},
+            deadline_time = #{deadlineTime},
+            selected_form = #{selectedForm},
+            target_scope_name = #{targetScopeName},
+            UPDATED_AT = #{updatedAt}
+        where notice_id = #{noticeId}
+    </update>
+
+    <update id="closeExpiredNotices">
+        update TSGZ_NOTICE_INFO
+        set notice_status = 'YJZ',
+            UPDATED_AT = #{now}
+        where notice_status = 'YXF'
+          and deadline_time is not null
+          and deadline_time &lt; #{now}
+    </update>
+
+    <delete id="deleteOrgInfoByNoticeId">
+        delete from TSGZ_NOTICE_ORG_INFO
+        where notice_id = #{noticeId}
+    </delete>
+
+    <insert id="insertOrgInfo" parameterType="com.szkingdom.module.workNotice.model.WorkNoticeOrgInfo">
+        insert into TSGZ_NOTICE_ORG_INFO (
+            id,
+            notice_id,
+            report_year,
+            org_code,
+            read_time,
+            last_urge_time,
+            audit_status,
+            CREATED_AT,
+            UPDATED_AT
+        ) values (
+            #{id},
+            #{noticeId},
+            #{reportYear},
+            #{orgCode},
+            #{readTime},
+            #{lastUrgeTime},
+            #{auditStatus},
+            now(),
+            now()
+        )
+    </insert>
+
+    <insert id="insertOrgInfoBatch">
+        insert into TSGZ_NOTICE_ORG_INFO (
+            id,
+            notice_id,
+            report_year,
+            org_code,
+            read_time,
+            last_urge_time,
+            audit_status,
+            CREATED_AT,
+            UPDATED_AT
+        ) values
+        <foreach collection="orgInfos" item="item" separator=",">
+            (
+                #{item.id},
+                #{item.noticeId},
+                #{item.reportYear},
+                #{item.orgCode},
+                #{item.readTime},
+                #{item.lastUrgeTime},
+                #{item.auditStatus},
+                now(),
+                now()
+            )
+        </foreach>
+    </insert>
+
+    <select id="selectOrgInfoByNoticeId" resultType="com.szkingdom.module.workNotice.vo.response.WorkNoticeOrgVo">
+        select
+            o.id,
+            o.notice_id noticeId,
+            o.org_code orgCode,
+            b.org_name orgName,
+            b.org_full_name orgFullName,
+            coalesce(nullif(d_org_type.dict_item_name, ''), b.org_type) orgType,
+            b.csrc_region_name regionName,
+            o.read_time readTime,
+            o.last_urge_time lastUrgeTime,
+            notice.report_year reportYear,
+            o.CREATED_AT createdAt,
+            o.UPDATED_AT updatedAt
+        from TSGZ_NOTICE_ORG_INFO o
+        left join TSGZ_NOTICE_INFO notice on notice.notice_id = o.notice_id
+        left join koca_org_info_base b on b.org_code = o.org_code
+        left join koca_sys_dictionary_item d_org_type
+            on d_org_type.dict_code = 'ORG_TYPE'
+           and d_org_type.org_code = '-1'
+           and d_org_type.dict_item = b.org_type
+        where o.notice_id = #{noticeId}
+        order by o.CREATED_AT asc, o.id asc
+    </select>
+
+    <select id="selectRegulatorOrgPage" resultType="com.szkingdom.module.workNotice.vo.response.WorkNoticeOrgVo">
+        select
+            o.id,
+            o.notice_id noticeId,
+            o.org_code orgCode,
+            b.org_name orgName,
+            b.org_full_name orgFullName,
+            coalesce(nullif(d_org_type.dict_item_name, ''), b.org_type) orgType,
+            b.csrc_region_name regionName,
+            o.read_time readTime,
+            o.last_urge_time lastUrgeTime,
+            o.CREATED_AT createdAt,
+            o.UPDATED_AT updatedAt
+        from TSGZ_NOTICE_ORG_INFO o
+        left join koca_org_info_base b on b.org_code = o.org_code
+        left join koca_sys_dictionary_item d_org_type
+            on d_org_type.dict_code = 'ORG_TYPE'
+           and d_org_type.org_code = '-1'
+           and d_org_type.dict_item = b.org_type
+        where o.notice_id = #{noticeId}
+        <if test="orgName != null and orgName != ''">
+            and (
+                o.org_code like #{orgName}
+                or b.org_name like #{orgName}
+                or b.org_full_name like #{orgName}
+            )
+        </if>
+        <if test="orgType != null and orgType != ''">
+            and (
+                b.org_type = #{orgType}
+                or coalesce(nullif(d_org_type.dict_item_name, ''), b.org_type) = #{orgType}
+            )
+        </if>
+        order by o.CREATED_AT asc, o.id asc
+    </select>
+
+    <update id="updateLastUrgeTime">
+        update TSGZ_NOTICE_ORG_INFO
+        set last_urge_time = #{lastUrgeTime},
+            UPDATED_AT = #{lastUrgeTime}
+        where notice_id = #{noticeId}
+          and read_time is null
+        <if test="orgCodes != null and orgCodes.size() &gt; 0">
+            and org_code in
+            <foreach collection="orgCodes" item="orgCode" open="(" separator="," close=")">
+                #{orgCode}
+            </foreach>
+        </if>
+    </update>
+
+    <select id="selectInstitutionPage" resultType="com.szkingdom.module.workNotice.vo.response.WorkNoticeListVo">
+        select
+            <include refid="noticeColumns" />,
+            case when o.read_time is not null then 'READ' else 'UNREAD' end readStatus,
+            o.audit_status auditStatus,
+            o.OPINION,
+            o.last_urge_time lastUrgeTime
+        from TSGZ_NOTICE_ORG_INFO o
+        join TSGZ_NOTICE_INFO n on n.notice_id = o.notice_id
+        where o.org_code = #{orgCode}
+        <if test="reportYear != null and reportYear != ''">
+            and n.report_year = #{reportYear}
+        </if>
+        <if test="noticeType != null and noticeType != ''">
+            and n.notice_type = #{noticeType}
+        </if>
+        <if test="noticeStatus != null and noticeStatus != ''">
+            and n.notice_status = #{noticeStatus}
+        </if>
+        <if test="keyword != null and keyword != ''">
+            and (
+                n.title like #{keyword}
+                or n.content like #{keyword}
+                or n.target_scope_name like #{keyword}
+            )
+        </if>
+        <if test="readStatus != null and readStatus == 'READ'">
+            and o.read_time is not null
+        </if>
+        <if test="readStatus != null and readStatus == 'UNREAD'">
+            and o.read_time is null
+        </if>
+        order by n.UPDATED_AT desc, n.CREATED_AT desc
+    </select>
+
+    <select id="selectOrgInfo" resultType="com.szkingdom.module.workNotice.vo.response.WorkNoticeOrgVo">
+        select
+            o.id,
+            o.notice_id noticeId,
+            o.org_code orgCode,
+            b.org_name orgName,
+            b.org_full_name orgFullName,
+            coalesce(nullif(d_org_type.dict_item_name, ''), b.org_type) orgType,
+            b.csrc_region_name regionName,
+            o.read_time readTime,
+            o.last_urge_time lastUrgeTime,
+            o.CREATED_AT createdAt,
+            o.UPDATED_AT updatedAt
+        from TSGZ_NOTICE_ORG_INFO o
+        left join koca_org_info_base b on b.org_code = o.org_code
+        left join koca_sys_dictionary_item d_org_type
+            on d_org_type.dict_code = 'ORG_TYPE'
+           and d_org_type.org_code = '-1'
+           and d_org_type.dict_item = b.org_type
+        where o.notice_id = #{noticeId}
+          and o.org_code = #{orgCode}
+    </select>
+    <select id="getReportYearByOrgCode" resultType="com.szkingdom.module.dataReport.vo.response.ReportYearVo">
+        SELECT report_year AS reportYear
+        FROM (
+            SELECT a.report_year AS report_year
+            FROM TSGZ_NOTICE_ORG_INFO a
+                     INNER JOIN TSGZ_NOTICE_INFO b
+                                ON b.notice_id = a.notice_id
+            WHERE b.notice_type = 'BS_NOTICE'
+              AND a.org_code = #{orgCode}
+            GROUP BY a.report_year
+            UNION
+            SELECT REPORT_YEAR AS report_year
+            FROM TSGZ_REALTIME_INDICATOR_REPORT_RECORD
+            WHERE ORG_CODE = #{orgCode}
+            GROUP BY REPORT_YEAR
+        ) report_years
+        ORDER BY report_year DESC
+    </select>
+    <select id="getOrgAuditStatusByYear" resultType="com.szkingdom.module.workNotice.model.WorkNoticeOrgInfo">
+        SELECT
+            n.org_code AS orgCode,
+            n.AUDIT_STATUS AS auditStatus,
+            i.REPORT_YEAR AS reportYear
+        FROM TSGZ_NOTICE_INFO i
+                 JOIN TSGZ_NOTICE_ORG_INFO n
+                      ON n.notice_id = i.notice_id
+        WHERE i.notice_id = #{noticeId}
+    </select>
+    <select id="selectAuditStatus" resultType="java.lang.String">
+        SELECT n.AUDIT_STATUS
+        from TSGZ_NOTICE_INFO i
+                 JOIN TSGZ_NOTICE_ORG_INFO n
+                      ON n.notice_id = i.notice_id
+         where n.org_code = #{orgCode}
+            and n.report_year = #{reportYear}
+    </select>
+    <select id="getAllReportYear" resultType="java.lang.String">
+        <!-- 先在各表内聚合为年度集合，避免实时大表原始记录直接参与 UNION DISTINCT。 -->
+        select report_year
+        from (
+            select report_year
+            from TSGZ_NOTICE_INFO
+            where notice_type = 'BS_NOTICE'
+            group by report_year
+            union
+            select REPORT_YEAR as report_year
+            from TSGZ_REALTIME_INDICATOR_REPORT_RECORD
+            group by REPORT_YEAR
+        ) report_years
+        order by report_year desc
+    </select>
+    <select id="selectExpiredNoticeId" resultType="java.lang.String">
+        SELECT
+        notice_id
+        FROM
+        TSGZ_NOTICE_INFO
+        WHERE
+        deadline_time IS NOT NULL
+        AND deadline_time &lt; #{now}
+        AND notice_type = 'BS_NOTICE'
+    </select>
+    <select id="selectRejectReason" resultType="com.szkingdom.module.dataReport.vo.response.AuditVo">
+        SELECT
+            n.AUDIT_STATUS,
+            n.OPINION
+        FROM TSGZ_NOTICE_INFO i
+                 JOIN TSGZ_NOTICE_ORG_INFO n
+                      ON n.notice_id = i.notice_id
+        WHERE i.notice_type = 'BS_NOTICE'
+          AND n.org_code = #{orgCode}
+          AND n.report_year = #{reportYear};
+    </select>
+
+    <select id="selectNoticeInfoByForm" resultType="com.szkingdom.module.workNotice.vo.response.WorkNoticeFormOccupancyVo"
+            flushCache="true" useCache="false">
+        SELECT n.notice_id AS noticeId, n.selected_form AS selectedForm, o.org_code AS orgCode
+        from TSGZ_NOTICE_INFO n
+        JOIN TSGZ_NOTICE_ORG_INFO o ON o.notice_id = n.notice_id
+        where n.notice_status in ('YXF', 'YJZ')
+          and n.notice_type = 'BS_NOTICE'
+          and n.report_year = #{reportYear}
+          and (o.AUDIT_STATUS is null or o.AUDIT_STATUS not in ('PASS', 'SEALED'))
+        <choose>
+            <when test="orgCodes != null and orgCodes.size() > 0">
+                and o.org_code in
+                <foreach collection="orgCodes" item="orgCode" open="(" separator="," close=")">
+                    #{orgCode}
+                </foreach>
+            </when>
+            <otherwise>and 1 = 0</otherwise>
+        </choose>
+        <if test="excludeNoticeId != null and excludeNoticeId != ''">
+          and n.notice_id != #{excludeNoticeId}
+        </if>
+    </select>
+
+    <update id="markRead">
+        update TSGZ_NOTICE_ORG_INFO
+        set read_time = #{readTime},
+            UPDATED_AT = #{updatedAt}
+        where notice_id = #{noticeId}
+          and org_code = #{orgCode}
+          and read_time is null
+    </update>
+
+    <select id="getReportVersionList" resultType="com.szkingdom.module.dataReport.vo.response.ReportVersionVo">
+        SELECT
+            notice_id,
+            title AS noticeTitle
+        FROM
+            TSGZ_NOTICE_INFO
+        <if test="queryType == 'edit' ">
+        where notice_status != 'YFB'
+        </if>
+        ORDER BY
+            report_year DESC,
+            CREATED_AT DESC
+    </select>
+
+    <update id="updateSealStatus">
+        update TSGZ_NOTICE_INFO set notice_status = 'YFB',UPDATED_AT = now() where notice_id = #{noticeId} and notice_type = 'BS_NOTICE'
+    </update>
+
+    <update id="updateOrgSealStatus">
+        update TSGZ_NOTICE_ORG_INFO set AUDIT_STATUS = 'SEALED' where notice_id = #{noticeId} and AUDIT_STATUS !='SEALED'
+    </update>
+
+    <update id="updateAuditStatus">
+        update TSGZ_NOTICE_ORG_INFO
+        set AUDIT_STATUS = 'OVERDUE',
+            REVIEWED_AT = now()
+        where AUDIT_STATUS = 'NON_SUBMITTED'
+          and notice_id in
+        <foreach collection="noticeIds" item="noticeId" open="(" separator="," close=")">
+            #{noticeId}
+        </foreach>
+    </update>
+    <update id="updateSubmitStatus">
+        UPDATE TSGZ_NOTICE_ORG_INFO n
+        SET n.AUDIT_STATUS = 'SUBMITTED'
+        WHERE n.org_code = #{orgCode}
+          AND n.report_year = #{reportYear}
+          AND n.AUDIT_STATUS != 'SEALED'
+            AND EXISTS (
+      SELECT 1
+      FROM TSGZ_NOTICE_INFO i
+      WHERE i.notice_id = n.notice_id
+        AND i.notice_type = 'BS_NOTICE'
+  )
+    </update>
+    <update id="batchUpdateRegulatorAuditStatus">
+        UPDATE TSGZ_NOTICE_ORG_INFO n
+        SET n.AUDIT_STATUS = #{auditStatus},
+        n.OPINION = #{opinion},
+        n.REVIEWED_AT = NOW(),
+        n.OPERATOR_ID = #{userId}
+        WHERE n.AUDIT_STATUS = 'SUBMITTED'
+        <foreach collection="auditList" item="item" open=" AND (" separator=" OR " close=")">
+            (n.notice_id = #{item.noticeId} AND n.org_code = #{item.orgCode})
+        </foreach>
+        AND EXISTS (
+        SELECT 1
+        FROM TSGZ_NOTICE_INFO i
+        WHERE i.notice_id = n.notice_id
+        AND i.notice_type = 'BS_NOTICE'
+        )
+    </update>
+    <update id="batchUpdateUrge">
+        UPDATE TSGZ_NOTICE_ORG_INFO n
+        SET last_urge_time = NOW(),
+        UPDATED_AT = NOW()
+        WHERE n.AUDIT_STATUS != 'SEALED'
+        <foreach collection="auditList" item="item" open=" AND (" separator=" OR " close=")">
+            (n.notice_id = #{item.noticeId} AND n.org_code = #{item.orgCode})
+        </foreach>
+        AND EXISTS (
+        SELECT 1
+        FROM TSGZ_NOTICE_INFO i
+        WHERE i.notice_id = n.notice_id
+        AND i.notice_type = 'BS_NOTICE'
+        )
+    </update>
+    <update id="batchUpdateSealByVersion">
+        UPDATE ${tableName} n
+        SET AUDIT_STATUS = 'SEALED'
+        WHERE n.AUDIT_STATUS = 'PASS'
+        <foreach collection="auditList" item="item" open=" AND (" separator=" OR " close=")">
+            (n.org_code = #{item.orgCode} AND n.notice_id = #{item.noticeId} AND n.REPORT_VERSION = #{item.reportVersion})
+        </foreach>
+    </update>
+
+    <update id="updateAuditStatusByNoticeId">
+        UPDATE TSGZ_NOTICE_ORG_INFO n
+        SET n.AUDIT_STATUS = 'SUBMITTED'
+        WHERE n.org_code = #{orgCode}
+          AND n.notice_id = #{noticeId}
+          AND n.AUDIT_STATUS != 'SEALED'
+    </update>
+
+    <select id="getReportList" resultType="com.szkingdom.module.dataReport.vo.response.ReportVersionVo">
+        SELECT
+        notice_id,
+        title AS noticeTitle
+        FROM
+        TSGZ_NOTICE_INFO
+        where notice_status != 'YFB'
+        ORDER BY
+        report_year DESC,
+        CREATED_AT DESC
+    </select>
+    <select id="selectMonthlyNoticeIds" resultType="java.lang.String">
+        SELECT notice_id
+        FROM TSGZ_NOTICE_INFO
+        WHERE START_MONTH IS NOT NULL
+          AND END_MONTH IS NOT NULL
+    </select>
+    <select id="selectNoticeFormsByIds" resultType="com.szkingdom.module.workNotice.model.WorkNoticeInfo">
+        <!-- 年度指标转换只依赖通知 ID 和表单代码，避免传输通知正文等大字段。 -->
+        SELECT notice_id AS noticeId, selected_form AS selectedForm
+        FROM TSGZ_NOTICE_INFO
+        WHERE
+        <choose>
+            <when test="noticeIds != null and noticeIds.size() > 0">
+                notice_id IN
+                <foreach collection="noticeIds" item="noticeId" open="(" separator="," close=")">
+                    #{noticeId}
+                </foreach>
+            </when>
+            <otherwise>1 = 0</otherwise>
+        </choose>
+    </select>
+    <select id="getAuditStatus" resultType="java.lang.String">
+        select AUDIT_STATUS
+        from TSGZ_NOTICE_ORG_INFO
+        WHERE org_code = #{orgCode}
+          AND notice_id = #{noticeId}
+    </select>
+    <select id="getNoticeIdByForm" resultType="java.lang.String">
+        SELECT n.notice_id
+        FROM TSGZ_NOTICE_INFO n
+        WHERE n.selected_form LIKE CONCAT('%', #{formCode}, '%')
+          AND EXISTS (
+            SELECT 1
+            FROM TSGZ_NOTICE_ORG_INFO o
+            WHERE o.notice_id = n.notice_id
+              AND o.org_code = #{orgCode}
+        )
+
+    </select>
+    <select id="getReportVersionListByOrg"
+            resultType="com.szkingdom.module.dataReport.vo.response.ReportVersionVo">
+        SELECT
+        n.notice_id,
+        n.title AS noticeTitle
+        FROM TSGZ_NOTICE_INFO n
+        WHERE n.notice_status != 'YFB'
+        AND EXISTS (
+        SELECT 1
+        FROM TSGZ_NOTICE_ORG_INFO o
+        WHERE o.notice_id = n.notice_id
+        AND o.org_code = #{orgCode}
+        )
+    </select>
+
+</mapper>

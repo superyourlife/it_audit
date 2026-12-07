@@ -1,0 +1,120 @@
+@font-face {
+  font-family: "Lets go digital"; /* 自定义字体名称 */
+  src: url("/dashboard-resource/font/letsgodigital.ttf") format("truetype"); /* 指定 .ttf 路径和格式 */
+  font-weight: normal;
+  font-style: normal;
+  font-display: swap; /* 推荐加上 */
+}
+
+.bi-view-wrapper {
+  width: 100%;
+  height: 100%;
+  padding: 6px 12px 12px;
+  border-radius: 8px;
+  box-shadow: 0 0 0 1px var(--bi-border-color);
+  background: var(--bi-background-color);
+  user-select: none;
+  &.hide-header {
+    padding: 6px;
+  }
+  &.hide-padding {
+    --bi-background-color: transprant!important;
+    padding: 0!important;
+    background: transparent!important;
+    &:not(.active) {
+      box-shadow: unset!important;
+    }
+  }
+  &:hover {
+    box-shadow: 0 0 0 1px var(--bi-border-color), 0 2px 5px 0 var(--bi-shadow-color);
+  }
+  &-header {
+    height: 24px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    color: var(--bi-primary-font-color);
+    .title {
+      display: flex;
+      align-items: center;
+      font-weight: 500;
+      user-select: none;
+    }
+    .bi-view-filter {
+      margin-left: 6px;
+      font-size: 12px;
+      color: var(--bi-primary-font-color);
+    }
+  }
+  .bi-more {
+    display: none;
+    color: var(--bi-primary-font-color);
+  }
+  &:hover {
+    .bi-more {
+      display: block;
+    }
+  }
+}
+.bi-params-popover {
+  .el-popover__title {
+    font-size: 12px;
+    color: rgb(0, 0, 0);
+    font-weight: 500;
+  }
+  .bi-params-list {
+    display: flex;
+    flex-direction: column;
+    color: rgba(0, 0, 0, .85);
+    &-item {
+      display: flex;
+      align-items: center;
+      margin-bottom: 6px;
+      font-size: 12px;
+      .label {
+        margin-right: 4px;
+        max-width: 120px;
+        overflow: hidden;
+        text-overflow: ellipsis;
+        white-space: nowrap;
+      }
+      .value {
+        flex: 1;
+        overflow: hidden;
+        text-overflow: ellipsis;
+        white-space: nowrap;
+      }
+    }
+  }
+}
+.bi-view {
+  position: absolute;
+  &.with-drill {
+    padding-bottom: 16px;
+  }
+  &-empty {
+    position: absolute;
+    background: var(--bi-background-color);
+    overflow: hidden;
+  }
+  .bi-view-breadcrumb {
+    position: absolute;
+    bottom: 0;
+    line-height: 12px;
+    user-select: none;
+
+    &-span {
+      font-size: 12px;
+      color: rgb(102, 102, 102);
+      cursor: pointer;
+
+      &.current {
+        color: #3261ff;
+      }
+    }
+    .el-breadcrumb__separator {
+      margin: 0 2px;
+      font-size: 12px;
+    }
+  }
+}

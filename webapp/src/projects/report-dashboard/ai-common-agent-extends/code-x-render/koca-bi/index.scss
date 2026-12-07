@@ -1,0 +1,10 @@
+.koca-bi-wrapper {
+  position: relative;
+  width: calc(var(--agent-drawer-width) * 0.5);
+  min-height: 300px;
+  overflow: auto;
+  .koca-bi-toolbar {
+    text-align: right;
+    padding: 5px;
+  }
+}

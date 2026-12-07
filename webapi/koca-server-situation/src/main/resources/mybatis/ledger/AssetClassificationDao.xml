@@ -1,0 +1,719 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.szkingdom.module.ledger.dao.AssetClassificationDao">
+    <resultMap id="Root" type="com.szkingdom.module.ledger.asset.AssetClassificationModels$Root">
+        <id property="id" column="ID"/>
+        <result property="orgCode" column="ORG_CODE"/>
+        <result property="reportYear" column="REPORT_YEAR"/>
+        <result property="reportPeriod" column="REPORT_PERIOD"/>
+        <result property="reportVersion" column="REPORT_VERSION"/>
+        <result property="parentId" column="PARENT_ID"/>
+        <result property="indicatorCode" column="INDICATOR_CODE"/>
+        <result property="indicatorValue" column="INDICATOR_VALUE"/>
+        <result property="drillCount" column="DRILL_COUNT"/>
+    </resultMap>
+    <resultMap id="Value" type="com.szkingdom.module.ledger.asset.AssetClassificationModels$Value" extends="Root">
+        <result property="remark" column="REMARK"/>
+        <result property="ownerParentId" column="OWNER_PARENT_ID"/>
+    </resultMap>
+    <resultMap id="Bucket" type="com.szkingdom.module.ledger.asset.AssetClassificationModels$Bucket">
+        <result property="name" column="BUCKET_NAME"/>
+        <result property="group" column="BUCKET_GROUP"/>
+        <result property="value" column="BUCKET_VALUE"/>
+    </resultMap>
+
+    <!-- Common attributes are current master values, regardless of the business year. -->
+    <sql id="CommonData">
+        SELECT o.org_code AS ORG_CODE, CAST(#{reportYear} AS CHAR(4)) AS REPORT_YEAR,
+               NULL AS REPORT_VERSION, NULL AS REPORT_PERIOD, NULL AS PARENT_ID,
+               codes.code AS INDICATOR_CODE, NULL AS REMARK,
+               CASE codes.code WHEN '1010101' THEN o.org_name
+                   WHEN '1010104' THEN COALESCE(NULLIF(dict.dict_item_name, ''), o.org_type)
+                   ELSE o.csrc_region_name END AS INDICATOR_VALUE
+        FROM koca_org_info_base o
+        CROSS JOIN (SELECT '1010101' AS code UNION ALL SELECT '1010104' UNION ALL SELECT '1010107') codes
+        LEFT JOIN (
+            SELECT dict_item, MAX(dict_item_name) AS dict_item_name
+            FROM koca_sys_dictionary_item WHERE dict_code = 'ORG_TYPE'
+            GROUP BY dict_item
+        ) dict ON dict.dict_item = o.org_type
+        WHERE o.org_tag != 'SYSTEM'
+    </sql>
+    <sql id="MeasureSource">
+        <choose>
+            <when test="measureCode == '1010101' or measureCode == '1010104' or measureCode == '1010107'">
+                (<include refid="CommonData"/>)
+            </when>
+            <otherwise>TSGZ_INDICATOR_DATA</otherwise>
+        </choose>
+    </sql>
+    <sql id="RelationPrefix">
+        CASE f.INDICATOR_CODE
+        <foreach collection="relationPrefixes" index="leafCode" item="prefix">WHEN #{leafCode} THEN #{prefix}</foreach>
+        END
+    </sql>
+    <sql id="RelationCodes">
+        <foreach collection="relationPrefixes" index="leafCode" item="prefix" open="(" separator="," close=")">#{leafCode}</foreach>
+    </sql>
+    <sql id="RelationLeafIdentity">
+        b.ORG_CODE = f.ORG_CODE AND b.REPORT_YEAR = f.REPORT_YEAR
+        AND COALESCE(b.REPORT_PERIOD, '') = COALESCE(f.REPORT_PERIOD, '')
+        AND COALESCE(b.REPORT_VERSION, '') = COALESCE(f.REPORT_VERSION, '')
+        AND b.INDICATOR_CODE = f.PARENT_ID
+        AND LENGTH(b.INDICATOR_CODE) &gt; 7
+        AND SUBSTRING(b.INDICATOR_CODE, 8) REGEXP '^[0-9]+$'
+        AND b.INDICATOR_CODE LIKE CONCAT(<include refid="RelationPrefix"/>, '%')
+        AND b.INDICATOR_VALUE IS NULL AND b.REMARK IS NULL
+    </sql>
+    <!-- Calendar-valid YYYY-MM or YYYY-MM-DD; a scope entry never creates another drill. -->
+    <sql id="AnnualDrillDate">
+        f.INDICATOR_VALUE REGEXP '^[0-9]{4}-(0[1-9]|1[0-2])(-[0-9]{2})?$'
+        AND SUBSTRING(f.INDICATOR_VALUE, 1, 4) = #{reportYear}
+        AND (LENGTH(f.INDICATOR_VALUE) = 7 OR SUBSTRING(f.INDICATOR_VALUE, 9, 2) BETWEEN '01' AND
+            CASE SUBSTRING(f.INDICATOR_VALUE, 6, 2)
+                WHEN '02' THEN CASE WHEN MOD(CAST(#{reportYear} AS DECIMAL(4,0)), 400) = 0
+                    OR (MOD(CAST(#{reportYear} AS DECIMAL(4,0)), 4) = 0 AND MOD(CAST(#{reportYear} AS DECIMAL(4,0)), 100) != 0) THEN '29' ELSE '28' END
+                WHEN '04' THEN '30' WHEN '06' THEN '30' WHEN '09' THEN '30' WHEN '11' THEN '30' ELSE '31' END)
+    </sql>
+    <sql id="DrillCount">
+        (SELECT CASE WHEN MAX(CASE WHEN f.INDICATOR_VALUE = '无' THEN 1 ELSE 0 END) = 1
+                     OR SUM(CASE WHEN <include refid="AnnualDrillDate"/> THEN 1 ELSE 0 END) &gt; 0
+                THEN SUM(CASE WHEN <include refid="AnnualDrillDate"/> THEN 1 ELSE 0 END) ELSE NULL END
+         FROM TSGZ_INDICATOR_DATA f JOIN TSGZ_INDICATOR_DATA b ON <include refid="RelationLeafIdentity"/>
+         WHERE f.INDICATOR_CODE = '1060801' AND b.ORG_CODE = k.ORG_CODE AND b.REPORT_YEAR = k.REPORT_YEAR
+           AND COALESCE(b.REPORT_VERSION, '') = COALESCE(k.REPORT_VERSION, '')
+           AND COALESCE(b.REPORT_PERIOD, '') = COALESCE(k.REPORT_PERIOD, '') AND b.PARENT_ID = k.PARENT_ID)
+    </sql>
+    <sql id="RootSource">
+        (
+            SELECT k.ID, o.org_code AS ORG_CODE, CAST(#{reportYear} AS CHAR(4)) AS REPORT_YEAR,
+                   k.REPORT_PERIOD, k.REPORT_VERSION, k.PARENT_ID,
+                   k.INDICATOR_CODE, k.INDICATOR_VALUE,
+                   <choose><when test="needsDrillCount"><include refid="DrillCount"/></when><otherwise>NULL</otherwise></choose> AS DRILL_COUNT
+            FROM koca_org_info_base o
+            LEFT JOIN TSGZ_INDICATOR_DATA k ON k.ORG_CODE = o.org_code
+                AND k.REPORT_YEAR = #{reportYear}
+                <choose>
+                    <when test="group.code == '1120300'">
+                        AND k.ID = (SELECT MIN(i.ID) FROM TSGZ_INDICATOR_DATA i
+                            WHERE i.ORG_CODE = o.org_code AND i.REPORT_YEAR = #{reportYear}
+                              AND i.INDICATOR_CODE LIKE '11203%'
+                              AND COALESCE(i.REPORT_VERSION, '') = COALESCE(k.REPORT_VERSION, '')
+                              AND COALESCE(i.REPORT_PERIOD, '') = COALESCE(k.REPORT_PERIOD, ''))
+                    </when>
+                    <when test="group.code == '1010000'">
+                        AND k.ID = (SELECT MAX(i.ID) FROM TSGZ_INDICATOR_DATA i
+                            WHERE i.ORG_CODE = o.org_code AND i.REPORT_YEAR = #{reportYear}
+                              AND i.INDICATOR_CODE LIKE '101%'
+                              AND (i.PARENT_ID IS NULL OR i.PARENT_ID = ''))
+                    </when>
+                    <when test="group.organizationGrain">
+                        AND k.ID = (SELECT COALESCE(MAX(CASE WHEN i.INDICATOR_CODE = #{group.anchor} THEN i.ID END), MAX(i.ID)) FROM TSGZ_INDICATOR_DATA i
+                            WHERE i.ORG_CODE = o.org_code AND i.REPORT_YEAR = #{reportYear}
+                              AND i.INDICATOR_CODE IN
+                              <foreach collection="codes" item="code" open="(" separator="," close=")">#{code}</foreach>)
+                    </when>
+                    <otherwise>AND k.INDICATOR_CODE = #{group.anchor}</otherwise>
+                </choose>
+            WHERE o.org_tag != 'SYSTEM'
+        )
+    </sql>
+    <select id="commonValues" resultMap="Value">
+        SELECT f.* FROM (<include refid="CommonData"/>) f
+        WHERE f.ORG_CODE IN
+        <foreach collection="roots" item="root" open="(" separator="," close=")">#{root.orgCode}</foreach>
+    </select>
+    <select id="definitions" resultType="com.szkingdom.module.ledger.asset.AssetClassificationModels$Column">
+        SELECT INDICATOR_CODE AS code, INDICATOR_NAME AS name, PARENT_CODE AS parentCode
+        FROM TSGZ_INDICATOR i
+        WHERE NOT EXISTS (SELECT 1 FROM TSGZ_INDICATOR child WHERE child.PARENT_CODE = i.INDICATOR_CODE)
+          AND INDICATOR_CODE NOT LIKE '301%'
+        ORDER BY SORT_NO, INDICATOR_CODE
+    </select>
+    <select id="dictionaryItems" resultType="com.szkingdom.module.ledger.asset.AssetClassificationModels$DictionaryItem">
+        SELECT dict_code AS dictCode, dict_item AS itemCode, dict_item_name AS label,
+               NULLIF(parent_dict_item, '-1') AS parentCode
+        FROM koca_sys_dictionary_item
+        WHERE dict_code IN
+        <foreach collection="dictCodes" item="code" open="(" separator="," close=")">#{code}</foreach>
+          AND NULLIF(TRIM(dict_item_name), '') IS NOT NULL
+        ORDER BY dict_code, dict_ord, dict_item
+    </select>
+    <select id="filterRegions" resultType="string">
+        SELECT DISTINCT csrc_region_name FROM koca_org_info_base
+        WHERE org_tag != 'SYSTEM' AND NULLIF(TRIM(csrc_region_name), '') IS NOT NULL
+        <if test="regionName != null">AND csrc_region_name = #{regionName}</if>
+        ORDER BY csrc_region_name
+    </select>
+    <select id="auditScopeNames" resultType="string">
+        SELECT DISTINCT dict_item_name FROM koca_sys_dictionary_item
+        WHERE dict_code = 'IT_AUDIT_SCOPE' AND NULLIF(TRIM(dict_item_name), '') IS NOT NULL
+        ORDER BY dict_item_name
+    </select>
+    <sql id="AuditScopeTokens">
+        CONCAT(',', REPLACE(REPLACE(REPLACE(REPLACE(REPLACE(COALESCE(f.INDICATOR_VALUE, ''),
+            ' ', ''), '，', ','), '、', ','), '；', ','), ';', ','), ',')
+    </sql>
+    <select id="years" resultType="string">
+        SELECT DISTINCT d.REPORT_YEAR FROM TSGZ_INDICATOR_DATA d JOIN koca_org_info_base o ON o.org_code = d.ORG_CODE
+        WHERE o.org_tag != 'SYSTEM' AND d.REPORT_YEAR REGEXP '^[0-9]{4}$'
+        <if test="regionName != null">
+            AND EXISTS (SELECT 1 FROM koca_org_info_base permission_org
+                WHERE permission_org.org_code = d.ORG_CODE AND permission_org.csrc_region_name = #{regionName})
+        </if>
+        ORDER BY d.REPORT_YEAR DESC
+    </select>
+
+    <!-- d is always the one-per-business-instance main indicator, never a joined value row. -->
+    <sql id="FilterValue">
+                <choose>
+                    <when test="filter.match == 'DICT_LEVEL'">
+                        AND (<foreach collection="filter.terms" item="term" separator=" OR ">
+                            <choose>
+                                <when test="term.parent != null">(f.INDICATOR_VALUE = #{term.parent} AND f.REMARK = #{term.value})</when>
+                                <otherwise>(f.INDICATOR_VALUE = #{term.value} OR (NULLIF(TRIM(f.INDICATOR_VALUE), '') IS NULL AND f.REMARK = #{term.value}))</otherwise>
+                            </choose>
+                        </foreach>)
+                    </when>
+                    <when test="filter.match == 'DICT_CONTAINS'">
+                        AND (<foreach collection="filter.terms" item="term" separator=" OR ">LOCATE(#{term.value}, f.INDICATOR_VALUE) &gt; 0</foreach>)
+                    </when>
+                    <when test="filter.match == 'DICT_TOKEN'">
+                        AND (<foreach collection="filter.terms" item="term" separator=" OR ">
+                            (LOCATE(CONCAT(',', REPLACE(#{term.value}, ' ', ''), ','), <include refid="AuditScopeTokens"/>) &gt; 0
+                            <if test="term.organizationTypes.size() > 0">
+                                AND EXISTS (SELECT 1 FROM koca_org_info_base category_org WHERE category_org.org_code = d.ORG_CODE
+                                    AND category_org.org_type IN <foreach collection="term.organizationTypes" item="type" open="(" separator="," close=")">#{type}</foreach>)
+                            </if>)
+                        </foreach>)
+                    </when>
+                    <when test="filter.match == 'DICT_VALUE'">
+                        AND f.INDICATOR_VALUE IN <foreach collection="filter.terms" item="term" open="(" separator="," close=")">#{term.value}</foreach>
+                    </when>
+                    <when test="filter.match == 'TAMPER_STATE'">
+                        AND NULLIF(TRIM(f.INDICATOR_VALUE), '') IS NOT NULL
+                        <choose>
+                            <when test='filter.value == "无"'>AND TRIM(f.INDICATOR_VALUE) = '无'</when>
+                            <when test='filter.value == "有"'>AND TRIM(f.INDICATOR_VALUE) != '无'</when>
+                            <otherwise>AND <include refid="TamperDeploymentValue"/> = #{filter.value}</otherwise>
+                        </choose>
+                    </when>
+                    <when test="filter.match == 'COUNT_BUCKET'">
+                        AND CASE WHEN f.INDICATOR_VALUE REGEXP '^[0-9]+$'
+                            THEN CAST(f.INDICATOR_VALUE AS DECIMAL(38,0)) ELSE NULL END
+                        <choose><when test="filter.value == '3及以上'">&gt;= 3</when>
+                            <otherwise>= CAST(#{filter.value} AS DECIMAL(38,0))</otherwise></choose>
+                    </when>
+                    <when test="filter.match == 'GT_ZERO'">
+                        AND f.INDICATOR_VALUE REGEXP '^[0-9]+([.][0-9]+)?$'
+                        AND CAST(f.INDICATOR_VALUE AS DECIMAL(38,8)) &gt; 0
+                    </when>
+                    <when test="filter.match == 'HALF_YEAR'">
+                        AND f.INDICATOR_VALUE LIKE CONCAT(SUBSTRING(#{filter.value}, 1, 4), '-%')
+                        AND SUBSTRING(f.INDICATOR_VALUE, 6, 2)
+                            <choose><when test="filter.value.endsWith('上半年')">BETWEEN '01' AND '06'</when><otherwise>BETWEEN '07' AND '12'</otherwise></choose>
+                    </when>
+                    <when test="filter.match == 'LIKE'">
+                        AND (f.INDICATOR_VALUE LIKE CONCAT('%', #{filter.value}, '%')
+                             OR f.REMARK LIKE CONCAT('%', #{filter.value}, '%'))
+                    </when>
+                    <when test="filter.value == '未填报'">AND (f.INDICATOR_VALUE IS NULL OR f.INDICATOR_VALUE = '')</when>
+                    <when test="filter.code == '1120102'">AND (f.INDICATOR_VALUE = #{filter.value} OR CONCAT(f.INDICATOR_VALUE, ' / ', f.REMARK) = #{filter.value})</when>
+                    <when test="filter.code == '2010502' and filter.match == 'EQUAL'">
+                        AND LOCATE(CONCAT(',', #{filter.value}, ','), <include refid="AuditScopeTokens"/>) &gt; 0
+                    </when>
+                    <when test="filter.code == '1120103' and filter.match == 'EQUAL'">
+                        AND (
+                            LOCATE(CONCAT(',', #{filter.value}, ','), <include refid="AuditScopeTokens"/>) &gt; 0
+                            OR (#{filter.value} = '自建机房' AND LOCATE(',自建,', <include refid="AuditScopeTokens"/>) &gt; 0)
+                            OR (#{filter.value} = '托管机房' AND LOCATE(',托管,', <include refid="AuditScopeTokens"/>) &gt; 0)
+                        )
+                    </when>
+                    <otherwise>AND f.INDICATOR_VALUE = #{filter.value}</otherwise>
+                </choose>
+    </sql>
+    <sql id="BaseRootScope">
+        d.REPORT_YEAR = #{reportYear}
+        <if test="!includeEmptyRows and group.code != '1010000'">AND d.ID IS NOT NULL</if>
+        <if test="regionName != null">
+            AND EXISTS (SELECT 1 FROM koca_org_info_base permission_org
+                WHERE permission_org.org_code = d.ORG_CODE AND permission_org.csrc_region_name = #{regionName})
+        </if>
+        <foreach collection="filters" item="filter">
+            <choose>
+            <when test="filter.code == '1010101' or filter.code == '1010104' or filter.code == '1010107'">
+                AND EXISTS (SELECT 1 FROM (<include refid="CommonData"/>) f
+                    WHERE f.ORG_CODE = d.ORG_CODE AND f.INDICATOR_CODE = #{filter.code}
+                    <choose>
+                        <when test="filter.match == 'MISSING' or filter.match == 'FIELD_MISSING' or filter.value == '未填报'">AND NULLIF(TRIM(f.INDICATOR_VALUE), '') IS NULL</when>
+                        <when test="filter.match == 'DICT_VALUE'">AND f.INDICATOR_VALUE IN <foreach collection="filter.terms" item="term" open="(" separator="," close=")">#{term.value}</foreach></when>
+                        <when test="filter.match == 'LIKE'">AND f.INDICATOR_VALUE LIKE CONCAT('%', #{filter.value}, '%')</when>
+                        <otherwise>AND f.INDICATOR_VALUE = #{filter.value}</otherwise>
+                    </choose>)
+            </when>
+            <when test="filter.code == 'DRILL_COUNT'">
+                <choose>
+                    <when test="filter.match == 'MISSING' or filter.match == 'FIELD_MISSING' or filter.value == '未填报'">AND d.DRILL_COUNT IS NULL</when>
+                    <when test="filter.match == 'GT_ZERO'">AND d.DRILL_COUNT &gt; 0</when>
+                    <when test="filter.match == 'COUNT_BUCKET' and filter.value == '3及以上'">AND d.DRILL_COUNT &gt;= 3</when>
+                    <when test="filter.match == 'LIKE'">AND CAST(d.DRILL_COUNT AS CHAR) LIKE CONCAT('%', #{filter.value}, '%')</when>
+                    <otherwise>AND CAST(d.DRILL_COUNT AS CHAR) = #{filter.value}</otherwise>
+                </choose>
+            </when>
+            <when test="filter.match == 'RECOVERY'">AND <include refid="RecoveryValue"/> = #{filter.value}</when>
+            <when test="filter.match == 'TRADING'">
+                AND COALESCE((SELECT MIN(<include refid="TradingCustomerBand"/>)
+                    FROM TSGZ_INDICATOR_DATA f WHERE <include refid="FieldIdentity"/>
+                      AND f.INDICATOR_CODE = '1090109'), '未填报') = #{filter.value}
+            </when>
+            <when test="filter.match == 'MISSING' or filter.match == 'FIELD_MISSING' or filter.match == 'HALF_YEAR' and filter.value == '未填报'">
+                AND NOT EXISTS (SELECT 1 FROM TSGZ_INDICATOR_DATA f WHERE <include refid="FieldIdentity"/>
+                    AND <choose><when test="filter.code == 'PRODUCT_NAME'">f.INDICATOR_CODE IN ('1060401','1060403','1060405','1060407')</when>
+                        <otherwise>(f.INDICATOR_CODE = #{filter.code}
+                        <if test="multiCodes.contains(filter.code)">OR (f.INDICATOR_CODE LIKE CONCAT(#{filter.code}, '%') AND SUBSTRING(f.INDICATOR_CODE, 8) REGEXP '^[0-9]+$')</if>)</otherwise></choose>
+                    AND (NULLIF(TRIM(f.INDICATOR_VALUE), '') IS NOT NULL
+                    <if test="filter.code == '1120102' or filter.code == 'PRODUCT_NAME' or filter.code.startsWith('10604')">OR NULLIF(TRIM(f.REMARK), '') IS NOT NULL</if>)
+                    <if test="filter.match == 'HALF_YEAR'">AND f.INDICATOR_VALUE REGEXP '^[0-9]{4}-(0[1-9]|1[0-2])$'</if>)
+            </when>
+            <when test="filter.match == 'STORAGE_LOCATION'">
+                AND COALESCE((SELECT CASE
+                    WHEN MAX(CASE WHEN f.INDICATOR_VALUE = '境内' THEN 1 ELSE 0 END) = 1 AND MAX(CASE WHEN f.INDICATOR_VALUE = '境外' THEN 1 ELSE 0 END) = 1 THEN '境内外混合'
+                    ELSE MAX(NULLIF(f.INDICATOR_VALUE, '')) END
+                    FROM TSGZ_INDICATOR_DATA f WHERE <include refid="FieldIdentity"/>
+                    AND (f.INDICATOR_CODE = '1100204' OR (f.INDICATOR_CODE LIKE '1100204%' AND SUBSTRING(f.INDICATOR_CODE, 8) REGEXP '^[0-9]+$'))), '未填报') = #{filter.value}
+            </when>
+            <otherwise>
+            AND EXISTS (SELECT 1 FROM TSGZ_INDICATOR_DATA f
+                WHERE <include refid="FieldIdentity"/>
+                  AND <choose><when test="filter.code == 'PRODUCT_NAME'">f.INDICATOR_CODE IN ('1060401','1060403','1060405','1060407')</when>
+                    <otherwise>(f.INDICATOR_CODE = #{filter.code}
+                        <if test="multiCodes.contains(filter.code)">OR (f.INDICATOR_CODE LIKE CONCAT(#{filter.code}, '%') AND SUBSTRING(f.INDICATOR_CODE, 8) REGEXP '^[0-9]+$')</if>)</otherwise></choose>
+                <include refid="FilterValue"/>)
+            </otherwise>
+            </choose>
+        </foreach>
+        <foreach collection="relationFilters" index="prefix" item="childFilters">
+            AND EXISTS (SELECT 1 FROM TSGZ_INDICATOR_DATA b
+                WHERE b.ORG_CODE = d.ORG_CODE AND b.REPORT_YEAR = d.REPORT_YEAR
+                  AND COALESCE(b.REPORT_PERIOD, '') = COALESCE(d.REPORT_PERIOD, '')
+                  AND COALESCE(b.REPORT_VERSION, '') = COALESCE(d.REPORT_VERSION, '') AND b.PARENT_ID = d.PARENT_ID
+                  AND b.INDICATOR_CODE LIKE CONCAT(#{prefix}, '%') AND LENGTH(b.INDICATOR_CODE) &gt; 7
+                  AND SUBSTRING(b.INDICATOR_CODE, 8) REGEXP '^[0-9]+$'
+                  AND b.INDICATOR_VALUE IS NULL AND b.REMARK IS NULL
+                <foreach collection="childFilters" item="filter">
+                    AND EXISTS (SELECT 1 FROM TSGZ_INDICATOR_DATA f
+                        WHERE f.ORG_CODE = b.ORG_CODE AND f.REPORT_YEAR = b.REPORT_YEAR
+                          AND COALESCE(f.REPORT_PERIOD, '') = COALESCE(b.REPORT_PERIOD, '')
+                          AND COALESCE(f.REPORT_VERSION, '') = COALESCE(b.REPORT_VERSION, '')
+                          AND f.PARENT_ID = b.INDICATOR_CODE AND f.INDICATOR_CODE = #{filter.code}
+                          <include refid="FilterValue"/>)
+                </foreach>)
+        </foreach>
+        <if test="provinceTerms != null">
+            AND EXISTS (SELECT 1 FROM (
+                <choose>
+                    <when test="group.code == '1120100'">SELECT * FROM TSGZ_INDICATOR_DATA</when>
+                    <otherwise><include refid="CommonData"/></otherwise>
+                </choose>) p
+                WHERE p.ORG_CODE = d.ORG_CODE AND p.REPORT_YEAR = d.REPORT_YEAR
+                <choose>
+                    <when test="group.code == '1120100'">
+                        AND p.INDICATOR_CODE = '1120104'
+                        AND COALESCE(p.PARENT_ID, '') = COALESCE(d.PARENT_ID, '')
+                        AND COALESCE(p.REPORT_VERSION, '') = COALESCE(d.REPORT_VERSION, '')
+                        AND COALESCE(p.REPORT_PERIOD, '') = COALESCE(d.REPORT_PERIOD, '')
+                    </when>
+                    <otherwise>AND p.INDICATOR_CODE = '1010107' AND p.PARENT_ID IS NULL</otherwise>
+                </choose>
+                AND (<foreach collection="provinceTerms" item="term" separator=" OR ">p.INDICATOR_VALUE LIKE CONCAT('%', #{term}, '%')</foreach>))
+        </if>
+    </sql>
+
+    <sql id="RootScope">
+        <include refid="BaseRootScope"/>
+        <if test="recordId != null">AND d.ID = #{recordId}</if>
+        <if test="orgCode != null">AND d.ORG_CODE = #{orgCode}</if>
+        <if test="organizationFilter != null">
+            AND d.ORG_CODE IN (SELECT classified.ORG_CODE FROM (<include refid="OrganizationBuckets"/>) classified
+                WHERE classified.bucket = #{organizationFilter.value})
+        </if>
+    </sql>
+
+    <!-- Common organization attributes use their own effective version; business fields must match the root version. -->
+    <sql id="FieldIdentity">
+        f.ORG_CODE = d.ORG_CODE AND f.REPORT_YEAR = d.REPORT_YEAR
+        <choose>
+            <when test="filter.code == '1010101' or filter.code == '1010104' or filter.code == '1010107'">
+                AND f.PARENT_ID IS NULL
+            </when>
+            <otherwise>
+                AND COALESCE(f.REPORT_VERSION, '') = COALESCE(d.REPORT_VERSION, '')
+                AND COALESCE(f.REPORT_PERIOD, '') = COALESCE(d.REPORT_PERIOD, '')
+                <choose>
+                    <when test="group.code == '2010100' and filter.code == '2010101'">AND f.PARENT_ID = '2010100'</when>
+                    <when test="relationPrefixes.containsKey(filter.code) or filter.code == 'PRODUCT_NAME'">
+                        AND EXISTS (SELECT 1 FROM TSGZ_INDICATOR_DATA b WHERE <include refid="RelationLeafIdentity"/> AND b.PARENT_ID = d.PARENT_ID)
+                    </when>
+                    <when test="!group.organizationGrain">AND COALESCE(f.PARENT_ID, '') = COALESCE(d.PARENT_ID, '')</when>
+                </choose>
+            </otherwise>
+        </choose>
+    </sql>
+    <sql id="MeasureIdentity">
+        f.ORG_CODE = d.ORG_CODE AND f.REPORT_YEAR = d.REPORT_YEAR
+        <choose>
+            <when test="measureCode == '1010101' or measureCode == '1010104' or measureCode == '1010107'">
+                AND f.PARENT_ID IS NULL
+            </when>
+            <otherwise>
+                AND COALESCE(f.REPORT_VERSION, '') = COALESCE(d.REPORT_VERSION, '')
+                AND COALESCE(f.REPORT_PERIOD, '') = COALESCE(d.REPORT_PERIOD, '')
+                <choose>
+                    <when test="group.code == '2010100' and measureCode == '2010101'">AND f.PARENT_ID = '2010100'</when>
+                    <when test="relationPrefixes.containsKey(measureCode)">
+                        AND EXISTS (SELECT 1 FROM TSGZ_INDICATOR_DATA b WHERE <include refid="RelationLeafIdentity"/> AND b.PARENT_ID = d.PARENT_ID)
+                    </when>
+                    <when test="!group.organizationGrain">AND COALESCE(f.PARENT_ID, '') = COALESCE(d.PARENT_ID, '')</when>
+                </choose>
+            </otherwise>
+        </choose>
+    </sql>
+    <select id="totals" resultType="com.szkingdom.module.ledger.asset.AssetClassificationModels$Totals">
+        SELECT <choose><when test="includeEmptyRows or group.code == '1010000'">COUNT(*)</when><otherwise>COUNT(d.INDICATOR_CODE)</otherwise></choose> AS records, COUNT(DISTINCT d.ORG_CODE) AS institutions,
+            <choose><when test="group.anchor == '1060101'">
+                COALESCE(SUM(CASE WHEN EXISTS (SELECT 1 FROM TSGZ_INDICATOR_DATA t
+                    WHERE t.ORG_CODE = d.ORG_CODE AND t.REPORT_YEAR = d.REPORT_YEAR
+                      AND COALESCE(t.REPORT_VERSION, '') = COALESCE(d.REPORT_VERSION, '')
+                      AND COALESCE(t.REPORT_PERIOD, '') = COALESCE(d.REPORT_PERIOD, '')
+                      AND COALESCE(t.PARENT_ID, '') = COALESCE(d.PARENT_ID, '')
+                      AND t.INDICATOR_CODE = '1060603'
+                      AND t.INDICATOR_VALUE REGEXP '^[0-9]+([.][0-9]+)?$'
+                      AND CASE WHEN t.INDICATOR_VALUE REGEXP '^[0-9]+([.][0-9]+)?$'
+                          THEN CAST(t.INDICATOR_VALUE AS DECIMAL(38,8)) ELSE NULL END &gt; 0)
+                    AND EXISTS (SELECT 1 FROM TSGZ_INDICATOR_DATA trading
+                    WHERE trading.ORG_CODE = d.ORG_CODE AND trading.REPORT_YEAR = d.REPORT_YEAR
+                      AND COALESCE(trading.REPORT_VERSION, '') = COALESCE(d.REPORT_VERSION, '')
+                      AND COALESCE(trading.REPORT_PERIOD, '') = COALESCE(d.REPORT_PERIOD, '')
+                      AND COALESCE(trading.PARENT_ID, '') = COALESCE(d.PARENT_ID, '')
+                      AND trading.INDICATOR_CODE = '1060601' AND trading.INDICATOR_VALUE = '是')
+                    THEN 1 ELSE 0 END), 0)
+            </when><otherwise>0</otherwise></choose> AS pressureTested
+        FROM <include refid="RootSource"/> d WHERE <include refid="RootScope"/>
+    </select>
+    <!-- Both dimensions are single-valued fields; one anchor row still contributes exactly once. -->
+    <select id="organizationReports" resultMap="Bucket">
+        SELECT COALESCE(NULLIF(TRIM(o.org_name), ''), '未填报机构名称') AS BUCKET_NAME,
+               COUNT(d.INDICATOR_CODE) AS BUCKET_VALUE
+        FROM <include refid="RootSource"/> d
+        JOIN koca_org_info_base o ON o.org_code = d.ORG_CODE
+        WHERE <include refid="RootScope"/>
+        GROUP BY BUCKET_NAME HAVING COUNT(d.INDICATOR_CODE) &gt; 0
+    </select>
+    <select id="pairedDistribution" resultMap="Bucket">
+        SELECT COALESCE(NULLIF(f.INDICATOR_VALUE, ''), '未填报') AS BUCKET_NAME,
+            COALESCE(NULLIF(c.INDICATOR_VALUE, ''), '未填报') AS BUCKET_GROUP,
+            <choose><when test="metricKind == 'DATA_STACK'">SUM(CASE WHEN amount.INDICATOR_VALUE REGEXP '^-?[0-9]+([.][0-9]+)?$' THEN CAST(amount.INDICATOR_VALUE AS DECIMAL(38,8)) ELSE 0 END)</when>
+                <otherwise>COUNT(d.INDICATOR_CODE)</otherwise></choose> AS BUCKET_VALUE
+        FROM <include refid="RootSource"/> d
+        LEFT JOIN <include refid="MeasureSource"/> f ON <include refid="MeasureIdentity"/> AND f.INDICATOR_CODE = #{measureCode}
+        LEFT JOIN (<choose><when test="secondaryCode == '1010104'"><include refid="CommonData"/></when><otherwise>SELECT * FROM TSGZ_INDICATOR_DATA</otherwise></choose>) c ON c.ORG_CODE = d.ORG_CODE AND c.REPORT_YEAR = d.REPORT_YEAR AND c.INDICATOR_CODE = #{secondaryCode}
+            <choose><when test="secondaryCode == '1010104'">AND c.PARENT_ID IS NULL</when><otherwise>
+                AND COALESCE(c.REPORT_VERSION, '') = COALESCE(d.REPORT_VERSION, '')
+                AND COALESCE(c.REPORT_PERIOD, '') = COALESCE(d.REPORT_PERIOD, '')
+                AND COALESCE(c.PARENT_ID, '') = COALESCE(d.PARENT_ID, '')
+            </otherwise></choose>
+        <if test="metricKind == 'DATA_STACK'">
+            LEFT JOIN TSGZ_INDICATOR_DATA amount ON amount.ORG_CODE = d.ORG_CODE AND amount.REPORT_YEAR = d.REPORT_YEAR
+                AND amount.INDICATOR_CODE = '1100103'
+                AND COALESCE(amount.REPORT_VERSION, '') = COALESCE(d.REPORT_VERSION, '')
+                AND COALESCE(amount.REPORT_PERIOD, '') = COALESCE(d.REPORT_PERIOD, '')
+                AND COALESCE(amount.PARENT_ID, '') = COALESCE(d.PARENT_ID, '')
+        </if>
+        WHERE <include refid="RootScope"/> GROUP BY BUCKET_NAME, BUCKET_GROUP ORDER BY BUCKET_NAME, BUCKET_GROUP
+    </select>
+    <!-- Cross-unit sums use EXISTS on the selected institutions, not a one-to-many join. -->
+    <select id="peopleTotals" resultMap="Bucket">
+        SELECT f.INDICATOR_CODE AS BUCKET_NAME,
+            SUM(CASE WHEN f.INDICATOR_VALUE REGEXP '^-?[0-9]+([.][0-9]+)?$' THEN CAST(f.INDICATOR_VALUE AS DECIMAL(38,8)) ELSE 0 END) AS BUCKET_VALUE
+        FROM TSGZ_INDICATOR_DATA f WHERE f.REPORT_YEAR = #{reportYear}
+          AND f.INDICATOR_CODE IN ('1020101','1020102','1020103','1030101','1030104')
+          AND EXISTS (SELECT 1 FROM <include refid="RootSource"/> d WHERE <include refid="RootScope"/> AND d.ORG_CODE = f.ORG_CODE)
+        GROUP BY f.INDICATOR_CODE
+        UNION ALL
+        SELECT '1010109' AS BUCKET_NAME,
+            COUNT(DISTINCT NULLIF(TRIM(f.INDICATOR_VALUE), '')) AS BUCKET_VALUE
+        FROM TSGZ_INDICATOR_DATA f WHERE f.REPORT_YEAR = #{reportYear}
+          AND f.INDICATOR_CODE = '1010109'
+          AND EXISTS (SELECT 1 FROM <include refid="RootSource"/> d WHERE <include refid="RootScope"/> AND d.ORG_CODE = f.ORG_CODE)
+        ORDER BY BUCKET_NAME
+    </select>
+    <sql id="RecoveryValue">
+        CASE WHEN EXISTS (SELECT 1 FROM TSGZ_INDICATOR_DATA r WHERE r.ORG_CODE = d.ORG_CODE AND r.REPORT_YEAR = d.REPORT_YEAR
+            AND r.INDICATOR_CODE = '1060302' AND COALESCE(r.PARENT_ID, '') = COALESCE(d.PARENT_ID, '')
+            AND COALESCE(r.REPORT_VERSION, '') = COALESCE(d.REPORT_VERSION, '') AND COALESCE(r.REPORT_PERIOD, '') = COALESCE(d.REPORT_PERIOD, '')
+            AND TRIM(COALESCE(r.INDICATOR_VALUE, '')) NOT IN ('','无','未填报','不适用','—','-')) THEN
+            CASE WHEN EXISTS (SELECT 1 FROM TSGZ_INDICATOR_DATA r WHERE r.ORG_CODE = d.ORG_CODE AND r.REPORT_YEAR = d.REPORT_YEAR
+                AND r.INDICATOR_CODE = '1060304' AND COALESCE(r.PARENT_ID, '') = COALESCE(d.PARENT_ID, '')
+                AND COALESCE(r.REPORT_VERSION, '') = COALESCE(d.REPORT_VERSION, '') AND COALESCE(r.REPORT_PERIOD, '') = COALESCE(d.REPORT_PERIOD, '')
+                AND TRIM(COALESCE(r.INDICATOR_VALUE, '')) NOT IN ('','无','未填报','不适用','—','-')) THEN '同城+异地' ELSE '同城' END
+        ELSE CASE WHEN EXISTS (SELECT 1 FROM TSGZ_INDICATOR_DATA r WHERE r.ORG_CODE = d.ORG_CODE AND r.REPORT_YEAR = d.REPORT_YEAR
+            AND r.INDICATOR_CODE = '1060304' AND COALESCE(r.PARENT_ID, '') = COALESCE(d.PARENT_ID, '')
+            AND COALESCE(r.REPORT_VERSION, '') = COALESCE(d.REPORT_VERSION, '') AND COALESCE(r.REPORT_PERIOD, '') = COALESCE(d.REPORT_PERIOD, '')
+            AND TRIM(COALESCE(r.INDICATOR_VALUE, '')) NOT IN ('','无','未填报','不适用','—','-')) THEN '异地' ELSE '无' END END
+    </sql>
+    <select id="drillDistribution" resultMap="Bucket">
+        SELECT COALESCE(CAST(d.DRILL_COUNT AS CHAR), '来源待匹配') AS BUCKET_NAME, COUNT(d.INDICATOR_CODE) AS BUCKET_VALUE
+        FROM <include refid="RootSource"/> d WHERE <include refid="RootScope"/> GROUP BY BUCKET_NAME ORDER BY BUCKET_NAME
+    </select>
+    <select id="recoveryDistribution" resultMap="Bucket">
+        SELECT <include refid="RecoveryValue"/> AS BUCKET_NAME, COUNT(d.INDICATOR_CODE) AS BUCKET_VALUE
+        FROM <include refid="RootSource"/> d WHERE <include refid="RootScope"/> GROUP BY BUCKET_NAME ORDER BY BUCKET_NAME
+    </select>
+    <select id="roots" resultMap="Root">
+        SELECT d.* FROM <include refid="RootSource"/> d WHERE <include refid="RootScope"/>
+        ORDER BY
+        <if test="sortCode != null">
+            (SELECT MIN(<choose><when test="numericSort">CASE WHEN s.INDICATOR_VALUE REGEXP '^-?[0-9]+([.][0-9]+)?$' THEN CAST(s.INDICATOR_VALUE AS DECIMAL(38,8)) ELSE NULL END</when><otherwise>s.INDICATOR_VALUE</otherwise></choose>) FROM (<choose><when test="sortCode == '1010101' or sortCode == '1010104' or sortCode == '1010107'"><include refid="CommonData"/></when><otherwise>SELECT * FROM TSGZ_INDICATOR_DATA</otherwise></choose>) s
+             WHERE s.ORG_CODE = d.ORG_CODE AND s.REPORT_YEAR = d.REPORT_YEAR AND s.INDICATOR_CODE = #{sortCode}
+             <if test="!sortCode.startsWith('101')">
+                AND COALESCE(s.REPORT_VERSION, '') = COALESCE(d.REPORT_VERSION, '')
+                AND COALESCE(s.REPORT_PERIOD, '') = COALESCE(d.REPORT_PERIOD, '')
+                <choose>
+                    <when test="group.code == '2010100' and sortCode == '2010101'">AND s.PARENT_ID = '2010100'</when>
+                    <when test="!group.organizationGrain">AND COALESCE(s.PARENT_ID, '') = COALESCE(d.PARENT_ID, '')</when>
+                </choose>
+             </if>) <choose><when test="descending">DESC</when><otherwise>ASC</otherwise></choose>,
+        </if>
+        d.ORG_CODE, d.ID
+        <if test="limit > 0">LIMIT #{limit} OFFSET #{offset}</if>
+    </select>
+    <select id="values" resultMap="Value">
+        SELECT f.*, CASE WHEN f.INDICATOR_CODE IN <include refid="RelationCodes"/> THEN b.PARENT_ID ELSE f.PARENT_ID END AS OWNER_PARENT_ID
+        FROM TSGZ_INDICATOR_DATA f
+        LEFT JOIN TSGZ_INDICATOR_DATA b ON f.INDICATOR_CODE IN <include refid="RelationCodes"/> AND <include refid="RelationLeafIdentity"/>
+        WHERE f.REPORT_YEAR = #{reportYear}
+        AND f.INDICATOR_CODE NOT IN ('1010101', '1010104', '1010107')
+        AND (<foreach collection="dataCodes" item="code" separator=" OR ">
+            f.INDICATOR_CODE = #{code}
+            <if test="multiCodes.contains(code)">OR (f.INDICATOR_CODE LIKE CONCAT(#{code}, '%') AND SUBSTRING(f.INDICATOR_CODE, 8) REGEXP '^[0-9]+$')</if>
+        </foreach>)
+        AND (<foreach collection="roots" item="root" separator=" OR ">
+            (f.ORG_CODE = #{root.orgCode} AND #{root.id,jdbcType=BIGINT} IS NOT NULL AND
+                <choose>
+                    <when test="group.organizationGrain">
+                        ((COALESCE(f.REPORT_VERSION, '') = COALESCE(#{root.reportVersion}, '')
+                          AND COALESCE(f.REPORT_PERIOD, '') = COALESCE(#{root.reportPeriod}, ''))
+                          OR (f.INDICATOR_CODE IN ('1010101','1010104','1010107') AND f.PARENT_ID IS NULL))
+                    </when>
+                    <otherwise>
+                        ((COALESCE(f.REPORT_VERSION, '') = COALESCE(#{root.reportVersion}, '')
+                          AND COALESCE(f.REPORT_PERIOD, '') = COALESCE(#{root.reportPeriod}, '')
+                          AND <choose>
+                              <when test="group.code == '2010100'">
+                                  ((f.INDICATOR_CODE = '2010101' AND f.PARENT_ID = '2010100')
+                                   OR (f.INDICATOR_CODE != '2010101' AND COALESCE(f.PARENT_ID, '') = COALESCE(#{root.parentId}, '')))
+                              </when>
+                              <otherwise>((f.INDICATOR_CODE IN <include refid="RelationCodes"/> AND b.PARENT_ID = #{root.parentId})
+                                  OR (f.INDICATOR_CODE NOT IN <include refid="RelationCodes"/> AND COALESCE(f.PARENT_ID, '') = COALESCE(#{root.parentId}, '')))</otherwise>
+                          </choose>)
+                          OR (f.INDICATOR_CODE IN ('1010101','1010104','1010107') AND f.PARENT_ID IS NULL))
+                    </otherwise>
+                </choose>)
+        </foreach>) ORDER BY f.ID
+    </select>
+    <sql id="TamperDeploymentValue">
+        CASE WHEN TRIM(f.INDICATOR_VALUE) = '无' THEN '无防篡改'
+             WHEN TRIM(f.INDICATOR_VALUE) = '自建' THEN '自建'
+             WHEN NULLIF(TRIM(f.INDICATOR_VALUE), '') IS NULL THEN '未填报'
+             ELSE '部署厂商产品' END
+    </sql>
+    <!-- Customer counts are numeric values, separate from the service-object magnitude dictionary. -->
+    <sql id="TradingCustomerBand">
+        CASE WHEN TRIM(f.INDICATOR_VALUE) REGEXP '^[0-9]{1,65}$' THEN
+            CASE WHEN CAST(TRIM(f.INDICATOR_VALUE) AS DECIMAL(65,0)) &lt;= 500 THEN '0-500'
+                 WHEN CAST(TRIM(f.INDICATOR_VALUE) AS DECIMAL(65,0)) &lt;= 1000 THEN '500-1000'
+                 WHEN CAST(TRIM(f.INDICATOR_VALUE) AS DECIMAL(65,0)) &lt;= 5000 THEN '1000-5000'
+                 WHEN CAST(TRIM(f.INDICATOR_VALUE) AS DECIMAL(65,0)) &lt;= 10000 THEN '5000-1万'
+                 WHEN CAST(TRIM(f.INDICATOR_VALUE) AS DECIMAL(65,0)) &lt;= 100000 THEN '1万-10万人'
+                 WHEN CAST(TRIM(f.INDICATOR_VALUE) AS DECIMAL(65,0)) &lt;= 1000000 THEN '10万-100万人'
+                 ELSE '100万人以上' END
+            ELSE '未填报' END
+    </sql>
+    <sql id="MeasureValue">
+        <choose>
+            <when test="metricKind == 'TRADING'"><include refid="TradingCustomerBand"/></when>
+            <when test="metricKind == 'HALF_YEAR'">
+                CASE WHEN f.INDICATOR_VALUE REGEXP '^[0-9]{4}-(0[1-9]|1[0-2])$'
+                     THEN CONCAT(SUBSTRING(f.INDICATOR_VALUE, 1, 4), CASE WHEN SUBSTRING(f.INDICATOR_VALUE, 6, 2) &lt;= '06' THEN '上半年' ELSE '下半年' END)
+                     ELSE '未填报' END
+            </when>
+            <when test="group.code == '1080100' and measureCode == '1080105'">
+                <include refid="TamperDeploymentValue"/>
+            </when>
+            <when test="measureCode == '1120102'">CASE WHEN NULLIF(f.REMARK, '') IS NOT NULL THEN CONCAT(f.INDICATOR_VALUE, ' / ', f.REMARK) ELSE COALESCE(NULLIF(f.INDICATOR_VALUE, ''), '未填报') END</when>
+            <otherwise>COALESCE(NULLIF(f.INDICATOR_VALUE, ''), '未填报')</otherwise>
+        </choose>
+    </sql>
+    <!-- Single-valued dimensions go straight to code counting: no instance/value deduplication stage. -->
+    <!-- Coverage belongs to the level-protection form, not to each child system. -->
+    <select id="levelProtectionCoverage" resultMap="Bucket">
+        SELECT COALESCE(NULLIF(f.INDICATOR_VALUE, ''), '未填报') AS BUCKET_NAME,
+            COUNT(f.INDICATOR_CODE) AS BUCKET_VALUE
+        FROM TSGZ_INDICATOR_DATA f
+        WHERE f.INDICATOR_CODE = '2010101' AND f.REPORT_YEAR = #{reportYear}
+          AND EXISTS (SELECT 1 FROM <include refid="RootSource"/> d
+            WHERE <include refid="RootScope"/> AND d.ORG_CODE = f.ORG_CODE
+              AND COALESCE(d.REPORT_VERSION, '') = COALESCE(f.REPORT_VERSION, '')
+              AND COALESCE(d.REPORT_PERIOD, '') = COALESCE(f.REPORT_PERIOD, ''))
+        GROUP BY BUCKET_NAME ORDER BY BUCKET_VALUE DESC, BUCKET_NAME
+    </select>
+    <!-- Each filed system contributes once; assessment status is derived from its report year. -->
+    <select id="levelProtectionAssessment" resultMap="Bucket">
+        SELECT CASE WHEN EXISTS (SELECT 1 FROM TSGZ_INDICATOR_DATA f
+            WHERE <include refid="MeasureIdentity"/> AND f.INDICATOR_CODE = '2010106'
+              AND f.INDICATOR_VALUE REGEXP '^[0-9]{4}-(0[1-9]|1[0-2])$'
+              AND SUBSTRING(f.INDICATOR_VALUE, 1, 4) = #{reportYear})
+            THEN '已开展' ELSE '未开展' END AS BUCKET_NAME,
+            COUNT(d.INDICATOR_CODE) AS BUCKET_VALUE
+        FROM <include refid="RootSource"/> d
+        WHERE <include refid="RootScope"/>
+          AND EXISTS (SELECT 1 FROM TSGZ_INDICATOR_DATA f
+            WHERE <include refid="MeasureIdentity"/> AND f.INDICATOR_CODE = '2010104'
+              AND f.INDICATOR_VALUE IN ('三级', '四级', '五级'))
+        GROUP BY BUCKET_NAME ORDER BY BUCKET_NAME
+    </select>
+    <select id="directDistribution" resultMap="Bucket">
+        SELECT <include refid="MeasureValue"/> AS BUCKET_NAME,
+        <choose>
+            <when test="metricKind == 'ORG_COUNT' or metricKind == 'MAP' and group.code != '1120100'">COUNT(DISTINCT d.ORG_CODE)</when>
+            <otherwise><choose><when test="group.code == '1010000'">COUNT(*)</when><otherwise>COUNT(d.INDICATOR_CODE)</otherwise></choose></otherwise>
+        </choose> AS BUCKET_VALUE
+        FROM <include refid="RootSource"/> d
+        LEFT JOIN <include refid="MeasureSource"/> f ON <include refid="MeasureIdentity"/> AND f.INDICATOR_CODE = #{measureCode}
+        WHERE <include refid="RootScope"/>
+        <if test="measureCode == '1060603'">
+            AND EXISTS (SELECT 1 FROM TSGZ_INDICATOR_DATA trading
+                WHERE trading.ORG_CODE = d.ORG_CODE AND trading.REPORT_YEAR = d.REPORT_YEAR
+                  AND COALESCE(trading.REPORT_VERSION, '') = COALESCE(d.REPORT_VERSION, '')
+                  AND COALESCE(trading.REPORT_PERIOD, '') = COALESCE(d.REPORT_PERIOD, '')
+                  AND COALESCE(trading.PARENT_ID, '') = COALESCE(d.PARENT_ID, '')
+                  AND trading.INDICATOR_CODE = '1060601' AND trading.INDICATOR_VALUE = '是')
+        </if>
+        <if test="group.code == '1080100' and measureCode == '1080105'">
+            AND NULLIF(TRIM(f.INDICATOR_VALUE), '') IS NOT NULL
+        </if>
+        <if test="metricKind == 'TRADING'">
+            AND EXISTS (SELECT 1 FROM TSGZ_INDICATOR_DATA t WHERE t.ORG_CODE = d.ORG_CODE AND t.REPORT_YEAR = d.REPORT_YEAR
+                AND COALESCE(t.PARENT_ID, '') = COALESCE(d.PARENT_ID, '')
+                AND COALESCE(t.REPORT_VERSION, '') = COALESCE(d.REPORT_VERSION, '')
+                AND COALESCE(t.REPORT_PERIOD, '') = COALESCE(d.REPORT_PERIOD, '')
+                AND t.INDICATOR_CODE = '1090108' AND t.INDICATOR_VALUE = '是')
+        </if>
+        GROUP BY BUCKET_NAME ORDER BY BUCKET_VALUE DESC, BUCKET_NAME
+    </select>
+    <select id="distribution" resultMap="Bucket">
+        SELECT q.bucket AS BUCKET_NAME,
+        <choose>
+            <when test="metricKind == 'ORG_COUNT' or metricKind == 'MAP' and group.code != '1120100'">COUNT(DISTINCT q.ORG_CODE)</when>
+            <when test="metricKind == 'DATA_SUM' or metricKind == 'STORAGE_SUM' or metricKind == 'MAP_SUM' or metricKind == 'SUM_FIELDS' or metricKind == 'PERSONAL_SUM'">SUM(q.amount)</when>
+            <otherwise>COUNT(q.INDICATOR_CODE)</otherwise>
+        </choose> AS BUCKET_VALUE
+        FROM (
+            SELECT d.ID, d.ORG_CODE, d.INDICATOR_CODE,
+            <choose>
+                <when test="metricKind == 'SUM_FIELDS'">f.INDICATOR_CODE</when>
+                <when test="metricKind == 'STORAGE_SUM'">
+                    CASE WHEN MAX(CASE WHEN f.INDICATOR_VALUE = '境内' THEN 1 ELSE 0 END) = 1 AND MAX(CASE WHEN f.INDICATOR_VALUE = '境外' THEN 1 ELSE 0 END) = 1 THEN '境内外混合'
+                         ELSE COALESCE(MAX(f.INDICATOR_VALUE), '未填报') END
+                </when>
+                <otherwise><include refid="MeasureValue"/></otherwise>
+            </choose> AS bucket,
+            <choose>
+                <when test="metricKind == 'DATA_SUM' or metricKind == 'STORAGE_SUM' or metricKind == 'MAP_SUM' or metricKind == 'PERSONAL_SUM'">
+                    COALESCE(MAX(CASE WHEN amount.INDICATOR_VALUE REGEXP '^-?[0-9]+([.][0-9]+)?$' THEN CAST(amount.INDICATOR_VALUE AS DECIMAL(38,8)) ELSE 0 END), 0)
+                </when>
+                <when test="metricKind == 'SUM_FIELDS'">MAX(CASE WHEN f.INDICATOR_VALUE REGEXP '^-?[0-9]+([.][0-9]+)?$' THEN CAST(f.INDICATOR_VALUE AS DECIMAL(38,8)) ELSE 0 END)</when>
+                <otherwise>0</otherwise>
+            </choose> AS amount
+            FROM <include refid="RootSource"/> d
+            LEFT JOIN <include refid="MeasureSource"/> f ON <include refid="MeasureIdentity"/>
+            AND <choose>
+                <when test="metricKind == 'SUM_FIELDS'">f.INDICATOR_CODE IN <foreach collection="measureCodes" item="code" open="(" separator="," close=")">#{code}</foreach></when>
+                <otherwise>(f.INDICATOR_CODE = #{measureCode}
+                    <if test="multiCodes.contains(measureCode)">OR (f.INDICATOR_CODE LIKE CONCAT(#{measureCode}, '%') AND SUBSTRING(f.INDICATOR_CODE, 8) REGEXP '^[0-9]+$')</if>)</otherwise>
+            </choose>
+            <if test="metricKind == 'DATA_SUM' or metricKind == 'STORAGE_SUM' or metricKind == 'MAP_SUM' or metricKind == 'PERSONAL_SUM'">
+                LEFT JOIN TSGZ_INDICATOR_DATA amount ON amount.ORG_CODE = d.ORG_CODE AND amount.REPORT_YEAR = d.REPORT_YEAR
+                    AND COALESCE(amount.REPORT_VERSION, '') = COALESCE(d.REPORT_VERSION, '')
+                    AND COALESCE(amount.REPORT_PERIOD, '') = COALESCE(d.REPORT_PERIOD, '')
+                    AND COALESCE(amount.PARENT_ID, '') = COALESCE(d.PARENT_ID, '')
+                    AND amount.INDICATOR_CODE = <choose><when test="metricKind == 'MAP_SUM'">'1120105'</when><when test="metricKind == 'PERSONAL_SUM'">'1100104'</when><otherwise>'1100103'</otherwise></choose>
+            </if>
+            WHERE <include refid="RootScope"/>
+            <if test="metricKind == 'TRADING'">
+                AND EXISTS (SELECT 1 FROM TSGZ_INDICATOR_DATA t WHERE t.ORG_CODE = d.ORG_CODE AND t.REPORT_YEAR = d.REPORT_YEAR
+                    AND COALESCE(t.PARENT_ID, '') = COALESCE(d.PARENT_ID, '')
+                    AND COALESCE(t.REPORT_VERSION, '') = COALESCE(d.REPORT_VERSION, '')
+                    AND COALESCE(t.REPORT_PERIOD, '') = COALESCE(d.REPORT_PERIOD, '')
+                    AND t.INDICATOR_CODE = '1090108' AND t.INDICATOR_VALUE = '是')
+            </if>
+            GROUP BY d.ID, d.ORG_CODE, d.INDICATOR_CODE
+            <if test="metricKind != 'STORAGE_SUM'">, bucket</if>
+        ) q GROUP BY q.bucket ORDER BY BUCKET_VALUE DESC, q.bucket
+    </select>
+    <!-- Collapse legitimate institution-level categories by ORG_CODE, never by a display value. -->
+    <sql id="OrganizationBuckets">
+        SELECT d.ORG_CODE,
+        <choose>
+            <when test="group.code == '1100000'">
+                CASE WHEN MAX(CASE WHEN e.INDICATOR_VALUE = '是' AND NULLIF(f.INDICATOR_VALUE, '') IS NOT NULL
+                    AND f.INDICATOR_VALUE NOT IN ('无', '未开展') THEN 1 ELSE 0 END) = 1 THEN '开展' ELSE '未开展' END
+            </when>
+            <when test="group.code == '2010300'">
+                CASE WHEN MAX(CASE WHEN f.INDICATOR_VALUE LIKE CONCAT(#{reportYear}, '-%') THEN 1 ELSE 0 END) = 1
+                    THEN '已开展' ELSE '未开展' END
+            </when>
+            <otherwise>
+                CASE WHEN MAX(CASE WHEN d.INDICATOR_VALUE = '内部审计' THEN 1 ELSE 0 END) = 1
+                           AND MAX(CASE WHEN d.INDICATOR_VALUE = '外部审计' THEN 1 ELSE 0 END) = 1 THEN '内部和外部'
+                    WHEN MAX(CASE WHEN d.INDICATOR_VALUE = '内部审计' THEN 1 ELSE 0 END) = 1 THEN '内部审计'
+                    WHEN MAX(CASE WHEN d.INDICATOR_VALUE = '外部审计' THEN 1 ELSE 0 END) = 1 THEN '外部审计'
+                    WHEN MAX(CASE WHEN d.INDICATOR_VALUE = '未开展' THEN 1 ELSE 0 END) = 1 THEN '未开展'
+                    ELSE '未填报' END
+            </otherwise>
+        </choose> AS bucket
+        FROM <include refid="RootSource"/> d
+        <if test="group.code == '1100000'">
+            LEFT JOIN TSGZ_INDICATOR_DATA e ON e.ORG_CODE = d.ORG_CODE AND e.REPORT_YEAR = d.REPORT_YEAR
+                AND COALESCE(e.REPORT_VERSION, '') = COALESCE(d.REPORT_VERSION, '')
+                AND COALESCE(e.REPORT_PERIOD, '') = COALESCE(d.REPORT_PERIOD, '')
+                AND COALESCE(e.PARENT_ID, '') = COALESCE(d.PARENT_ID, '') AND e.INDICATOR_CODE = '1100301'
+            LEFT JOIN TSGZ_INDICATOR_DATA f ON f.ORG_CODE = d.ORG_CODE AND f.REPORT_YEAR = d.REPORT_YEAR
+                AND COALESCE(f.REPORT_VERSION, '') = COALESCE(d.REPORT_VERSION, '')
+                AND COALESCE(f.REPORT_PERIOD, '') = COALESCE(d.REPORT_PERIOD, '')
+                AND COALESCE(f.PARENT_ID, '') = COALESCE(d.PARENT_ID, '') AND f.INDICATOR_CODE = '1100302'
+        </if>
+        <if test="group.code == '2010300'">
+            LEFT JOIN TSGZ_INDICATOR_DATA f ON f.ORG_CODE = d.ORG_CODE AND f.REPORT_YEAR = d.REPORT_YEAR
+                AND COALESCE(f.REPORT_VERSION, '') = COALESCE(d.REPORT_VERSION, '')
+                AND COALESCE(f.REPORT_PERIOD, '') = COALESCE(d.REPORT_PERIOD, '')
+                AND COALESCE(f.PARENT_ID, '') = COALESCE(d.PARENT_ID, '') AND f.INDICATOR_CODE = '2010303'
+        </if>
+        WHERE <include refid="BaseRootScope"/> GROUP BY d.ORG_CODE
+        <if test="group.code == '1100000'">HAVING MAX(CASE WHEN e.INDICATOR_VALUE = '是' THEN 1 ELSE 0 END) = 1</if>
+    </sql>
+    <select id="organizationDistribution" resultMap="Bucket">
+        SELECT classified.bucket AS BUCKET_NAME, COUNT(classified.ORG_CODE) AS BUCKET_VALUE
+        FROM (<include refid="OrganizationBuckets"/>) classified
+        <if test="organizationFilter != null">WHERE classified.bucket = #{organizationFilter.value}</if>
+        GROUP BY classified.bucket ORDER BY BUCKET_VALUE DESC, BUCKET_NAME
+    </select>
+    <select id="options" resultMap="Bucket">
+        SELECT <choose><when test="measureCode == '1120102'">CASE WHEN NULLIF(f.REMARK, '') IS NOT NULL THEN CONCAT(f.INDICATOR_VALUE, ' / ', f.REMARK) ELSE f.INDICATOR_VALUE END</when><otherwise>f.INDICATOR_VALUE</otherwise></choose> AS BUCKET_NAME, COUNT(f.INDICATOR_CODE) AS BUCKET_VALUE
+        FROM <include refid="RootSource"/> d JOIN <include refid="MeasureSource"/> f ON <include refid="MeasureIdentity"/>
+          AND (f.INDICATOR_CODE = #{measureCode}
+            <if test="multiCodes.contains(measureCode)">OR (f.INDICATOR_CODE LIKE CONCAT(#{measureCode}, '%') AND SUBSTRING(f.INDICATOR_CODE, 8) REGEXP '^[0-9]+$')</if>)
+        WHERE <include refid="RootScope"/> AND NULLIF(f.INDICATOR_VALUE, '') IS NOT NULL
+        GROUP BY BUCKET_NAME ORDER BY BUCKET_NAME
+    </select>
+</mapper>

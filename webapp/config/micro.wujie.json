@@ -1,0 +1,14 @@
+{
+  "USE_MICRO_FRAME": "koca",
+  "MICRO_APPS": [
+    {
+      "name": "admin-basic",
+      "entries": {
+        "dev": "//localhost:6200/admin-basic/",
+        "prod": "/admin-basic/"
+      },
+      "prefixPath": "#/admin-basic",
+      "alive": true
+    }
+  ]
+}

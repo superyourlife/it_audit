@@ -1,0 +1,6 @@
+.rs-query-table {
+  & .rs-table-select {
+    height: calc(100% - 70px);
+    overflow-y: hidden;
+  }
+}

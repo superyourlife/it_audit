@@ -1,0 +1,46 @@
+# ===== 操作系统 =====
+.DS_Store
+Thumbs.db
+desktop.ini
+
+# ===== 编辑器 / IDE =====
+# 注意：.idea/ 目前没有任何被跟踪的文件，可以整体忽略
+.idea/
+*.iml
+*.ipr
+*.iws
+.vscode/
+.settings/
+.classpath
+.project
+*.swp
+*.swo
+
+# ===== Java / Maven 构建产物 =====
+target/
+*.class
+.flattened-pom.xml
+dependency-reduced-pom.xml
+*.log
+logs/
+
+# ===== 前端依赖与产物 =====
+# webapp/ 有自己的 .gitignore 管细节，这两条兜住以后新增的子项目
+node_modules/
+dist/
+dist.zip
+
+# ===== 本地覆盖配置 =====
+# webapp/.env、.env.development、.env.production、.env.test 是团队约定提交的，不在这里忽略；
+# 只挡本地私有覆盖文件。
+webapp/.env.local
+webapp/.env.*.local
+
+docs_local/
+
+application.pid
+application.port
+application-management.port
+
+# ===== 本地 Codex skill =====
+.agents/skills/koca-backend-deploy

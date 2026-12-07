@@ -1,0 +1,14 @@
+.code-editor {
+  .el-scrollbar__view {
+    height: 100%;
+  }
+}
+.code-box {
+  position: relative;
+  height: 100%;
+  .fullscreen-icon {
+    position: absolute;
+    right: 0;
+    top: 0;
+  }
+}

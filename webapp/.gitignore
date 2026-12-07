@@ -1,0 +1,32 @@
+.DS_Store
+node_modules/
+dist/
+html/
+.zip
+npm-debug.log*
+yarn-debug.log*
+yarn-error.log*
+**/*.log
+# Editor directories and files
+.idea
+.vscode
+*.suo
+*.ntvs*
+*.njsproj
+*.sln
+*.local
+*.eslintignore
+# package-lock.json
+yarn.lock
+# vue.config.js
+
+.pnpm-store
+.eslintrc-auto-import.json
+components.d.ts
+public/APP_INFO.json
+public/_app.config.js
+public/resource/libs/browser.js
+types/auto-import.d.ts
+
+.workbuddy
+.claude

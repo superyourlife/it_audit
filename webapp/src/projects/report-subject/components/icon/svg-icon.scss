@@ -1,0 +1,10 @@
+.rs-svg-icon {
+  width: 14px;
+  min-width: 14px;
+  height: 14px;
+  // 图标基线问题
+  vertical-align: middle;
+  // 定义svg图标颜色，currentColor是一个变量，表示当前元素的color值，如果当前元素未设置color值，则从父元素继承
+  fill: currentColor;
+  overflow: hidden;
+}

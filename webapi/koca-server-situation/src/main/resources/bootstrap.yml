@@ -1,0 +1,72 @@
+spring:
+  application:
+    name: koca-server-situation
+  main:
+    allow-circular-references: true # workflow组件内部存在循环依赖，需在bootstrap阶段开启，放nacos中可能不生效
+  cloud:
+    nacos:
+      config:
+        server-addr: 192.168.75.13:8848
+        file-extension: yaml
+        namespace: 8c5a2fc4-ad29-4f05-998b-0b0cf1343422
+        extension-configs:
+          - data-id: amc.yml
+            group: DEFAULT_GROUP
+            refresh: true
+          - data-id: email.yml
+            group: DEFAULT_GROUP
+            refresh: true
+          - data-id: es.yml
+            group: DEFAULT_GROUP
+            refresh: true
+          - data-id: jdbc.yml
+            group: DEFAULT_GROUP
+            refresh: true
+          - data-id: mybatis.yml
+            group: DEFAULT_GROUP
+            refresh: true
+          - data-id: otherconfig.yml
+            group: DEFAULT_GROUP
+            refresh: true
+          - data-id: quartz.yml
+            group: DEFAULT_GROUP
+            refresh: true
+          - data-id: redis.yml
+            group: DEFAULT_GROUP
+            refresh: true
+          - data-id: registry.yml
+            group: DEFAULT_GROUP
+            refresh: true
+          - data-id: workflow.yml
+            group: DEFAULT_GROUP
+            refresh: true
+          - data-id: custom-config.yml
+            group: DEFAULT_GROUP
+            refresh: true
+          - data-id: biz-log.yml
+            group: DEFAULT_GROUP
+            refresh: true
+          - data-id: fileSync.yml
+            group: DEFAULT_GROUP
+            refresh: true
+logging:
+  level:
+    # 配置 Feign 接口所在的包为 DEBUG 级别
+    com.example.feign.client: DEBUG  # 替换为你的 Feign 接口所在包路径
+mybatis:
+  configuration:
+    log-impl: org.apache.ibatis.logging.stdout.StdOutImpl
+
+work-notice:
+  # 数据填报通知截止状态检查任务，默认每天凌晨1点执行
+  close-expired-cron: "0 0 1 * * ?"
+
+warn-notice:
+  # 新版预警通报逾期状态维护任务，默认每天凌晨1点10分执行
+  refresh-overdue-cron: "0 10 1 * * ?"
+
+# 互联网部署启用；同一集群各节点从部署密钥配置取得同一把 SM2 私钥。
+data-report:
+  transport:
+    enabled: ${FILL_TRANSPORT_ENABLED:false}
+    sm2-private-key: ${FILL_TRANSPORT_SM2_PRIVATE_KEY:b6fe6f0f6d4296c5a1475436ef534afcacfb7f96567a0c8e117c82e5a501bd83}

@@ -1,0 +1,33 @@
+.bi-table-wrapper {
+  .kui-table {
+    // 表头字体颜色
+    --kui-table-header-font-color: var(--bi-primary-font-color);
+    // 表格行字体颜色
+    --el-table-text-color: var(--bi-secondary-font-color);
+    // 表格头背景色
+    --kui-table-header-bg: var(--bi-background-color);
+    // 表格整体背景色
+    --el-table-bg-color: var(--bi-background-color);
+    // 表格行背景色
+    --el-table-tr-bg-color: var(--bi-background-color);
+    // 表格整体边框颜色
+    --el-table-border-color: var(--bi-border-color);
+    // 表格行hover颜色
+    --kui-table-row-hover-bg-color: var(--bi-hover-background-color);
+    // 表格行选中颜色
+    --kui-table-current-row-bg-color:  var(--bi-hover-background-color);
+    .fake-index {
+      width: 18px;
+      height: 20px;
+      background-repeat: no-repeat;
+      background-size: 18px 60px;
+      background-image: url(../../../assets/img/medal.png);
+      &-2 {
+        background-position: 0 -20px;
+      }
+      &-3 {
+        background-position: 0 -40px;
+      }
+    }
+  }
+}

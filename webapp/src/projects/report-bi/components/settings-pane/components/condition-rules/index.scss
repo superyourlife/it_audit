@@ -1,0 +1,32 @@
+.condition-rules {
+  &-list {
+    &-item {
+      display: flex;
+      align-items: center;
+      flex-shrink: 0;
+      height: 28px;
+      cursor: pointer;
+      padding: 0 8px;
+      border-radius: 8px;
+      font-size: 12px;
+      user-select: none;
+      width: 100%;
+      background: var(--kui-color-secondary-l2);
+      color: var(--el-color-primary);
+      margin-top: 8px;
+      .label {
+        margin-right: auto;
+      }
+      .item-icon {
+        margin-right: 6px;
+        display: none;
+      }
+      &:hover {
+        background: var(--kui-color-secondary-l2);
+        .item-icon {
+          display: inline-block;
+        }
+      }
+    }
+  }
+}

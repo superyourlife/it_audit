@@ -1,0 +1,9 @@
+.bi-text {
+  display: flex;
+  align-items: center;
+  color: var(--bi-primary-font-color);
+  padding: 0 12px;
+  &-content {
+    flex: 1;
+  }
+}

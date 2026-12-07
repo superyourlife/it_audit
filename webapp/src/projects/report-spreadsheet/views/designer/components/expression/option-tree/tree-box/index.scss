@@ -1,0 +1,38 @@
+.tree-box {
+  height: 100%;
+  border-bottom: 1px solid #edf0f6;
+  .title {
+    margin-bottom: 6px;
+  }
+  .wrap {
+    height: calc(100% - 30px);
+    overflow: auto;
+    border-right: 1px solid #edf0f6;
+    .expr-tree {
+      padding: 0 8px;
+      .expr-option-node {
+        width: 100%;
+        .label {
+          width: 100%;
+          display: flex;
+          align-items: center;
+          flex: 0 0 1;
+          overflow: hidden;
+          text-overflow: ellipsis;
+          white-space: nowrap;
+        }
+      }
+      .el-tree-node {
+        > .el-tree-node__content {
+          height: 24px;
+        }
+        &.is-current {
+          > .el-tree-node__content {
+            background-color: #ebf3ff;
+            color: #0066ff;
+          }
+        }
+      }
+    }
+  }
+}

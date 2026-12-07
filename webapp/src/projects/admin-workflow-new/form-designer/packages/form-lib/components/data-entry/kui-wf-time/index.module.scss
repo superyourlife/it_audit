@@ -1,0 +1,12 @@
+.wf-time {
+  :global {
+    .el-form-item__content {
+      .el-tooltip__trigger:nth-child(1) {
+        flex: 1;
+      }
+      .kui-time-picker {
+        width: 100% !important;
+      }
+    }
+  }
+}

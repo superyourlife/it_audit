@@ -1,0 +1,47 @@
+.query-builder {
+  background: #fff;
+  border-radius: 4px;
+  padding: 8px;
+  width: 100%;
+  overflow-x: auto;
+
+  .custom-tree-node {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    width: 100%;
+    padding: 8px 0;
+    gap: 16px;
+
+    .filter {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex: 1;
+      flex-wrap: wrap;
+
+      .gap {
+        min-width: 120px;
+      }
+    }
+
+    .kui-button-group {
+      flex-shrink: 0;
+    }
+  }
+}
+
+:deep(.kui-tree-node) {
+  padding: 4px 0;
+  width: 100%;
+}
+
+:deep(.kui-tree-node__content) {
+  width: 100%;
+  height: auto;
+  padding: 0;
+}
+
+:deep(.kui-tree-node__expand-icon) {
+  padding: 0 4px;
+}

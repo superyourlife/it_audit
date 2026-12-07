@@ -1,0 +1,39 @@
+.rs-subject-configure {
+  height: 100%;
+
+  #pane-structPreview {
+    height: 100%;
+
+    & .fields-list {
+      height: 100%;
+    }
+  }
+
+  & .cache-area {
+    display: flex;
+    align-items: center;
+    font-size: 14px;
+    margin-left: 16px;
+
+    & .tip {
+      margin-left: 6px;
+    }
+
+    &.cache-open {
+      & .clean-cache {
+        display: inline-flex;
+        align-items: center;
+        margin-left: 12px;
+        cursor: pointer;
+
+        & .el-icon {
+          margin-right: 4px;
+        }
+      }
+      & .tip,
+      .clean-cache {
+        color: var(--el-color-primary);
+      }
+    }
+  }
+}

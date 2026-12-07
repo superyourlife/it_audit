@@ -1,0 +1,51 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
+        "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.szkingdom.module.custom.ssoLogin.dao.ZzjsWeChatExternalIdentityDao">
+
+    <resultMap id="externalIdentity" type="com.szkingdom.module.custom.ssoLogin.model.ZzjsWeChatExternalIdentity">
+        <result column="provider" property="provider" jdbcType="VARCHAR"/>
+        <result column="external_user_id" property="externalUserId" jdbcType="VARCHAR"/>
+        <result column="local_user_no" property="localUserNo" jdbcType="VARCHAR"/>
+        <result column="binding_status" property="bindingStatus" jdbcType="VARCHAR"/>
+        <result column="create_time" property="createTime" jdbcType="TIMESTAMP"/>
+        <result column="update_time" property="updateTime" jdbcType="TIMESTAMP"/>
+        <result column="last_login_time" property="lastLoginTime" jdbcType="TIMESTAMP"/>
+    </resultMap>
+
+    <select id="getByExternalUserId" resultMap="externalIdentity">
+        SELECT provider,
+               external_user_id,
+               local_user_no,
+               binding_status,
+               create_time,
+               update_time,
+               last_login_time
+        FROM tsgz_user_external_identity
+        WHERE provider = #{provider, jdbcType=VARCHAR}
+          AND external_user_id = #{externalUserId, jdbcType=VARCHAR}
+    </select>
+
+    <insert id="insert" parameterType="com.szkingdom.module.custom.ssoLogin.model.ZzjsWeChatExternalIdentity">
+        INSERT INTO tsgz_user_external_identity
+        (provider, external_user_id, local_user_no, binding_status,
+         create_time, update_time, last_login_time)
+        VALUES
+        (#{provider, jdbcType=VARCHAR},
+         #{externalUserId, jdbcType=VARCHAR},
+         #{localUserNo, jdbcType=VARCHAR},
+         #{bindingStatus, jdbcType=VARCHAR},
+         #{createTime, jdbcType=TIMESTAMP},
+         #{updateTime, jdbcType=TIMESTAMP},
+         #{lastLoginTime, jdbcType=TIMESTAMP})
+    </insert>
+
+    <update id="updateLastLoginTime">
+        UPDATE tsgz_user_external_identity
+        SET last_login_time = #{lastLoginTime, jdbcType=TIMESTAMP},
+            update_time = #{lastLoginTime, jdbcType=TIMESTAMP}
+        WHERE provider = #{provider, jdbcType=VARCHAR}
+          AND external_user_id = #{externalUserId, jdbcType=VARCHAR}
+    </update>
+
+</mapper>

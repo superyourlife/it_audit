@@ -1,0 +1,40 @@
+.setter-group {
+  padding: 0 20px;
+  margin-top: 20px;
+  //
+  border-top: 1px solid #ebeef5;
+  &.is-collapsed {
+    .setter-group-list-wrapper {
+      grid-template-rows: 0fr;
+    }
+    :global(.kui-icon-caret-top-fill) {
+      rotate: 180deg;
+      color: rgba(0,0,0,0.42);
+    }
+  }
+  &-name {
+    margin-top: 8px;
+    height: 32px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    cursor: pointer;
+    font-size: 14px;
+    font-weight: bold;
+    :global(.kui-icon-caret-top-fill) {
+      transition: all 0.3s;
+      color: rgba(0,0,0,0.42);
+    }
+  }
+  .setter-group-list-wrapper {
+    display: grid;
+    grid-template-rows: 1fr;
+    transition: all 0.3s;
+    overflow: hidden;
+
+    .setter-group-list {
+      min-height: 0;
+      overflow: hidden;
+    }
+  }
+}

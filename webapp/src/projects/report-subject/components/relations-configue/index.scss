@@ -1,0 +1,14 @@
+.joinFields-configue {
+  & .join-type-item {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+
+    & .rs-svg-icon {
+      margin-right: 6px;
+    }
+  }
+  .el-form-item__content .table-edit-wrapper {
+    width: 100%;
+  }
+}

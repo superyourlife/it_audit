@@ -1,0 +1,11 @@
+.wf-number {
+  margin-right: 0 !important;
+  padding: 0 18px !important;
+  :global {
+    .el-form-item__content {
+      .kui-input-number {
+        flex: 1;
+      }
+    }
+  }
+}

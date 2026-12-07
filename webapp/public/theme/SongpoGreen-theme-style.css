@@ -1,0 +1,179 @@
+/*  组件库变量配置 */
+[data-theme="SongpoGreen"]:root {
+  color-scheme: SongpoGreen;
+  /* --el-color-primary-light-9: #00a8d8 !important; */
+  --el-color-primary-light-3: #3375b9 !important;
+  --el-color-primary-light-5: #2a598a !important;
+  --el-color-primary-light-7: #213d5b !important;
+  --el-color-primary-light-8: #1d3043 !important;
+  --el-color-primary-light-9: #18222c !important;
+  /*--el-color-primary-dark-2: #66b1ff;
+  --el-color-success: #67c23a;
+  --el-color-success-light-3: #4e8e2f;
+  --el-color-success-light-5: #3e6b27;
+  --el-color-success-light-7: #2d481f;
+  --el-color-success-light-8: #25371c;
+  --el-color-success-light-9: #1c2518;
+  --el-color-success-dark-2: #85ce61;
+  --el-color-warning: #e6a23c;
+  --el-color-warning-light-3: #a77730;
+  --el-color-warning-light-5: #7d5b28;
+  --el-color-warning-light-7: #533f20;
+  --el-color-warning-light-8: #3e301c;
+  --el-color-warning-light-9: #292218;
+  --el-color-warning-dark-2: #ebb563;
+  --el-color-danger: #f56c6c;
+  --el-color-danger-light-3: #b25252;
+  --el-color-danger-light-5: #854040;
+  --el-color-danger-light-7: #582e2e;
+  --el-color-danger-light-8: #412626;
+  --el-color-danger-light-9: #2b1d1d;
+  --el-color-danger-dark-2: #f78989;
+  --el-color-error: #f56c6c;
+  --el-color-error-light-3: #b25252;
+  --el-color-error-light-5: #854040;
+  --el-color-error-light-7: #582e2e;
+  --el-color-error-light-8: #412626;
+  --el-color-error-light-9: #2b1d1d;
+  --el-color-error-dark-2: #f78989;
+  --el-color-info: #909399;
+  --el-color-info-light-3: #6b6d71;
+  --el-color-info-light-5: #525457;
+  --el-color-info-light-7: #393a3c;
+  --el-color-info-light-8: #2d2d2f;
+  --el-color-info-light-9: #202121;
+  --el-color-info-dark-2: #a6a9ad;*/
+  /* --el-box-shadow: 0px 12px 32px 4px rgba(0, 0, 0, 0.36), 0px 8px 20px rgba(0, 0, 0, 0.72);
+  --el-box-shadow-light: 0px 0px 12px rgba(0, 0, 0, 0.72);
+  --el-box-shadow-lighter: 1px 0px 3px rgba(0, 0, 0, 0.2);
+  --el-box-shadow-dark: 0px 16px 48px 16px rgba(0, 0, 0, 0.72), 0px 12px 32px #000000,
+    0px 8px 16px -8px #000000; */
+  /*--el-bg-color-page: #0a0a0a;*/
+  --el-bg-color: var(--el-fill-color-blank);
+  --el-bg-color-overlay: #0c4054;
+  --el-text-color-primary: #ffffff;
+  --el-text-color-regular: rgba(255, 255, 255, 0.7);
+  --el-text-color-secondary: rgba(255, 255, 255, 0.55);
+  --el-text-color-placeholder: rgba(255, 255, 255, 0.33);
+  --el-text-color-disabled: rgba(255, 255, 255, 0.2);
+  --el-border-color-darker: #007ba1;
+  --el-border-color-dark: #073b50;
+  --el-border-color: #006584;
+  --el-border-color-light: #093b4f;
+  --el-border-color-lighter: #00455a;
+  --el-border-color-extra-light: #005068;
+  --el-fill-color: #005a75;
+  --el-fill-color-light: #006584;
+  --el-fill-color-lighter: #073b50;
+  --el-fill-color-extra-light: #0a394c;
+  --el-fill-color-extra-lighter: #0a2e3e;
+  --el-fill-color-dark: #005068;
+  --el-fill-color-darker: #005a75;
+  --el-fill-color-blank: #0b3242;
+
+  --el-mask-color: rgba(0, 0, 0, 0.5);
+  /*--el-mask-color-extra-light: rgba(0, 0, 0, 0.3); */
+
+  /* 为首页svg 图片设置的变量 */
+  --home-svg-border-color: var(--el-fill-color-lighter);
+}
+
+/*  组件库变量配置 */
+
+[data-theme="SongpoGreen"]:root {
+  --layout-main-bg: #0b242e;
+  --header-bg-color: var(--el-fill-color-blank) !important;
+  --header-box-shadow: 0px 1px 3px rgba(0, 0, 0, 0.2) !important;
+  --sider-bg-color: var(--header-bg-color);
+  /* koca ui 组件库 */
+  --tabnav-bgcolor-active: var(--layout-main-bg);
+  --tabnav-fontcolor: var(--el-text-color-placeholder);
+  --tabnav-fontcolor-active: #fff;
+
+  /* --tabnav-divider-color: #dadada; */
+  --tabnav-remove-color: #fff;
+  --multiple-bgcolor: var(--el-fill-color-extra-lighter);
+  --multiple-right-icon-color: var(--kui-color-primary);
+  --multiple-right-divider-color: var(--el-border-color);
+  --text-color: #ffffffb3;
+}
+
+[data-theme="SongpoGreen"]:root body[layout="mix"] .sidebar-container {
+  /* --sider-bg-color: var(--el-fill-color-blank) !important; */
+  --menu-font-color: var(--el-text-color-regular) !important;
+  --menu-children-font-color: var(--el-text-color-secondary) !important;
+  --menu-icon-color: var(--el-text-color-secondary) !important;
+  --menu-arrow-icon-color: var(--el-text-color-placeholder) !important;
+  --menu-item-bg-hover-color: var(--el-fill-color-lighter) !important;
+  --menu-font-hover-color: unset !important;
+}
+
+[data-theme="SongpoGreen"]:root body[layout="sidebar"] {
+  --multiple-bgcolor: var(--el-fill-color-blank) !important;
+  .horizontal-header {
+    --header-bg-color: var(--el-fill-color-blank) !important;
+    --header-border-bottom: none;
+    --header-right-username-font-color: var(--el-text-color-regular) !important;
+  }
+  .sidebar-container {
+    --header-logo-title-color: var(--el-text-color-primary);
+    --sider-bg-color: var(--el-fill-color-blank) !important;
+    --sider-bg-image: none !important;
+    --menu-font-color: var(--el-text-color-regular) !important;
+    --menu-children-font-color: var(--el-text-color-secondary) !important;
+    --menu-icon-color: var(--el-text-color-secondary) !important;
+    --menu-arrow-icon-color: var(--el-text-color-placeholder) !important;
+    --menu-item-bg-hover-color: var(--el-fill-color-lighter) !important;
+    --menu-font-hover-color: unset !important;
+    --menu-item-bg-active-color: var(--kui-color-primary-l1);
+  }
+}
+
+[data-theme="SongpoGreen"]:root body[layout="mix-sidebar-sub"] .sidebar-container {
+  /* --sider-bg-color: var(--el-fill-color-blank) !important; */
+  --menu-font-color: var(--el-text-color-regular) !important;
+  --menu-children-font-color: var(--el-text-color-secondary) !important;
+  --menu-icon-color: var(--el-text-color-secondary) !important;
+  --menu-arrow-icon-color: var(--el-text-color-placeholder) !important;
+  --menu-item-bg-hover-color: var(--el-fill-color-lighter) !important;
+  --menu-font-hover-color: var(--el-text-color-regular) !important;
+  --sub-menu-item-font-color: var(--el-text-color-regular) !important;
+  --sub-menu-children-item-font-color: var(--el-text-color-secondary) !important;
+  --sub-menu-item-bg-hover-color: var(--el-fill-color-lighter) !important;
+  --sub-menu-item-font-hover-color: unset !important;
+  --menu-footer-font-color: var(--el-text-color-placeholder) !important;
+}
+
+[data-theme="SongpoGreen"]:root body[layout="mix-sidebar-sub-extend"] .sidebar-container {
+  /* --sider-bg-color: var(--el-fill-color-blank) !important; */
+  --menu-font-color: var(--el-text-color-regular) !important;
+  --menu-children-font-color: var(--el-text-color-secondary) !important;
+  --menu-icon-color: var(--el-text-color-secondary) !important;
+  --menu-arrow-icon-color: var(--el-text-color-placeholder) !important;
+  --menu-item-bg-hover-color: var(--el-fill-color-lighter) !important;
+  --menu-font-hover-color: var(--el-text-color-regular) !important;
+  --sub-menu-item-font-color: var(--el-text-color-regular) !important;
+  --sub-menu-item-bg-hover-color: var(--el-fill-color-lighter) !important;
+  --sub-menu-item-font-hover-color: unset !important;
+  --submenu-item-block-bg-color: var(--el-fill-color-extra-lighter) !important;
+  --submenu-item-block-font-color: var(--el-text-color-placeholder) !important;
+  --sub-menu-children-item-font-color: var(--el-text-color-secondary) !important;
+  --menu-footer-font-color: var(--el-text-color-placeholder) !important;
+}
+
+[data-theme="SongpoGreen"]:root body[layout="mix-sidebar-multi-level"] .sidebar-container {
+  /* --sider-bg-color: var(--el-fill-color-blank) !important; */
+  --menu-font-color: var(--el-text-color-regular) !important;
+  --menu-children-font-color: var(--el-text-color-secondary) !important;
+  --menu-icon-color: var(--el-text-color-secondary) !important;
+  --menu-arrow-icon-color: var(--el-text-color-placeholder) !important;
+  --menu-item-bg-hover-color: var(--el-fill-color-lighter) !important;
+  --menu-font-hover-color: var(--el-text-color-regular) !important;
+  --sub-menu-item-font-color: var(--el-text-color-regular) !important;
+  --sub-menu-item-bg-hover-color: var(--el-fill-color-lighter) !important;
+  --sub-menu-item-font-hover-color: unset !important;
+  --submenu-item-block-bg-color: var(--el-fill-color-extra-lighter) !important;
+  --submenu-item-block-font-color: var(--el-text-color-placeholder) !important;
+  --sub-menu-children-item-font-color: var(--el-text-color-secondary) !important;
+  --menu-footer-font-color: var(--el-text-color-placeholder) !important;
+}

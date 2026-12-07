@@ -1,0 +1,14 @@
+// 保持原型基础、框架适配和分类覆写的级联顺序。
+@use "./prototype/base" as prototype-base;
+@use "./prototype/ai" as prototype-ai;
+@use "./prototype/data" as prototype-data;
+@use "./prototype/system" as prototype-system;
+@use "./prototype/network" as prototype-network;
+@use "./prototype/integration" as prototype-integration;
+@use "./people";
+@use "./system";
+@use "./network";
+@use "./ai";
+@use "./data";
+@use "./audit";
+@use "./change";

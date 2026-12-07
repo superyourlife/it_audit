@@ -1,0 +1,16 @@
+publicHoistPattern:
+  - '*'
+strictPeerDependencies: false
+autoInstallPeers: true
+
+allowBuilds:
+  '@yzfe/vue-svgicon': true
+  bufferutil: true
+  canvas: true
+  core-js: true
+  es5-ext: true
+  esbuild: true
+  protobufjs: true
+  utf-8-validate: true
+  vue-demi: true
+  x-data-spreadsheet: true

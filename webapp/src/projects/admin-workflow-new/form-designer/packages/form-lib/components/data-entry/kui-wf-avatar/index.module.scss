@@ -1,0 +1,63 @@
+.avatar-uploader {
+  :global {
+    .kui-upload {
+      flex-shrink: 0 !important;
+      flex-grow: 0 !important;
+      .el-upload {
+        width: 150px;
+        height: 150px;
+        flex-shrink: 0;
+        flex-grow: 0;
+        border: 1px dashed #d9d9d9;
+        border-radius: 6px;
+        cursor: pointer;
+        position: relative;
+        overflow: hidden;
+        transition: var(--el-transition-duration-fast);
+      }
+
+      &:hover {
+        border-color: var(--kui-color-primary);
+      }
+    }
+    .el-upload-dragger {
+      padding: 0;
+      width: 100%;
+      height: 100%;
+    }
+    .el-upload-list__item-actions {
+      display: none;
+    }
+    .el-form-item__content {
+      align-items: flex-start;
+      flex-shrink: 0;
+    }
+  }
+  img {
+    width: 100%;
+    height: 100%;
+  }
+}
+
+.avatar-uploader-icon {
+  font-size: 28px;
+  color: #8c939d;
+  width: 100%;
+  height: 100%;
+  text-align: center;
+}
+
+.tips {
+  flex: 1;
+  display: flex;
+  justify-content: flex-start;
+  align-items: flex-start;
+  font-size: 12px;
+  color: #8e9085;
+  margin-left: 8px;
+}
+
+.avatar-wrapper {
+  width: 100%;
+  height: 100%;
+}

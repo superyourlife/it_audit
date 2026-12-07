@@ -1,0 +1,14 @@
+{
+  "withoutUmdDeps": {
+    "\u0000plugin-vue:export-helper": "latest",
+    "@szkingdom.koca/mobile-ui/components/swiper/index.vue": "latest",
+    "pinia": "latest",
+    "vue-demi": "latest",
+    "@vue/devtools-api": "latest"
+  },
+  "externalDeps": {
+    "lodash": "4.17.21",
+    "dayjs": "1.11.11"
+  },
+  "templateDeps": []
+}

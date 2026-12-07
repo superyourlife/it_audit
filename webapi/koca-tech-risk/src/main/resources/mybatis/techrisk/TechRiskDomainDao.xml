@@ -1,0 +1,167 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
+    "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.szkingdom.audit.module.techrisk.dao.TechRiskDomainDao">
+    <resultMap id="DomainMap" type="com.szkingdom.audit.module.techrisk.pojo.TechRiskDomain">
+        <id column="ID" property="id"/>
+        <result column="DOMAIN_NAME" property="domainName"/>
+        <result column="DOMAIN_CODE" property="domainCode"/>
+        <result column="DOMAIN_DESC" property="domainDesc"/>
+        <result column="DEFAULT_TIME_STRATEGY_ID" property="defaultTimeStrategyId"/>
+        <result column="STATE" property="state"/>
+        <result column="CREATED_USER_NO" property="createdUserNo"/>
+        <result column="GMT_CREATED" property="gmtCreated"/>
+        <result column="MODIFIED_USER_NO" property="modifiedUserNo"/>
+        <result column="GMT_MODIFIED" property="gmtModified"/>
+        <result column="REVISION" property="revision"/>
+    </resultMap>
+    <resultMap id="DomainVoMap" type="com.szkingdom.audit.module.techrisk.pojo.vo.TechRiskDomainVo"
+        extends="DomainMap">
+        <result column="OBJECT_COUNT" property="objectCount"/>
+        <result column="METRIC_COUNT" property="metricCount"/>
+        <result column="SCORE_METRIC_COUNT" property="scoreMetricCount"/>
+        <result column="STAT_METRIC_COUNT" property="statMetricCount"/>
+        <result column="STRATEGY_COUNT" property="strategyCount"/>
+        <result column="RATING_COUNT" property="ratingCount"/>
+        <result column="SCENE_COUNT" property="sceneCount"/>
+        <result column="MODEL_COUNT" property="modelCount"/>
+    </resultMap>
+    <sql id="columns">
+        D.ID, D.DOMAIN_NAME, D.DOMAIN_CODE, D.DOMAIN_DESC,
+        D.DEFAULT_TIME_STRATEGY_ID, D.STATE, D.CREATED_USER_NO, D.GMT_CREATED,
+        D.MODIFIED_USER_NO, D.GMT_MODIFIED, D.REVISION
+    </sql>
+    <select id="selectByQuery" resultMap="DomainVoMap">
+        SELECT
+        <include refid="columns"/>,
+        COALESCE(O.OBJECT_COUNT, 0) OBJECT_COUNT,
+        COALESCE(M.METRIC_COUNT, 0) METRIC_COUNT,
+        COALESCE(M.SCORE_METRIC_COUNT, 0) SCORE_METRIC_COUNT,
+        COALESCE(M.STAT_METRIC_COUNT, 0) STAT_METRIC_COUNT,
+        COALESCE(T.STRATEGY_COUNT, 0) STRATEGY_COUNT,
+        COALESCE(R.RATING_COUNT, 0) RATING_COUNT,
+        COALESCE(S.SCENE_COUNT, 0) SCENE_COUNT,
+        COALESCE(MO.MODEL_COUNT, 0) MODEL_COUNT
+        FROM TB_M_TR_DOMAIN D
+        LEFT JOIN (
+            SELECT O.DOMAIN_ID, COUNT(1) OBJECT_COUNT
+            FROM TB_M_TR_OBJECT O
+            WHERE O.STATE = '1'
+            GROUP BY O.DOMAIN_ID
+        ) O ON O.DOMAIN_ID = D.ID
+        LEFT JOIN (
+            SELECT M.DOMAIN_ID,
+                   COUNT(1) METRIC_COUNT,
+                   SUM(CASE WHEN M.METRIC_USAGE = 1 THEN 1 ELSE 0 END) SCORE_METRIC_COUNT,
+                   SUM(CASE WHEN M.METRIC_USAGE = 2 THEN 1 ELSE 0 END) STAT_METRIC_COUNT
+            FROM TB_M_TR_METRIC M
+            WHERE M.STATE = '1'
+            GROUP BY M.DOMAIN_ID
+        ) M ON M.DOMAIN_ID = D.ID
+        LEFT JOIN (
+            SELECT T.DOMAIN_ID, COUNT(1) STRATEGY_COUNT
+            FROM TB_M_TR_TIME_STRATEGY T
+            WHERE T.STATE = '1'
+            GROUP BY T.DOMAIN_ID
+        ) T ON T.DOMAIN_ID = D.ID
+        LEFT JOIN (
+            SELECT R.DOMAIN_ID, COUNT(1) RATING_COUNT
+            FROM TB_M_TR_RATING_STANDARD R
+            WHERE R.STATE = '1'
+            GROUP BY R.DOMAIN_ID
+        ) R ON R.DOMAIN_ID = D.ID
+        LEFT JOIN (
+            SELECT S.DOMAIN_ID, COUNT(1) SCENE_COUNT
+            FROM TB_M_TR_SCENE S
+            WHERE S.STATE = '1'
+            GROUP BY S.DOMAIN_ID
+        ) S ON S.DOMAIN_ID = D.ID
+        LEFT JOIN (
+            SELECT MO.DOMAIN_ID, COUNT(1) MODEL_COUNT
+            FROM TB_M_TR_MODEL MO
+            WHERE MO.STATE = '1'
+            <choose>
+                <when test="query.tenantId != null and query.tenantId != ''">
+                    AND MO.TENANT_ID = #{query.tenantId}
+                </when>
+                <otherwise>
+                    AND MO.TENANT_ID IS NULL
+                </otherwise>
+            </choose>
+            GROUP BY MO.DOMAIN_ID
+        ) MO ON MO.DOMAIN_ID = D.ID
+        <where>
+            <if test="query.keyword != null and query.keyword != ''">
+                AND (
+                    D.DOMAIN_NAME LIKE CONCAT('%', #{query.keyword}, '%')
+                    OR D.DOMAIN_CODE LIKE CONCAT('%', #{query.keyword}, '%')
+                )
+            </if>
+            <if test="query.state != null and query.state != ''">
+                AND D.STATE = #{query.state}
+            </if>
+        </where>
+        ORDER BY D.GMT_CREATED DESC
+    </select>
+    <select id="selectById" resultMap="DomainMap">
+        SELECT <include refid="columns"/>
+        FROM TB_M_TR_DOMAIN D
+        WHERE D.ID = #{id}
+    </select>
+    <!-- 同值更新获取领域行锁，避开金仓驱动对 SELECT FOR UPDATE 的改写。 -->
+    <update id="lockById">
+        UPDATE TB_M_TR_DOMAIN
+        SET REVISION = REVISION
+        WHERE ID = #{id}
+    </update>
+    <select id="selectByCode" resultMap="DomainMap">
+        SELECT <include refid="columns"/>
+        FROM TB_M_TR_DOMAIN D
+        WHERE D.DOMAIN_CODE = #{domainCode}
+    </select>
+    <insert id="insert">
+        INSERT INTO TB_M_TR_DOMAIN (
+            ID, DOMAIN_NAME, DOMAIN_CODE, DOMAIN_DESC, DEFAULT_TIME_STRATEGY_ID,
+            STATE, CREATED_USER_NO, GMT_CREATED, MODIFIED_USER_NO, GMT_MODIFIED, REVISION
+        ) VALUES (
+            #{entity.id}, #{entity.domainName}, #{entity.domainCode}, #{entity.domainDesc},
+            #{entity.defaultTimeStrategyId}, #{entity.state}, #{entity.createdUserNo},
+            #{entity.gmtCreated}, #{entity.modifiedUserNo}, #{entity.gmtModified},
+            #{entity.revision}
+        )
+    </insert>
+    <update id="update">
+        UPDATE TB_M_TR_DOMAIN
+        SET DOMAIN_NAME = #{entity.domainName},
+            DOMAIN_DESC = #{entity.domainDesc},
+            DEFAULT_TIME_STRATEGY_ID = #{entity.defaultTimeStrategyId},
+            STATE = #{entity.state},
+            MODIFIED_USER_NO = #{entity.modifiedUserNo},
+            GMT_MODIFIED = #{entity.gmtModified},
+            REVISION = REVISION + 1
+        WHERE ID = #{entity.id}
+        AND REVISION = #{entity.revision}
+    </update>
+    <delete id="delete">
+        DELETE FROM TB_M_TR_DOMAIN
+        WHERE ID = #{id}
+        AND REVISION = #{revision}
+    </delete>
+    <select id="countRelated" resultType="int">
+        SELECT
+            (SELECT COUNT(1) FROM TB_M_TR_OBJECT O
+                WHERE O.DOMAIN_ID = D.ID AND O.STATE = '1')
+            + (SELECT COUNT(1) FROM TB_M_TR_METRIC M
+                WHERE M.DOMAIN_ID = D.ID AND M.STATE = '1')
+            + (SELECT COUNT(1) FROM TB_M_TR_TIME_STRATEGY T
+                WHERE T.DOMAIN_ID = D.ID AND T.STATE = '1')
+            + (SELECT COUNT(1) FROM TB_M_TR_RATING_STANDARD R
+                WHERE R.DOMAIN_ID = D.ID AND R.STATE = '1')
+            + (SELECT COUNT(1) FROM TB_M_TR_SCENE S
+                WHERE S.DOMAIN_ID = D.ID AND S.STATE = '1')
+            + (SELECT COUNT(1) FROM TB_M_TR_MODEL MO
+                WHERE MO.DOMAIN_ID = D.ID AND MO.STATE = '1')
+        FROM TB_M_TR_DOMAIN D
+        WHERE D.ID = #{domainId}
+    </select>
+</mapper>

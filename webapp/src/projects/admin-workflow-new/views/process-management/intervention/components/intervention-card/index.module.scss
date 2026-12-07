@@ -1,0 +1,55 @@
+.intervention-card {
+  padding: 12px 0px;
+  height: 100%;
+  :global {
+    .kui-field {
+      .field-header {
+        border-bottom: none;
+      }
+      .field-body {
+        padding: 0;
+        padding-left: 20px;
+      }
+    }
+    .el-radio.is-bordered {
+      border-radius: 17px;
+      margin: 0 8px 8px 0;
+    }
+  }
+  .without-label {
+    :global {
+      .el-form-item__label {
+        display: none;
+      }
+      .el-form-item__content {
+        margin-left: 0 !important;
+      }
+    }
+  }
+  :global {
+    .el-form-item__content {
+      .kui-input,
+      .kui-select,
+      .el-checkbox-group {
+        width: 100%;
+      }
+    }
+  }
+  .required-field {
+    :global {
+      .field-title {
+        &::before {
+          content: "*";
+          margin-right: 4px;
+          color: var(--kui-color-danger);
+          font-size: 14px;
+        }
+      }
+    }
+  }
+}
+:global {
+  .kui-form > .el-scrollbar > .el-scrollbar__wrap > .el-scrollbar__view {
+    padding: 0px 20px;
+  }
+}

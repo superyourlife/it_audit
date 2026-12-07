@@ -1,0 +1,338 @@
+/* Vue/Element Plus integration only. The visual rules above are copied from the HTML. */
+.asset-page {
+  min-height: 100%;
+  width: 100%;
+  --el-color-primary: var(--blue);
+  --el-font-family: "Microsoft YaHei", "PingFang SC", Arial, sans-serif;
+  --el-font-size-base: 13px;
+  --el-border-color: var(--line);
+}
+.asset-page .selector-bar {
+  flex-wrap: wrap;
+}
+.asset-page .category-select.el-select {
+  width: 300px;
+  padding: 0;
+  border: 0;
+}
+.asset-page .category-select .el-select__wrapper {
+  min-height: 38px;
+  font-size: 14px;
+}
+.asset-page .year-controls {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+.asset-page .year-controls .el-select {
+  width: 108px;
+}
+.asset-page .year-controls .el-select__wrapper {
+  min-height: 30px;
+}
+.asset-page .filter-field {
+  width: 175px;
+  min-width: 0;
+}
+.asset-page .filter-field > span {
+  color: var(--muted);
+  font-size: 12px;
+}
+.asset-page .filter-field .el-select {
+  width: 100%;
+}
+.asset-page .filter-field .el-input__wrapper,
+.asset-page .filter-field .el-select__wrapper {
+  min-height: 34px;
+}
+.asset-page .filter-actions {
+  margin: 0;
+}
+.asset-page .filter-actions .el-button + .el-button {
+  margin-left: 0;
+}
+.asset-page .statistics-panel {
+  margin-bottom: 16px;
+  min-width: 0;
+}
+.asset-page .board-note {
+  color: var(--muted);
+  font-size: 11px;
+  line-height: 1.6;
+}
+.asset-page .year-table th,
+.asset-page .year-table td,
+.asset-page .net-metric-table th,
+.asset-page .net-metric-table td {
+  min-width: 0;
+  position: static;
+}
+.asset-page .year-table th,
+.asset-page .year-table td {
+  height: 54px;
+}
+.asset-page .field-title {
+  font-size: 13px;
+}
+.asset-page .field-option input:disabled {
+  cursor: default;
+}
+.asset-page .table-header .table-title {
+  margin: 0;
+}
+.asset-page .table-count {
+  display: inline-block;
+}
+.asset-page .table-card .el-table {
+  --el-table-header-bg-color: #f6f9fe;
+  --el-table-border-color: #dbe5f1;
+}
+.asset-page .table-card .el-table .cell {
+  line-height: 1.7;
+  font-size: 12px;
+}
+.asset-page .table-card .el-pagination {
+  margin: 0;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+}
+.asset-page .table-card .el-pagination button,
+.asset-page .table-card .el-pagination input {
+  min-width: 0;
+  padding: 0;
+}
+.asset-page .asset-chart {
+  min-width: 0;
+  position: relative;
+}
+.asset-page .asset-chart .chart-canvas {
+  width: 100%;
+  height: 100%;
+}
+.asset-page .asset-chart .chart-error {
+  font-size: 11px;
+  color: #9b741d;
+  line-height: 1.5;
+}
+.asset-page .asset-chart.is-embedded {
+  border: 0;
+  padding: 0;
+  background: transparent;
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+  flex: 1;
+}
+.asset-page .asset-chart.is-embedded .chart-canvas {
+  flex: 1;
+  min-height: 0;
+}
+.asset-page .map-layout .asset-chart {
+  background: #d6eef8;
+  border-radius: 6px;
+  min-height: 468px;
+}
+.asset-page .dashboard-scope {
+  font-size: 11px;
+  color: var(--muted);
+  margin: 8px 0 0;
+}
+.asset-page.sys-page .sys-board {
+  grid-template-rows: minmax(104px, auto) 360px 280px;
+}
+.asset-page .sys-card:disabled {
+  opacity: 1;
+}
+.asset-page .sys-panel .asset-chart {
+  min-height: 0;
+}
+.asset-page .sys-distribution .sys-chart {
+  min-height: 0;
+}
+.asset-page .sys-distribution-toolbar {
+  flex-wrap: wrap;
+}
+.asset-page .sys-distribution-footer {
+  height: auto;
+  min-height: 26px;
+}
+.asset-page.ai-page .ai-board {
+  height: auto;
+  grid-template-rows: minmax(300px, auto) minmax(280px, auto);
+}
+.asset-page .ai-bars {
+  max-height: 310px;
+  min-height: 210px;
+  justify-content: flex-start;
+}
+.asset-page.data-page .data-board {
+  height: auto;
+  grid-template-rows: minmax(300px, auto) minmax(210px, auto);
+}
+.asset-page .data-state-legend {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.asset-page .data-state-legend button {
+  border: 0;
+  background: transparent;
+  color: #607089;
+  font-size: 11px;
+  padding: 2px 4px;
+}
+.asset-page.net-page .net-room-grid {
+  height: auto;
+  display: grid;
+  grid-template-columns: minmax(0, 1.45fr) minmax(0, 1fr);
+  grid-template-rows: auto;
+}
+.asset-page.net-page .net-room-grid .net-card {
+  overflow: visible;
+  min-height: 390px;
+}
+.asset-page.net-page .net-room-grid .map-frame {
+  min-height: 320px;
+  height: 100%;
+}
+.asset-page.net-page .net-room-grid .net-level-chart {
+  min-height: 300px;
+}
+.asset-page .map-metric-controls {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px;
+}
+.asset-page .map-metric-controls .active {
+  background: #eaf2fe;
+  border-radius: 4px;
+}
+.asset-page .chart-grid .assessment-card {
+  min-height: 250px;
+}
+.asset-page .assessment-card .data-metric-main {
+  margin-top: 18px;
+}
+.asset-page .empty-note {
+  color: var(--muted);
+  font-size: 12px;
+  padding: 16px 0;
+}
+@media (max-width: 1400px) {
+  .asset-page .map-layout {
+    grid-template-columns: minmax(0, 1.2fr) minmax(380px, 1fr);
+  }
+  .asset-page.ai-page .ai-bottom {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .asset-page.data-page .data-board {
+    grid-template-columns: minmax(0, 1.62fr) minmax(280px, 0.68fr);
+  }
+  .asset-page.data-page .data-stack {
+    grid-column: 1;
+    grid-row: 1;
+  }
+  .asset-page.data-page .data-pair {
+    grid-column: 2;
+    grid-row: 1;
+  }
+  .asset-page.data-page .data-assess {
+    grid-column: 1 / -1;
+    grid-row: 2;
+  }
+}
+@media (max-width: 1150px) {
+  .asset-page.sys-page .sys-board {
+    grid-template-rows: auto auto auto;
+  }
+  .asset-page .sys-cards {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+  .asset-page .sys-card {
+    min-height: 100px;
+  }
+  .asset-page .sys-distribution {
+    grid-column: 1 / -1;
+    min-height: 340px;
+  }
+  .asset-page .sys-mode {
+    border-left: 0;
+  }
+  .asset-page .map-layout {
+    grid-template-columns: 1fr;
+  }
+  .asset-page .map-layout .asset-chart {
+    min-height: 360px;
+    height: 360px;
+  }
+  .asset-page .year-table th,
+  .asset-page .year-table td {
+    height: 48px;
+  }
+  .asset-page.net-page .net-room-grid {
+    grid-template-columns: 1fr;
+  }
+}
+@media (max-width: 800px) {
+  .asset-page .main {
+    padding: 14px;
+  }
+  .asset-page .selector-bar {
+    padding: 12px 14px;
+  }
+  .asset-page .selector-meta {
+    display: none;
+  }
+  .asset-page .section-head {
+    flex-wrap: wrap;
+  }
+  .asset-page .chart-grid,
+  .asset-page .chart-grid.three,
+  .asset-page.ai-page .ai-bottom,
+  .asset-page.data-page .data-board,
+  .asset-page.data-page .data-assess {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .asset-page.data-page .data-stack,
+  .asset-page.data-page .data-pair,
+  .asset-page.data-page .data-assess {
+    grid-column: auto;
+    grid-row: auto;
+  }
+  .asset-page .sys-mode,
+  .asset-page .sys-recovery {
+    border-left: 0;
+  }
+  .asset-page .sys-cards {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .asset-page.ai-page .ai-quad-grid {
+    grid-template-columns: 1fr;
+  }
+  .asset-page .ai-bars {
+    min-height: 100px;
+    max-height: 220px;
+  }
+  .asset-page .filter-field {
+    width: min(100%, 220px);
+    flex: 1 1 170px;
+  }
+  .asset-page .net-map-body {
+    grid-template-columns: 1fr;
+  }
+  .asset-page .net-metric-table th,
+  .asset-page .net-metric-table td {
+    height: 42px;
+  }
+  .asset-page .table-header {
+    flex-wrap: wrap;
+  }
+  .asset-page .year-table th,
+  .asset-page .year-table td {
+    padding: 0 8px;
+    font-size: 12px;
+    white-space: normal;
+  }
+}

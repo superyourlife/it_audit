@@ -1,0 +1,25 @@
+.bi-statstrend {
+  &-item {
+    color: var(--bi-primary-font-color);
+    font-size: 12px;
+    line-height: 1.5;
+    background: #f4f5f7;
+    border-radius: 5px;
+    &-wrapper {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      padding: 6px;
+    }
+    &-top {
+      display: flex;
+      align-items: center;
+    }
+    &-measure {
+      width: 100%;
+    }
+    &-value {
+      width: 100%;
+    }
+  }
+}

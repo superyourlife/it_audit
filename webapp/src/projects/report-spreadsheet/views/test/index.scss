@@ -1,0 +1,15 @@
+.line {
+  display: flex;
+  align-items: baseline;
+  .left {
+    flex: 1 1 auto;
+    height: 4px;
+    background: orangered;
+  }
+  .triangle {
+    flex: 0 0 20px;
+    width: 20px;
+    height: 10px;
+    background: linear-gradient(32deg, orangered 50%, rgba(255, 255, 255, 0) 50%);
+  }
+}

@@ -1,0 +1,35 @@
+.previewPane {
+  padding: 20px 0px;
+  h3 {
+    font-size: 16px;
+    font-weight: 500;
+    margin-bottom: 8px;
+    color: #333;
+  }
+  .previewTagList {
+    padding: 8px;
+    border: 1px solid #e0e0e0;
+    border-radius: 8px;
+    background-color: #f9f9f9;
+    box-shadow: 0 4px 8px rgba(0, 0, 0, 0.1);
+    min-height: 60px;
+    margin: 0 auto;
+    :global .el-tag {
+      margin-right: 8px;
+      margin-bottom: 8px;
+    }
+  }
+  .previewCompoentList {
+    margin-top: 20px;
+    .componentName {
+      display: block;
+      margin: 10px 0;
+      color: #555;
+    }
+
+    .tableCheckbox {
+    }
+    .formCheckbox {
+    }
+  }
+}

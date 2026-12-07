@@ -1,0 +1,49 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.szkingdom.audit.module.techrisk.dao.TechRiskWorkbenchIndicatorsDao">
+  <sql id="tenant"><choose><when test="tenantId != null and tenantId != ''">B.TENANT_ID=#{tenantId}</when><otherwise>B.TENANT_ID IS NULL</otherwise></choose></sql>
+  <!-- 先按跑批创建时间选择最新批次，无成功状态筛选，避免失败/空结果回退历史。
+       多个ALL分组时按结果时间和快照ID确定同一个分组，绝不混合策略。 -->
+  <select id="selectLatestSource" resultType="com.szkingdom.audit.module.techrisk.pojo.vo.TechRiskWorkbenchIndicatorsVo">
+    SELECT B.ID batchId,R.SUMMARY_STRATEGY_ID strategyId,R.SUMMARY_GROUP_ID groupId,
+           COALESCE(R.GMT_CREATED,B.GMT_CREATED) generatedAt
+    FROM TB_M_TR_RUN_BATCH B
+    LEFT JOIN TB_M_TR_RUN_STAT_RESULT R ON R.BATCH_ID=B.ID AND R.SCOPE_TYPE='ALL'
+      AND (R.TENANT_ID=B.TENANT_ID OR (R.TENANT_ID IS NULL AND B.TENANT_ID IS NULL))
+    WHERE <include refid="tenant"/>
+    ORDER BY B.GMT_CREATED DESC,B.ID DESC,R.GMT_CREATED DESC,
+             R.SUMMARY_STRATEGY_ID DESC,R.SUMMARY_GROUP_ID DESC,R.ID DESC LIMIT 1
+  </select>
+  <sql id="resultScope">
+    R.BATCH_ID=#{source.batchId} AND R.SCOPE_TYPE='ALL'
+    AND <choose><when test="source.strategyId != null">R.SUMMARY_STRATEGY_ID=#{source.strategyId}</when><otherwise>R.SUMMARY_STRATEGY_ID IS NULL</otherwise></choose>
+    AND <choose><when test="source.groupId != null">R.SUMMARY_GROUP_ID=#{source.groupId}</when><otherwise>R.SUMMARY_GROUP_ID IS NULL</otherwise></choose>
+  </sql>
+  <select id="selectMetrics" resultType="com.szkingdom.audit.module.techrisk.pojo.vo.TechRiskWorkbenchIndicatorsVo$Metric">
+    SELECT MM.ID modelMetricId,COALESCE(R.METRIC_CODE,MM.METRIC_CODE) metricCode,
+      COALESCE(R.METRIC_NAME,MM.METRIC_NAME) metricName,
+      COALESCE(NULLIF(MM.PARENT_CATEGORY_NAME,''),MM.CATEGORY_NAME) categoryName,
+      COALESCE(MM.PARENT_CATEGORY_SORT_NO,MM.CATEGORY_SORT_NO) categorySortNo,
+      R.RESULT_VALUE resultValue,R.RESULT_STATUS resultStatus,R.ERROR_MESSAGE errorMessage,
+      CASE WHEN R.ID IS NULL THEN MM.DISPLAY_UNIT ELSE R.DISPLAY_UNIT END displayUnit,
+      CASE WHEN R.ID IS NULL THEN MM.DECIMAL_SCALE ELSE R.DECIMAL_SCALE END decimalScale,
+      COALESCE(R.SORT_NO,MM.STAT_SORT_NO,MM.SORT_NO) sortNo
+    FROM TB_M_TR_RUN_BATCH B
+    JOIN TB_M_TR_MODEL_METRIC MM ON MM.VERSION_ID=B.VERSION_ID AND MM.METRIC_USAGE=2
+      AND (MM.TENANT_ID=B.TENANT_ID OR (MM.TENANT_ID IS NULL AND B.TENANT_ID IS NULL))
+    LEFT JOIN TB_M_TR_RUN_STAT_RESULT R ON R.MODEL_METRIC_ID=MM.ID AND <include refid="resultScope"/>
+      AND (R.TENANT_ID=B.TENANT_ID OR (R.TENANT_ID IS NULL AND B.TENANT_ID IS NULL))
+    WHERE <include refid="tenant"/> AND B.ID=#{source.batchId}
+    UNION ALL
+    SELECT R.MODEL_METRIC_ID modelMetricId,R.METRIC_CODE metricCode,R.METRIC_NAME metricName,
+      NULL categoryName,NULL categorySortNo,R.RESULT_VALUE resultValue,R.RESULT_STATUS resultStatus,
+      R.ERROR_MESSAGE errorMessage,R.DISPLAY_UNIT displayUnit,R.DECIMAL_SCALE decimalScale,R.SORT_NO sortNo
+    FROM TB_M_TR_RUN_BATCH B JOIN TB_M_TR_RUN_STAT_RESULT R ON R.BATCH_ID=B.ID
+      AND (R.TENANT_ID=B.TENANT_ID OR (R.TENANT_ID IS NULL AND B.TENANT_ID IS NULL))
+    WHERE <include refid="tenant"/> AND B.ID=#{source.batchId} AND <include refid="resultScope"/>
+      AND NOT EXISTS (SELECT 1 FROM TB_M_TR_MODEL_METRIC MM WHERE MM.ID=R.MODEL_METRIC_ID
+        AND MM.VERSION_ID=B.VERSION_ID AND MM.METRIC_USAGE=2
+        AND (MM.TENANT_ID=B.TENANT_ID OR (MM.TENANT_ID IS NULL AND B.TENANT_ID IS NULL)))
+    ORDER BY categorySortNo,sortNo,metricCode,modelMetricId
+  </select>
+</mapper>

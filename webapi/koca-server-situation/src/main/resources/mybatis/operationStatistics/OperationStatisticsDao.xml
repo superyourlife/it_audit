@@ -1,0 +1,86 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.szkingdom.module.operationStatistics.dao.OperationStatisticsDao">
+    <!-- 使用EXISTS而非连接展开，重复绑定或一人多机构不重复累计。userColumn仅由本文件常量提供。 -->
+    <sql id="userScope">
+        and exists (
+            select 1 from koca_user_org_info binding
+            join koca_org_info_base org on org.org_code = binding.org_code
+            where binding.user_no = ${userColumn}
+            <include refid="com.szkingdom.module.operationStatistics.dao.OperationStatisticsDao.orgScope"/>
+        )
+    </sql>
+    <sql id="orgScope">
+        <if test="scope.empty">and 1 = 0</if>
+        <if test="scope.orgId != null">and org.org_code = #{scope.orgId}</if>
+        <if test="scope.region != null">and org.csrc_region_name = #{scope.region}</if>
+    </sql>
+    <!-- 框架以VARCHAR保存yyyyMMdd或yyyyMMdd HHmmss，同时兼容带横线的日期。 -->
+    <sql id="normalizedDate">
+        substring(replace(replace(trim(${dateColumn}), '-', ''), '/', ''), 1, 8)
+    </sql>
+
+    <select id="selectAuditCounts" resultType="com.szkingdom.module.operationStatistics.vo.OperationStatisticsVo">
+        select coalesce(sum(case when l.api_code = '/auth/login' then 1 else 0 end), 0) loginCount,
+               count(distinct l.operate_user_code) visitorCount
+        from koca_biz_log l
+        where l.operate_date &gt;= #{period.start} and l.operate_date &lt; #{period.endExclusive}
+        <include refid="userScope"><property name="userColumn" value="l.operate_user_code"/></include>
+    </select>
+
+    <select id="selectAccountCounts" resultType="com.szkingdom.module.operationStatistics.vo.OperationStatisticsVo">
+        select count(*) accountCount,
+               coalesce(sum(case when
+                   <include refid="normalizedDate"><property name="dateColumn" value="u.create_date"/></include>
+                   &gt;= #{period.startDate} and
+                   <include refid="normalizedDate"><property name="dateColumn" value="u.create_date"/></include>
+                   &lt; #{period.endDateExclusive}
+                   then 1 else 0 end), 0) newAccountCount
+        from koca_user_info_base u where 1 = 1
+        <include refid="userScope"><property name="userColumn" value="u.user_no"/></include>
+    </select>
+
+    <select id="selectFileCount" resultType="long">
+        select count(*) from koca_file_download_info f where
+        <include refid="normalizedDate"><property name="dateColumn" value="f.operate_time"/></include>
+        &gt;= #{period.startDate} and
+        <include refid="normalizedDate"><property name="dateColumn" value="f.operate_time"/></include>
+        &lt; #{period.endDateExclusive}
+        <include refid="userScope"><property name="userColumn" value="f.operator"/></include>
+    </select>
+
+    <select id="selectNoticeCounts" resultType="com.szkingdom.module.operationStatistics.vo.OperationStatisticsVo$NoticeTypeCount">
+        select n.notice_type noticeType, count(distinct n.notice_id) count
+        from TSGZ_WARN_NOTICE n
+        where n.publish_time &gt;= #{period.start} and n.publish_time &lt; #{period.endExclusive}
+          and n.notice_status in ('PUBLISHED', 'COMPLETED')
+          and exists (
+              select 1 from TSGZ_WARN_RECEIPT r
+              join koca_org_info_base org on org.org_code = r.org_code
+              where r.notice_id = n.notice_id
+              <include refid="orgScope"/>
+          )
+        group by n.notice_type order by n.notice_type
+    </select>
+
+    <!--
+      标准审计表无sessionId。只扫描统计期内有成功登出的用户的成功认证历史。
+      保留期前事件用于跨月配对及消费期前已登出的登录；ResultHandler逐行处理，避免加载全量历史。
+    -->
+    <select id="scanSuccessfulAuthEvents" resultType="com.szkingdom.module.operationStatistics.model.AuthVisitEvent"
+            fetchSize="1000" resultSetType="FORWARD_ONLY" useCache="false">
+        select l.operate_user_code userNo, l.api_code apiCode, l.operate_date operateDate
+        from koca_biz_log l
+        where l.api_code in ('/auth/login', '/auth/logout') and l.operate_result = '1'
+          and l.operate_date &lt; #{period.endExclusive}
+        <include refid="userScope"><property name="userColumn" value="l.operate_user_code"/></include>
+          and exists (
+              select 1 from koca_biz_log logout
+              where logout.operate_user_code = l.operate_user_code
+                and logout.api_code = '/auth/logout' and logout.operate_result = '1'
+                and logout.operate_date &gt;= #{period.start} and logout.operate_date &lt; #{period.endExclusive}
+          )
+        order by l.operate_user_code, l.operate_date,
+                 case when l.api_code = '/auth/login' then 0 else 1 end, l.log_serial_no
+    </select>
+</mapper>

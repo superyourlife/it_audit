@@ -1,0 +1,22 @@
+.rs-query-sql {
+  & .top {
+    display: flex;
+
+    & .left {
+      flex: 1;
+      // height: 100%;
+      margin-right: 10px;
+    }
+    & .sql-editor,
+    .cm-editor {
+      width: 100%;
+      height: 100%;
+    }
+  }
+  & .bottom {
+    overflow-y: auto;
+    & .el-tabs__content {
+      overflow-y: auto;
+    }
+  }
+}

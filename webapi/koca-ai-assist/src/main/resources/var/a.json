@@ -1,0 +1,35 @@
+{
+  "provider": "kllpChatflow",
+  "key": "666",
+  "order": 3,
+  "sample": true,
+  "name": "示例助手",
+  "description": "示例描述",
+  "welcomeMessage": "您好，我是示例小助手，我可以为您解决一些问题",
+  "questions": [
+    "问题1", "问题2", "问题3"
+  ],
+  "meta": {
+    "messageListConfig": {
+      "supportDocReference": false,
+      "supportFeedback": true
+    },
+    "historyConfig": {
+      "enabled": true
+    },
+    "deepThinkConfig": {
+      "enabled": false
+    },
+    "modelSelectorConfig": {
+      "enabled": false,
+      "modelList": [{
+
+      }]
+    }
+  },
+  "config": {
+    "baseUrl": "http://ai.szkingdom.com:18006/ai",
+    "apiKey": "app-U3nhNlAcMORvMeibnfWV8HHD",
+    "knowledgeBaseName": ""
+  }
+}

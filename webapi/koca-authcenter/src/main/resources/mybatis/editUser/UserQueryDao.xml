@@ -1,0 +1,193 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
+        "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.szkingdom.module.editUser.dao.UserQueryDao">
+
+    <resultMap id="userAllInfo" type="com.szkingdom.module.editUser.vo.UserQueryResultVo">
+        <id column="user_no" property="userNo" jdbcType="VARCHAR"/>
+        <result column="user_type" property="userType" jdbcType="VARCHAR"/>
+        <result column="user_status" property="userStatus" jdbcType="VARCHAR"/>
+        <result column="user_code" property="userCode" jdbcType="VARCHAR"/>
+        <result column="user_name" property="userName" jdbcType="VARCHAR"/>
+        <result column="id_type" property="idType" jdbcType="VARCHAR"/>
+        <result column="id_code" property="idCode" jdbcType="VARCHAR"/>
+        <result column="mobile_tel" property="mobileTel" jdbcType="VARCHAR"/>
+        <result column="email" property="email" jdbcType="VARCHAR"/>
+        <result column="create_date" property="createDate" jdbcType="VARCHAR"/>
+        <result column="cancel_date" property="cancelDate" jdbcType="VARCHAR"/>
+        <result column="oper_ext_attr" property="operExtAttr" jdbcType="VARCHAR"/>
+        <result column="org_code" property="orgCode" jdbcType="VARCHAR"/>
+        <result column="org_name" property="orgName" jdbcType="VARCHAR"/>
+        <result column="user_roles" property="userRoles" jdbcType="VARCHAR"/>
+        <result column="tenant_id" property="tenantId" jdbcType="VARCHAR"/>
+        <result column="vendor_name" property="vendorName" jdbcType="VARCHAR"/>
+    </resultMap>
+
+    <!-- 人员表需要展示的列 -->
+    <sql id="user_field">
+        a.user_no,
+        a.user_type,
+        a.user_status,
+        a.user_code,
+        a.user_name,
+        a.id_type,
+        a.id_code,
+        a.mobile_tel,
+        a.email,
+        a.create_date,
+        a.cancel_date,
+        a.oper_ext_attr
+    </sql>
+
+    <sql id="org_field">
+        b.org_code,
+        c.org_name
+    </sql>
+
+    <!-- 查询公共条件：orgName + 当前登录用户后端数据范围 -->
+    <sql id="query_scope">
+        <if test="orgName != null and orgName != ''">
+            <bind name="orgNameBind" value="'%' + orgName + '%'"/>
+            and c.org_name like #{orgNameBind}
+        </if>
+        <if test="scopeRoleName != null and scopeRoleName != ''">
+            <bind name="scopeRoleNameBind" value="'%' + scopeRoleName + '%'"/>
+            and exists (
+                select 1
+                from ${tablePrefix}user_role_info uri
+                inner join ${tablePrefix}role_info ri on ri.role_no = uri.role_no
+                where uri.user_no = a.user_no
+                and ri.role_name like #{scopeRoleNameBind}
+                <if test="tenantId != null and tenantId != '' and tenantId != '*'.toString()">
+                    and uri.tenant_id = #{tenantId, jdbcType=VARCHAR}
+                </if>
+            )
+        </if>
+        <if test="currentOrgCode != null and currentOrgCode != ''">
+            and b.org_code = #{currentOrgCode, jdbcType=VARCHAR}
+        </if>
+    </sql>
+
+    <!-- 原 UserDao.queryUserSyntheticalPage，保留原查询条件并增加数据范围过滤 -->
+    <select id="queryUserSyntheticalPage"
+            parameterType="com.szkingdom.module.editUser.vo.UserQueryAllPageVo"
+            resultMap="userAllInfo">
+        select
+        <include refid="user_field"/>,
+        <include refid="org_field"/>,
+        vendor.VENDOR_NAME as vendor_name
+        from ${tablePrefix}user_info_base a
+        left join ${tablePrefix}user_org_info b on b.user_no = a.user_no
+        left join ${tablePrefix}org_info_base c on c.org_code = b.org_code
+        left join TSGZ_VULN_USER_VENDOR user_vendor on user_vendor.USER_NO = a.user_no
+        left join TSGZ_VULN_VENDOR vendor on vendor.VENDOR_ID = user_vendor.VENDOR_ID
+        <where>
+            <if test="userStatus != null and userStatus != ''">
+                and a.user_status = #{userStatus}
+            </if>
+            <if test="orgCode != null and orgCode != ''">
+                <bind name="orgCodeBind" value="'%' + orgCode + '%'"/>
+                and b.org_code like #{orgCodeBind}
+            </if>
+            <if test="userNo != null and userNo != ''">
+                <bind name="userNoBind" value="'%' + userNo + '%'"/>
+                and a.user_no like #{userNoBind}
+            </if>
+            <if test="userName != null and userName != ''">
+                <bind name="userNameBind" value="'%' + userName + '%'"/>
+                and a.user_name like #{userNameBind}
+            </if>
+            <if test="operExtAttr != null and operExtAttr != ''">
+                and a.oper_ext_attr = #{operExtAttr, jdbcType=VARCHAR}
+            </if>
+            <include refid="query_scope"/>
+        </where>
+        order by a.create_date desc, a.user_no
+    </select>
+
+    <!-- 原 UserDao.queryUserTenantPage，保留原查询条件并增加数据范围过滤 -->
+    <select id="queryUserTenantPage"
+            parameterType="com.szkingdom.module.editUser.vo.UserQueryAllPageVo"
+            resultMap="userAllInfo">
+        select
+        <include refid="user_field"/>,
+        <include refid="org_field"/>,
+        vendor.VENDOR_NAME as vendor_name
+        from ${tablePrefix}tenant_user d
+        left join ${tablePrefix}user_info_base a on d.user_no = a.user_no
+        left join ${tablePrefix}user_org_info b on b.user_no = a.user_no
+        left join ${tablePrefix}org_info_base c on c.org_code = b.org_code
+        left join TSGZ_VULN_USER_VENDOR user_vendor on user_vendor.USER_NO = a.user_no
+        left join TSGZ_VULN_VENDOR vendor on vendor.VENDOR_ID = user_vendor.VENDOR_ID
+        <where>
+            <if test="userStatus != null and userStatus != ''">
+                and a.user_status = #{userStatus}
+            </if>
+            <if test="orgCode != null and orgCode != ''">
+                <bind name="orgCodeBind" value="'%' + orgCode + '%'"/>
+                and b.org_code like #{orgCodeBind}
+            </if>
+            <if test="userNo != null and userNo != ''">
+                <bind name="userNoBind" value="'%' + userNo + '%'"/>
+                and a.user_no like #{userNoBind}
+            </if>
+            <if test="userName != null and userName != ''">
+                <bind name="userNameBind" value="'%' + userName + '%'"/>
+                and a.user_name like #{userNameBind}
+            </if>
+            <if test="operExtAttr != null and operExtAttr != ''">
+                and a.oper_ext_attr = #{operExtAttr, jdbcType=VARCHAR}
+            </if>
+            <if test="tenantId != null and tenantId != '' and tenantId != '*'.toString()">
+                and d.tenant_id = #{tenantId, jdbcType=VARCHAR}
+            </if>
+            <include refid="query_scope"/>
+        </where>
+        order by a.create_date desc, a.user_no
+    </select>
+
+    <!-- 原 UserDao.queryUserSyntheticalPage_COUNT，过滤条件必须与列表查询一致 -->
+    <select id="queryUserSyntheticalPage_COUNT"
+            parameterType="com.szkingdom.module.editUser.vo.UserQueryAllPageVo"
+            resultType="java.lang.Long">
+        select count(0) from (
+        select
+        <include refid="user_field"/>,
+        <include refid="org_field"/>
+        from ${tablePrefix}user_info_base a
+        left join ${tablePrefix}user_org_info b on b.user_no = a.user_no
+        left join ${tablePrefix}org_info_base c on c.org_code = b.org_code
+        <where>
+            <if test="userNo != null and userNo != ''">
+                <bind name="userNoBind" value="'%' + userNo + '%'"/>
+                and a.user_no like #{userNoBind}
+            </if>
+            <if test="operExtAttr != null and operExtAttr != ''">
+                and a.oper_ext_attr = #{operExtAttr, jdbcType=VARCHAR}
+            </if>
+            <if test="userStatus != null and userStatus != ''">
+                and a.user_status = #{userStatus}
+            </if>
+            <if test="orgCode != null and orgCode != ''">
+                <bind name="orgCodeBind" value="'%' + orgCode + '%'"/>
+                and b.org_code like #{orgCodeBind}
+            </if>
+            <if test="userName != null and userName != ''">
+                <bind name="userNameBind" value="'%' + userName + '%'"/>
+                and a.user_name like #{userNameBind}
+            </if>
+            <include refid="query_scope"/>
+        </where>
+        ) tmp_count
+    </select>
+
+    <!-- 当前用户机构代码；按机构代码排序，由业务层取第一个 -->
+    <select id="selectOrgCodesByUserNo" resultType="java.lang.String">
+        select b.org_code
+        from ${tablePrefix}user_org_info b
+        where b.user_no = #{userNo, jdbcType=VARCHAR}
+        order by b.org_code
+    </select>
+
+</mapper>
+

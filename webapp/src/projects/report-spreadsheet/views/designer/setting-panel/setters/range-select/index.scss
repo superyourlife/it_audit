@@ -1,0 +1,37 @@
+.range-select-setter {
+  &.is-selecting {
+    border: 1px solid #0084f4;
+    border-radius: 4px;
+
+    & .el-input__wrapper {
+      background-color: #0084f450;
+    }
+    // 给伪类添加动画
+    &::after {
+      content: "在左侧选择单元格";
+      position: absolute;
+      top: 0;
+      left: 40px;
+      color: #fff;
+    }
+
+    .el-input__wrapper {
+      transition: all 0.2s ease-in-out;
+    }
+
+    .el-input-group__append {
+      background-color: #0084f4;
+    }
+  }
+
+  .el-input-group__append {
+    cursor: pointer;
+    padding: 0 !important;
+  }
+
+  & .svg-icon {
+    width: 30px;
+    height: 100%;
+    text-align: center;
+  }
+}

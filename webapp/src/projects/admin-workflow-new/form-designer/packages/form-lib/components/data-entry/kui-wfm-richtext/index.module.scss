@@ -1,0 +1,14 @@
+.kui-wf-richtext {
+  :global {
+    .tox-tinymce {
+      border: 1px solid var(--el-input-border-color, var(--el-border-color));
+    }
+  }
+}
+:global {
+  .kui-form-item.is-error {
+    .tox-tinymce {
+      border-color: var(--el-color-danger);
+    }
+  }
+}

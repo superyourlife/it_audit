@@ -1,0 +1,88 @@
+.rs-subject-tree {
+  height: 100%;
+  overflow: auto;
+  &::-webkit-scrollbar {
+    display: none;
+  }
+
+  & .filters-area {
+    width: 100%;
+    margin-bottom: 10px;
+    & .kui-input {
+      width: 100%;
+    }
+  }
+
+  & .el-tree {
+    width: 100%;
+    height: calc(100% - 45px);
+    overflow-y: auto;
+
+    & .el-tree-node.is-current > .el-tree-node__content {
+      background: var(--el-color-primary-light-9);
+      & .node-actions {
+        visibility: visible;
+      }
+      & .node-left {
+        // color: #0052d9;
+      }
+    }
+
+    .tree-node {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      width: calc(100% - 28px);
+      height: 100%;
+
+      &:hover,
+      .is-current {
+        .node-left {
+          // color: #0052d9;
+        }
+        .node-actions {
+          visibility: visible;
+        }
+      }
+
+      & .node-left {
+        display: flex;
+        align-items: center;
+        width: calc(100% - 40px);
+
+        &.full-node-left {
+          width: 100%;
+        }
+
+        & svg {
+          min-width: 12px;
+        }
+
+        & .label {
+          cursor: pointer;
+          white-space: nowrap;
+          text-overflow: ellipsis;
+          overflow: hidden;
+          margin-left: 6px;
+        }
+      }
+
+      & .node-actions {
+        display: flex;
+        align-items: center;
+        justify-content: flex-end;
+        visibility: hidden;
+        width: 40px;
+
+        & .icon-create-subject,
+        .icon-edit-subject {
+          margin-right: 10px;
+          margin-left: 10px;
+        }
+        & .el-icon {
+          // color: #0052d9;
+        }
+      }
+    }
+  }
+}

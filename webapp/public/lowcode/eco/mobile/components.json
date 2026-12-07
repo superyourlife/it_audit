@@ -1,0 +1,75 @@
+{
+  "components": {
+    "MobileHcComponents": {
+      "componentName": "MobileHcComponents",
+      "label": "__组件集__勿删__",
+      "isSet": true,
+      "npm": {
+        "urls": [
+          "/lowcode/eco/mobile/components/MobileHcComponents/bundle.js",
+          "/lowcode/eco/mobile/components/MobileHcComponents/bundle.css"
+        ]
+      }
+    },
+    "Banner@1.0.0": {
+      "componentName": "Banner@1.0.0",
+      "label": "aaa",
+      "groupName": "高码组件",
+      "groupCode": "project-center",
+      "icon": "material-kui-button",
+      "describe": "",
+      "priority": 1,
+      "configure": {
+        "supports": {
+          "events": [],
+          "v-if": true,
+          "v-show": true,
+          "v-for": true,
+          "ref": true
+        }
+      },
+      "props": [
+        {
+          "label": "example_a",
+          "prop": "example_a",
+          "setter": "Input",
+          "supportVariable": true
+        }
+      ],
+      "schema": {
+        "componentName": "Banner@1.0.0",
+        "props": {
+          "example_a": ""
+        },
+        "events": {}
+      },
+      "npm": {
+        "version": "1.0.0",
+        "urls": []
+      }
+    }
+  },
+  "dependencies": {
+    "lodash": {
+      "name": "_",
+      "urls": [
+        "https://www.unpkg.com/lodash@4.17.21/lodash.min.js"
+      ]
+    },
+    "dayjs": {
+      "name": "dayjs",
+      "urls": [
+        "https://www.unpkg.com/dayjs@1.11.11/dayjs.min.js"
+      ]
+    }
+  },
+  "groups": [
+    {
+      "groupName": "高码组件",
+      "groupCode": "project-center",
+      "groupIcon": "lc-icon-account-number",
+      "groupDescribe": "高码组件",
+      "groupList": []
+    }
+  ]
+}

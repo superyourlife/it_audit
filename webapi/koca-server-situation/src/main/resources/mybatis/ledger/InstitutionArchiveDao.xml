@@ -1,0 +1,266 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.szkingdom.module.ledger.dao.InstitutionArchiveDao">
+
+    <resultMap id="TopPageMap" type="com.szkingdom.module.ledger.vo.response.InstitutionArchivePageVo">
+        <id column="INDICATOR_CODE" property="pageCode"/>
+        <result column="INDICATOR_NAME" property="pageName"/>
+        <result column="INDICATOR_LEVEL" property="indicatorLevel"/>
+        <result column="PARENT_CODE" property="parentCode"/>
+        <result column="SORT_NO" property="sortNo"/>
+    </resultMap>
+
+    <resultMap id="IndicatorMap" type="com.szkingdom.module.ledger.vo.response.InstitutionArchiveIndicatorVo">
+        <id column="INDICATOR_CODE" property="indicatorCode"/>
+        <result column="INDICATOR_NAME" property="indicatorName"/>
+        <result column="INDICATOR_LEVEL" property="indicatorLevel"/>
+        <result column="PARENT_CODE" property="parentCode"/>
+        <result column="SORT_NO" property="sortNo"/>
+    </resultMap>
+
+    <resultMap id="GroupKeyMap" type="com.szkingdom.module.ledger.model.InstitutionArchiveGroupKey">
+        <id column="ORG_CODE" property="orgCode"/>
+        <result column="REPORT_YEAR" property="reportYear"/>
+        <result column="PARENT_ID" property="parentId"/>
+        <result column="MIN_ID" property="minId"/>
+    </resultMap>
+
+    <resultMap id="IndicatorDataMap" type="com.szkingdom.module.dataReport.dto.IndicatorDataDTO">
+        <id column="ID" property="id"/>
+        <result column="ORG_CODE" property="orgCode"/>
+        <result column="REPORT_YEAR" property="reportYear"/>
+        <result column="REPORT_PERIOD" property="reportPeriod"/>
+        <result column="PARENT_ID" property="parentId"/>
+        <result column="INDICATOR_CODE" property="indicatorCode"/>
+        <result column="INDICATOR_VALUE" property="indicatorValue"/>
+        <result column="REMARK" property="remark"/>
+    </resultMap>
+
+    <resultMap id="FilterOptionMap"
+               type="com.szkingdom.module.ledger.vo.response.InstitutionArchiveFilterOptionVo">
+        <id column="INDICATOR_CODE" property="indicatorCode"/>
+        <result column="INDICATOR_VALUE" property="indicatorValue"/>
+        <result column="REMARK" property="remark"/>
+    </resultMap>
+
+    <resultMap id="OrgProfileMap" type="com.szkingdom.module.ledger.model.InstitutionArchiveOrgProfile">
+        <id column="ORG_CODE" property="orgCode"/>
+        <result column="ORG_NAME" property="orgName"/>
+        <result column="ORG_TYPE" property="orgType"/>
+        <result column="CSRC_REGION_NAME" property="csrcRegionName"/>
+    </resultMap>
+
+    <select id="selectTopPages" resultMap="TopPageMap">
+        SELECT INDICATOR_CODE,
+               INDICATOR_NAME,
+               INDICATOR_LEVEL,
+               PARENT_CODE,
+               SORT_NO
+        FROM TSGZ_INDICATOR
+        WHERE INDICATOR_LEVEL IN ('1', '2')
+        ORDER BY SORT_NO, INDICATOR_CODE
+    </select>
+
+    <!-- 值节点可能直接位于二级（如机构基本信息九项、资金五项）；排除仅作分组的二级目录。 -->
+    <sql id="ValueIndicatorPredicate">
+        (INDICATOR_LEVEL = '3'
+         OR (INDICATOR_LEVEL = '2' AND NOT EXISTS (
+             SELECT 1 FROM TSGZ_INDICATOR child
+             WHERE child.PARENT_CODE = TSGZ_INDICATOR.INDICATOR_CODE
+         )))
+    </sql>
+
+    <sql id="IndicatorScope">
+        <if test="indicatorPrefixes != null and indicatorPrefixes.size() > 0">
+            AND (
+            <foreach collection="indicatorPrefixes" item="prefix" separator=" OR ">
+                PARENT_CODE LIKE #{prefix}
+            </foreach>
+            )
+        </if>
+        <if test="excludedIndicatorPrefixes != null and excludedIndicatorPrefixes.size() > 0">
+            AND NOT (
+            <foreach collection="excludedIndicatorPrefixes" item="prefix" separator=" OR ">
+                PARENT_CODE LIKE #{prefix}
+            </foreach>
+            )
+        </if>
+        <if test="includedIndicatorCodes != null and includedIndicatorCodes.size() > 0">
+            AND INDICATOR_CODE IN
+            <foreach collection="includedIndicatorCodes" item="code" open="(" separator="," close=")">
+                #{code}
+            </foreach>
+        </if>
+    </sql>
+
+    <select id="selectIndicators" parameterType="com.szkingdom.module.ledger.model.InstitutionArchiveScope"
+            resultMap="IndicatorMap">
+        SELECT INDICATOR_CODE,
+               INDICATOR_NAME,
+               INDICATOR_LEVEL,
+               PARENT_CODE,
+               SORT_NO
+        FROM TSGZ_INDICATOR
+        WHERE <include refid="ValueIndicatorPredicate"/>
+        <include refid="IndicatorScope"/>
+        ORDER BY SORT_NO, INDICATOR_CODE
+    </select>
+
+    <select id="selectIndicatorsByCodes" resultMap="IndicatorMap">
+        SELECT INDICATOR_CODE,
+               INDICATOR_NAME,
+               INDICATOR_LEVEL,
+               PARENT_CODE,
+               SORT_NO
+        FROM TSGZ_INDICATOR
+        WHERE <include refid="ValueIndicatorPredicate"/>
+          AND INDICATOR_CODE IN
+        <foreach collection="indicatorCodes" item="indicatorCode" open="(" separator="," close=")">
+            #{indicatorCode}
+        </foreach>
+        ORDER BY SORT_NO, INDICATOR_CODE
+    </select>
+
+    <select id="selectLatestReportYear"
+            parameterType="com.szkingdom.module.ledger.model.InstitutionArchiveScope"
+            resultType="java.lang.String">
+        SELECT MAX(t.REPORT_YEAR)
+        FROM TSGZ_INDICATOR_DATA t
+        WHERE NULLIF(TRIM(t.REPORT_YEAR), '') IS NOT NULL
+        AND t.INDICATOR_CODE IN
+        <foreach collection="indicatorCodes" item="indicatorCode" open="(" separator="," close=")">
+            #{indicatorCode}
+        </foreach>
+        <if test="regionName != null and regionName != ''">
+            AND EXISTS (
+                SELECT 1
+                FROM TSGZ_INDICATOR_DATA region_data
+                WHERE region_data.ORG_CODE = t.ORG_CODE
+                  AND region_data.REPORT_YEAR = t.REPORT_YEAR
+                  AND region_data.PARENT_ID IS NULL
+                  AND region_data.INDICATOR_CODE = '1010107'
+                  AND region_data.INDICATOR_VALUE = #{regionName}
+            )
+        </if>
+    </select>
+
+    <select id="selectFilterOptions" resultMap="FilterOptionMap">
+        SELECT t.INDICATOR_CODE,
+               t.INDICATOR_VALUE,
+               MIN(t.REMARK) AS REMARK
+        FROM TSGZ_INDICATOR_DATA t
+        WHERE t.REPORT_YEAR = #{reportYear}
+          AND t.INDICATOR_CODE = #{indicatorCode}
+          AND NULLIF(TRIM(t.INDICATOR_VALUE), '') IS NOT NULL
+        <if test="regionName != null and regionName != ''">
+            AND EXISTS (
+                SELECT 1
+                FROM TSGZ_INDICATOR_DATA region_data
+                WHERE region_data.ORG_CODE = t.ORG_CODE
+                  AND region_data.REPORT_YEAR = t.REPORT_YEAR
+                  AND region_data.PARENT_ID IS NULL
+                  AND region_data.INDICATOR_CODE = '1010107'
+                  AND region_data.INDICATOR_VALUE = #{regionName}
+            )
+        </if>
+        GROUP BY t.INDICATOR_CODE, t.INDICATOR_VALUE
+        ORDER BY t.INDICATOR_VALUE
+    </select>
+
+    <select id="selectPageGroups"
+            parameterType="com.szkingdom.module.ledger.vo.request.InstitutionArchivePageRequest"
+            resultMap="GroupKeyMap">
+        SELECT d.ORG_CODE,
+               d.REPORT_YEAR,
+               d.PARENT_ID,
+               MIN(d.ID) AS MIN_ID
+        FROM TSGZ_INDICATOR_DATA d
+        WHERE d.REPORT_YEAR = #{reportYear}
+          AND d.INDICATOR_CODE IN
+        <foreach collection="indicatorCodes" item="indicatorCode" open="(" separator="," close=")">
+            #{indicatorCode}
+        </foreach>
+        <if test="filterConditions != null and filterConditions.size() > 0">
+            <foreach collection="filterConditions" item="condition">
+                AND EXISTS (
+                    SELECT 1
+                    FROM TSGZ_INDICATOR_DATA f
+                    WHERE f.ORG_CODE = d.ORG_CODE
+                      AND f.REPORT_YEAR = d.REPORT_YEAR
+                      AND f.INDICATOR_CODE = #{condition.indicatorCode}
+                    <choose>
+                        <when test="condition.orgLevel">
+                            AND f.PARENT_ID IS NULL
+                        </when>
+                        <otherwise>
+                            AND (
+                                f.PARENT_ID = d.PARENT_ID
+                                OR (f.PARENT_ID IS NULL AND d.PARENT_ID IS NULL)
+                            )
+                        </otherwise>
+                    </choose>
+                    <choose>
+                        <when test="'LIKE'.equals(condition.matchType)">
+                            AND f.INDICATOR_VALUE LIKE CONCAT('%', #{condition.indicatorValue}, '%')
+                        </when>
+                        <otherwise>
+                            AND f.INDICATOR_VALUE = #{condition.indicatorValue}
+                        </otherwise>
+                    </choose>
+                )
+            </foreach>
+        </if>
+        GROUP BY d.ORG_CODE, d.REPORT_YEAR, d.PARENT_ID
+        ORDER BY d.ORG_CODE, d.PARENT_ID, MIN_ID
+    </select>
+
+    <select id="selectPageIndicatorData" resultMap="IndicatorDataMap">
+        SELECT ID,
+               ORG_CODE,
+               REPORT_YEAR,
+               REPORT_PERIOD,
+               PARENT_ID,
+               INDICATOR_CODE,
+               INDICATOR_VALUE,
+               REMARK
+        FROM TSGZ_INDICATOR_DATA
+        WHERE REPORT_YEAR = #{reportYear}
+          AND INDICATOR_CODE IN
+        <foreach collection="indicatorCodes" item="indicatorCode" open="(" separator="," close=")">
+            #{indicatorCode}
+        </foreach>
+          AND (
+        <foreach collection="groupKeys" item="groupKey" separator=" OR ">
+            (
+                ORG_CODE = #{groupKey.orgCode}
+                AND REPORT_YEAR = #{groupKey.reportYear}
+                <choose>
+                    <when test="groupKey.parentId != null">
+                        AND PARENT_ID = #{groupKey.parentId}
+                    </when>
+                    <otherwise>
+                        AND PARENT_ID IS NULL
+                    </otherwise>
+                </choose>
+            )
+        </foreach>
+          )
+        ORDER BY ORG_CODE, PARENT_ID, ID
+    </select>
+
+    <select id="selectOrgProfiles" resultMap="OrgProfileMap">
+        SELECT d.ORG_CODE,
+               MAX(CASE WHEN d.INDICATOR_CODE = '1010101' THEN d.INDICATOR_VALUE END) AS ORG_NAME,
+               MAX(CASE WHEN d.INDICATOR_CODE = '1010104' THEN d.INDICATOR_VALUE END) AS ORG_TYPE,
+               MAX(CASE WHEN d.INDICATOR_CODE = '1010107' THEN d.INDICATOR_VALUE END) AS CSRC_REGION_NAME
+        FROM TSGZ_INDICATOR_DATA d
+        WHERE d.REPORT_YEAR = #{reportYear}
+          AND d.PARENT_ID IS NULL
+          AND d.INDICATOR_CODE IN ('1010101', '1010104', '1010107')
+          AND d.ORG_CODE IN
+        <foreach collection="orgCodes" item="orgCode" open="(" separator="," close=")">
+            #{orgCode}
+        </foreach>
+        GROUP BY d.ORG_CODE
+    </select>
+</mapper>

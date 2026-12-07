@@ -1,0 +1,15 @@
+.rs-row-configure {
+  & .switch {
+    margin: 0 0 10px 0;
+    &-tip {
+      font-size: 13px;
+      margin-left: 10px;
+    }
+  }
+
+  & .main {
+    & .table-btns {
+      margin: 15px 0 10px 0;
+    }
+  }
+}

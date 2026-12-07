@@ -1,0 +1,14 @@
+.width-setter {
+  width: 100%;
+  :global {
+    .el-radio-button {
+      flex: 1;
+    }
+    .el-radio-button .el-radio-button__inner {
+      // padding: 8px 12px;
+      padding-left: 0px;
+      padding-right: 0px;
+      width: 100%;
+    }
+  }
+}

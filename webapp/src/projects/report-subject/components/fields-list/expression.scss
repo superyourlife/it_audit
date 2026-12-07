@@ -1,0 +1,21 @@
+.rs-field-expression {
+  & .operator-list {
+    display: flex;
+    align-items: center;
+    margin: 0 0 10px 0;
+
+    & .operator-item {
+      width: 35px;
+      height: 35px;
+      line-height: 35px;
+      text-align: center;
+      border: 1px solid rgba(230, 230, 230, 1);
+      margin: 0 2px;
+      cursor: pointer;
+    }
+
+    & .rs-svg-icon {
+      margin-left: 10px;
+    }
+  }
+}

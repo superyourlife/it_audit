@@ -1,0 +1,80 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
+    "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.szkingdom.audit.module.techrisk.dao.TechRiskRatingStandardDao">
+    <resultMap id="RatingStandardMap"
+        type="com.szkingdom.audit.module.techrisk.pojo.TechRiskRatingStandard">
+        <id column="ID" property="id"/>
+        <result column="DOMAIN_ID" property="domainId"/>
+        <result column="STANDARD_NAME" property="standardName"/>
+        <result column="STANDARD_DESC" property="standardDesc"/>
+        <result column="STATE" property="state"/>
+        <result column="CREATED_USER_NO" property="createdUserNo"/>
+        <result column="GMT_CREATED" property="gmtCreated"/>
+        <result column="MODIFIED_USER_NO" property="modifiedUserNo"/>
+        <result column="GMT_MODIFIED" property="gmtModified"/>
+        <result column="REVISION" property="revision"/>
+    </resultMap>
+    <sql id="columns">
+        R.ID, R.DOMAIN_ID, R.STANDARD_NAME, R.STANDARD_DESC, R.STATE,
+        R.CREATED_USER_NO, R.GMT_CREATED, R.MODIFIED_USER_NO, R.GMT_MODIFIED, R.REVISION
+    </sql>
+    <select id="selectByQuery" resultMap="RatingStandardMap">
+        SELECT <include refid="columns"/>
+        FROM TB_M_TR_RATING_STANDARD R
+        <where>
+            <if test="query.domainId != null and query.domainId != ''">
+                AND R.DOMAIN_ID = #{query.domainId}
+            </if>
+            <if test="query.keyword != null and query.keyword != ''">
+                AND R.STANDARD_NAME LIKE CONCAT('%', #{query.keyword}, '%')
+            </if>
+            <if test="query.state != null and query.state != ''">
+                AND R.STATE = #{query.state}
+            </if>
+        </where>
+        ORDER BY R.GMT_CREATED DESC
+    </select>
+    <select id="selectById" resultMap="RatingStandardMap">
+        SELECT <include refid="columns"/>
+        FROM TB_M_TR_RATING_STANDARD R
+        WHERE R.ID = #{id}
+    </select>
+    <select id="selectByDomainAndName" resultMap="RatingStandardMap">
+        SELECT <include refid="columns"/>
+        FROM TB_M_TR_RATING_STANDARD R
+        WHERE R.DOMAIN_ID = #{domainId}
+        AND R.STANDARD_NAME = #{standardName}
+    </select>
+    <insert id="insert">
+        INSERT INTO TB_M_TR_RATING_STANDARD (
+            ID, DOMAIN_ID, STANDARD_NAME, STANDARD_DESC, STATE,
+            CREATED_USER_NO, GMT_CREATED, MODIFIED_USER_NO, GMT_MODIFIED, REVISION
+        ) VALUES (
+            #{entity.id}, #{entity.domainId}, #{entity.standardName},
+            #{entity.standardDesc}, #{entity.state}, #{entity.createdUserNo},
+            #{entity.gmtCreated}, #{entity.modifiedUserNo}, #{entity.gmtModified},
+            #{entity.revision}
+        )
+    </insert>
+    <update id="update">
+        UPDATE TB_M_TR_RATING_STANDARD
+        SET STANDARD_NAME = #{entity.standardName},
+            STANDARD_DESC = #{entity.standardDesc},
+            STATE = #{entity.state},
+            MODIFIED_USER_NO = #{entity.modifiedUserNo},
+            GMT_MODIFIED = #{entity.gmtModified},
+            REVISION = REVISION + 1
+        WHERE ID = #{entity.id}
+        AND REVISION = #{entity.revision}
+    </update>
+    <update id="deactivate">
+        UPDATE TB_M_TR_RATING_STANDARD
+        SET STATE = '0',
+            MODIFIED_USER_NO = #{entity.modifiedUserNo},
+            GMT_MODIFIED = #{entity.gmtModified},
+            REVISION = REVISION + 1
+        WHERE ID = #{entity.id}
+        AND REVISION = #{entity.revision}
+    </update>
+</mapper>

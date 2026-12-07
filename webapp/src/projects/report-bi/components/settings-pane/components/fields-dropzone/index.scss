@@ -1,0 +1,64 @@
+.bi-field-dropzone {
+  position: relative;
+  border: 1px dashed #d4d8e5;
+  border-radius: 4px;
+  padding: 4px;
+  min-height: 28px;
+  transition: height .3s ease;
+  cursor: pointer;
+  .dropzone-tip {
+    position: absolute;
+    top: 0;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    text-align: center;
+    color: #aeb6c0;
+    height: 28px;
+    line-height: 26px;
+  }
+  .bi-field-list {
+    height: 100%;
+  }
+  .bi-field-dropzone-list-item {
+    display: flex;
+    align-items: center;
+    flex-shrink: 0;
+    height: 28px;
+    cursor: pointer;
+    padding: 0 8px;
+    border-radius: 8px;
+    font-size: 12px;
+    user-select: none;
+    width: 100%;
+    background: var(--kui-color-secondary-l2);
+    color: var(--el-color-primary);
+    &:hover {
+      background: #f0f4fe;
+      .del-btn,
+      .more-btn {
+        display: inline-block;
+      }
+    }
+    .icon {
+      font-size: 14px;
+      height: 14px;
+      margin-right: 6px;
+    }
+    .del-btn {
+      display: none;
+      color: #f04730;
+      margin-right: 6px;
+    }
+    .more-btn {
+      display: none;
+      transform: rotate(90deg);
+    }
+    .label {
+      margin-right: auto;
+    }
+    & + .bi-field-dropzone-list-item {
+      margin-top: 6px;
+    }
+  }
+}

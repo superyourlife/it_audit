@@ -1,0 +1,41 @@
+.process-detail-com {
+  height: 100%;
+
+  .van-tab__panel {
+    height: calc(100vh - 100px);
+  }
+
+  .process-status {
+    position: absolute;
+    width: 100px;
+    height: 100px;
+    background-size: 100%;
+    background-repeat: no-repeat;
+    top: 42px;
+    right: 32px;
+    z-index: 1;
+    user-select: none;
+    pointer-events: none;
+    &.is-completed {
+      color: #50bc19;
+    }
+    &.is-running {
+      color: #0288f0;
+    }
+    &.is-end {
+      color: #526685;
+    }
+    .status-text {
+      position: absolute;
+      text-align: center;
+      font-size: 12px;
+      font-weight: bold;
+      right: 12px;
+      top: 41px;
+      width: 100%;
+      transform: rotate(-19.6deg);
+      // color: var(--kui-color-success-base-l9);
+      // color: #50bc19;
+    }
+  }
+}

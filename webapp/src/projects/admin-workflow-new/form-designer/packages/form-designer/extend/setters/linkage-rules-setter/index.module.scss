@@ -1,0 +1,9 @@
+.linkage-rules-setter-dialog {
+  :global {
+    .kui-dialog {
+      .el-scrollbar__view {
+        height: 100%;
+      }
+    }
+  }
+}

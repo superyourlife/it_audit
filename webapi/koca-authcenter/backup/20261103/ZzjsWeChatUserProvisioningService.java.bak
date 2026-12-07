@@ -1,0 +1,289 @@
+package com.szkingdom.module.custom.ssoLogin.service.impl;
+
+import com.szkingdom.koca.admin.user.dao.UserBaseInfoDao;
+import com.szkingdom.koca.admin.user.model.UserInfoBase;
+import com.szkingdom.koca.admin.user.service.UserInfoService;
+import com.szkingdom.koca.admin.user.vo.request.UserInfoRequestVo;
+import com.szkingdom.koca.admin.user.vo.response.UserInfoResponseVo;
+import com.szkingdom.module.custom.ssoLogin.dao.ZzjsWeChatExternalIdentityDao;
+import com.szkingdom.module.custom.ssoLogin.exception.ZzjsHttpSsoErrorCode;
+import com.szkingdom.module.custom.ssoLogin.exception.ZzjsHttpSsoLoginException;
+import com.szkingdom.module.custom.ssoLogin.model.ZzjsWeChatExternalIdentity;
+import com.szkingdom.module.custom.ssoLogin.model.ZzjsWeChatUserDetailResponse;
+import com.szkingdom.module.custom.ssoLogin.util.ZzjsWeChatUserNoGenerator;
+import lombok.RequiredArgsConstructor;
+import lombok.extern.slf4j.Slf4j;
+import org.apache.commons.lang3.StringUtils;
+import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
+
+import java.nio.charset.StandardCharsets;
+import java.security.MessageDigest;
+import java.security.NoSuchAlgorithmException;
+import java.util.Date;
+import java.util.HexFormat;
+import java.util.Locale;
+
+/**
+ * 企业微信外部身份查询、用户自动开户和资料同步服务。
+ */
+@Slf4j
+@Service
+@RequiredArgsConstructor
+public class ZzjsWeChatUserProvisioningService {
+
+    /** 企业微信身份来源。 */
+    public static final String PROVIDER = "zzjs_we_chat";
+
+    /** 有效绑定状态。 */
+    public static final String BINDING_STATUS_ACTIVE = "0";
+
+    /** KOCA 个人类型。 */
+    private static final String USER_TYPE_PERSON = "0";
+
+    /** 自动开户用户的固定人员代码。 */
+    private static final String AUTO_USER_CODE = "wechat";
+
+    /** 新增的外部账号证件类型。 */
+    private static final String EXTERNAL_ID_TYPE = "99";
+
+    /** 外部账号占位证件号码。 */
+    private static final String EXTERNAL_ID_CODE = "1";
+
+    private static final int USER_NAME_MAX_LENGTH = 32;
+
+    private static final int MOBILE_MAX_LENGTH = 11;
+
+    private static final int EMAIL_MAX_LENGTH = 32;
+
+    private final UserBaseInfoDao userBaseInfoDao;
+
+    private final UserInfoService userInfoService;
+
+    private final ZzjsWeChatExternalIdentityDao externalIdentityDao;
+
+    private final ZzjsWeChatUserNoGenerator userNoGenerator;
+
+    /**
+     * 规范化企微 UserId。企微 UserId 不区分大小写，统一 trim 后转小写。
+     *
+     * @param userId 原始 UserId
+     * @return 规范化 UserId；空值返回 null
+     */
+    public String normalizeUserId(String userId) {
+        String normalized = StringUtils.trimToNull(userId);
+        return normalized == null ? null : normalized.toLowerCase(Locale.ROOT);
+    }
+
+    /**
+     * 查询企微身份绑定。
+     *
+     * @param userId 规范化后的 UserId
+     * @return 绑定关系，不存在时返回 null
+     */
+    public ZzjsWeChatExternalIdentity findBinding(String userId) {
+        return externalIdentityDao.getByExternalUserId(PROVIDER, userId);
+    }
+
+    /**
+     * 查询绑定对应的本地用户。
+     *
+     * @param userNo 本地用户编号
+     * @return 本地用户，不存在时返回 null
+     */
+    public UserInfoResponseVo findLocalUser(String userNo) {
+        return userBaseInfoDao.getInfoByUserNo(userNo);
+    }
+
+    /**
+     * 事务内创建本地用户并建立企微身份绑定。
+     *
+     * @param userId 规范化后的企微 UserId
+     * @param detail 企微成员详情
+     * @return 新建的本地用户
+     */
+    @Transactional(rollbackFor = Exception.class)
+    public UserInfoResponseVo createUserAndBinding(
+            String userId,
+            ZzjsWeChatUserDetailResponse detail) {
+        String userNo = userNoGenerator.nextUserNo();
+        UserInfoRequestVo request = new UserInfoRequestVo();
+        request.setUserNo(userNo);
+        request.setUserType(USER_TYPE_PERSON);
+        request.setUserCode(AUTO_USER_CODE);
+        request.setUserName(resolveNewUserName(userId, detail.getName()));
+        request.setIdType(EXTERNAL_ID_TYPE);
+        request.setIdCode(EXTERNAL_ID_CODE);
+        request.setMobileTel(resolveMobile(detail.getMobile()));
+        request.setEmail(resolveEmail(detail.getEmail()));
+        request.setRemark("企业微信自动开户");
+        request.setCreateFlag(true);
+        userInfoService.saveUserInfo(request);
+
+        Date now = new Date();
+        ZzjsWeChatExternalIdentity identity = new ZzjsWeChatExternalIdentity();
+        identity.setProvider(PROVIDER);
+        identity.setExternalUserId(userId);
+        identity.setLocalUserNo(userNo);
+        identity.setBindingStatus(BINDING_STATUS_ACTIVE);
+        identity.setCreateTime(now);
+        identity.setUpdateTime(now);
+        identity.setLastLoginTime(now);
+        externalIdentityDao.insert(identity);
+
+        UserInfoResponseVo localUser = userBaseInfoDao.getInfoByUserNo(userNo);
+        if (localUser == null) {
+            throw new ZzjsHttpSsoLoginException(
+                    ZzjsHttpSsoErrorCode.WE_CHAT_LOCAL_USER_INVALID,
+                    "企业微信自动开户后未查询到本地用户");
+        }
+        return localUser;
+    }
+
+    /**
+     * 使用企微最新资料刷新本地用户来源字段。
+     *
+     * <p>仅使用有效的新值更新，不使用空值覆盖已有资料。</p>
+     *
+     * @param userNo 本地用户编号
+     * @param detail 企微成员详情
+     */
+    public void refreshProfile(String userNo, ZzjsWeChatUserDetailResponse detail) {
+        UserInfoBase update = new UserInfoBase();
+        update.setUserNo(userNo);
+        boolean changed = false;
+
+        String userName = resolveValidUserName(detail.getName());
+        if (userName != null) {
+            update.setUserName(userName);
+            changed = true;
+        }
+        String mobile = resolveMobile(detail.getMobile());
+        if (mobile != null) {
+            update.setMobileTel(mobile);
+            changed = true;
+        }
+        String email = resolveEmail(detail.getEmail());
+        if (email != null) {
+            update.setEmail(email);
+            changed = true;
+        }
+        if (changed && !userBaseInfoDao.updateByObject(update)) {
+            log.warn("企业微信资料同步未更新任何本地用户记录，userNo={}", userNo);
+        }
+    }
+
+    /**
+     * 清理历史版本误写入用户头像字段的企业微信远程地址。
+     *
+     * <p>KOCA 的 user_icon 保存本地头像文件编码，不能直接保存第三方 URL，
+     * 否则头像下载接口会把 URL 当作本地文件名并报错。</p>
+     *
+     * @param userNo 本地用户编号
+     * @param userIcon 当前用户头像字段
+     */
+    public void clearInvalidAvatar(String userNo, String userIcon) {
+        if (!isRemoteUrl(userIcon)) {
+            return;
+        }
+        UserInfoBase update = new UserInfoBase();
+        update.setUserNo(userNo);
+        update.setUserIcon("");
+        if (userBaseInfoDao.updateByObject(update)) {
+            log.info("已清理企业微信用户的历史远程头像地址，userNo={}", userNo);
+        } else {
+            log.warn("企业微信用户历史远程头像地址清理失败，userNo={}", userNo);
+        }
+    }
+
+    /**
+     * 记录最近一次成功登录时间。
+     *
+     * @param userId 规范化后的企微 UserId
+     */
+    public void recordLogin(String userId) {
+        externalIdentityDao.updateLastLoginTime(PROVIDER, userId, new Date());
+    }
+
+    /**
+     * 判断绑定是否为有效状态。
+     *
+     * @param identity 绑定关系
+     * @return 是否有效
+     */
+    public boolean isActiveBinding(ZzjsWeChatExternalIdentity identity) {
+        return BINDING_STATUS_ACTIVE.equals(identity.getBindingStatus());
+    }
+
+    private String resolveNewUserName(String userId, String sourceName) {
+        String validName = resolveValidUserName(sourceName);
+        if (validName != null) {
+            return validName;
+        }
+        String hash = shortHash(userId);
+        String trimmed = StringUtils.trimToNull(sourceName);
+        if (trimmed == null) {
+            return "企微_" + hash;
+        }
+        return truncateByCodePoints(trimmed, 20) + "_" + hash;
+    }
+
+    private String resolveValidUserName(String sourceName) {
+        String name = StringUtils.trimToNull(sourceName);
+        if (name == null || name.codePointCount(0, name.length()) > USER_NAME_MAX_LENGTH) {
+            return null;
+        }
+        return name;
+    }
+
+    private String resolveMobile(String sourceMobile) {
+        String mobile = StringUtils.trimToNull(sourceMobile);
+        if (mobile == null) {
+            return null;
+        }
+        mobile = mobile.replaceAll("\\s+", "");
+        if (mobile.startsWith("+86")) {
+            mobile = mobile.substring(3);
+        }
+        if (mobile.length() > MOBILE_MAX_LENGTH || !mobile.matches("\\d+")) {
+            return null;
+        }
+        return mobile;
+    }
+
+    private String resolveEmail(String sourceEmail) {
+        String email = StringUtils.trimToNull(sourceEmail);
+        if (email == null || email.length() > EMAIL_MAX_LENGTH || !email.contains("@")) {
+            return null;
+        }
+        return email;
+    }
+
+    private boolean isRemoteUrl(String value) {
+        String candidate = StringUtils.trimToNull(value);
+        return candidate != null
+                && (StringUtils.startsWithIgnoreCase(candidate, "http://")
+                || StringUtils.startsWithIgnoreCase(candidate, "https://"));
+    }
+
+    private String truncateByCodePoints(String value, int maxCodePoints) {
+        int codePoints = value.codePointCount(0, value.length());
+        if (codePoints <= maxCodePoints) {
+            return value;
+        }
+        int end = value.offsetByCodePoints(0, maxCodePoints);
+        return value.substring(0, end);
+    }
+
+    private String shortHash(String value) {
+        try {
+            byte[] digest = MessageDigest.getInstance("SHA-256")
+                    .digest(value.getBytes(StandardCharsets.UTF_8));
+            return HexFormat.of().formatHex(digest)
+                    .substring(0, 8)
+                    .toUpperCase(Locale.ROOT);
+        } catch (NoSuchAlgorithmException e) {
+            throw new IllegalStateException("当前JDK不支持SHA-256", e);
+        }
+    }
+}

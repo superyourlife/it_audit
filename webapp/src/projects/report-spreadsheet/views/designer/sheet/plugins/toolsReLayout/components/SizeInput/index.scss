@@ -1,0 +1,10 @@
+.page-size-input {
+  position: relative;
+  .checked {
+    position: absolute;
+    left: -20px;
+    top: 6px;
+    color: rgb(44, 83, 241);
+    font-size: 12px;
+  }
+}

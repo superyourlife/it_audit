@@ -1,0 +1,23 @@
+.display-icon {
+  .icon-wrapper {
+    position: relative;
+    width: 30px;
+    height: 30px;
+  }
+
+  .icon {
+    position: absolute;
+    width: 60px;
+    height: 60px;
+    transform: scale(0.5) translate(-50%, -50%);
+    transform-origin: center;
+    background-image: url("../../assets/img/chart-icon.png");
+    background-repeat: no-repeat;
+  }
+
+  .icon-fallback {
+    color: var(--kui-color-primary-l7);
+    font-size: 18px;
+    width: 24px;
+  }
+}

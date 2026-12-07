@@ -1,0 +1,11 @@
+.wf-number-format {
+  margin-right: 0 !important;
+  padding: 0 18px !important;
+  :global {
+    .el-form-item__content {
+      .kui-number-format {
+        flex: 1;
+      }
+    }
+  }
+}

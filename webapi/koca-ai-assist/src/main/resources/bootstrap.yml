@@ -1,0 +1,28 @@
+spring:
+  main:
+    allow-circular-references: true
+  application:
+    name: koca-admin-ai-assist
+  cloud:
+    nacos:
+      config:
+        server-addr: 192.168.75.13:8848
+        file-extension: yaml
+        namespace: 8c5a2fc4-ad29-4f05-998b-0b0cf1343422
+        # 改成你要的列表格式（推荐写法）
+        extension-configs:
+          - data-id: jdbc.yml
+            group: DEFAULT_GROUP
+            refresh: true
+          - data-id: mask.yml
+            group: DEFAULT_GROUP
+            refresh: true
+          - data-id: mybatis.yml
+            group: DEFAULT_GROUP
+            refresh: true
+          - data-id: quartz.yml
+            group: DEFAULT_GROUP
+            refresh: true
+          - data-id: registry.yml
+            group: DEFAULT_GROUP
+            refresh: true

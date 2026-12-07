@@ -1,0 +1,53 @@
+package com.szkingdom.module.custom.ssoLogin.model;
+
+import com.fasterxml.jackson.annotation.JsonIgnoreProperties;
+import lombok.Getter;
+import lombok.Setter;
+
+/**
+ * 证网 CAS {@code authenticationSuccess.attributes} 节点。
+ *
+ * <p>字段名称与证网 JSON 返回字段保持一致。当前登录流程使用
+ * {@code account}、{@code id}、{@code accountLocked} 和 {@code accountEnabled}；
+ * 其余字段保留用于表达完整的外部用户信息，便于后续扩展。</p>
+ */
+@Getter
+@Setter
+@JsonIgnoreProperties(ignoreUnknown = true)
+public class ZzjsHttpCasAttributes {
+
+    /**
+     * 证网账号锁定标识：{@code T} 表示已锁定。
+     */
+    private String accountLocked;
+
+    /**
+     * 证网用户姓名。
+     */
+    private String name;
+
+    /**
+     * 证网用户联系电话。
+     */
+    private String telephone;
+
+    /**
+     * 证网用户 ID，用于匹配本系统用户编号。
+     */
+    private String id;
+
+    /**
+     * 证网用户账号，用于优先匹配本系统用户编号。
+     */
+    private String account;
+
+    /**
+     * 证网用户邮箱。
+     */
+    private String email;
+
+    /**
+     * 证网账号启用标识：{@code F} 表示已禁用。
+     */
+    private String accountEnabled;
+}

@@ -1,0 +1,9 @@
+.intervention-base {
+  :global {
+    .is-partial-drawer {
+      .el-overlay {
+        background-color: transparent;
+      }
+    }
+  }
+}

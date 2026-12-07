@@ -1,0 +1,13 @@
+.export-setting {
+  .tips {
+    color: rgba(66, 66, 66, 0.5);
+    font-size: 12px;
+  }
+  .paramList {
+    padding: 6px;
+    background-color: #f7f7fa;
+    border-radius: 6px;
+    max-height: 90px;
+    overflow: auto;
+  }
+}

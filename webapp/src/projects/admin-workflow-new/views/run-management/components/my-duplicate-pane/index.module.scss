@@ -1,0 +1,15 @@
+.current-process-node {
+  color: var(--kui-color-primary);
+}
+.header-title-slot {
+  display: flex;
+  align-items: center;
+  :global {
+    .split {
+      width: 1px;
+      height: 24px;
+      margin: 0 16px;
+      background-color: #c9ccd0;
+    }
+  }
+}

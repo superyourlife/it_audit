@@ -1,0 +1,47 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.szkingdom.audit.module.techrisk.dao.TechRiskScheduleDao">
+  <sql id="tenantCondition"><choose><when test="tenantId != null and tenantId != ''">TENANT_ID=#{tenantId}</when><otherwise>TENANT_ID IS NULL</otherwise></choose></sql>
+  <sql id="scheduleTenantCondition"><choose><when test="tenantId != null and tenantId != ''">S.TENANT_ID=#{tenantId}</when><otherwise>S.TENANT_ID IS NULL</otherwise></choose></sql>
+  <sql id="entityTenantCondition"><choose><when test="entity.tenantId != null and entity.tenantId != ''">TENANT_ID=#{entity.tenantId}</when><otherwise>TENANT_ID IS NULL</otherwise></choose></sql>
+  <resultMap id="ScheduleMap" type="com.szkingdom.audit.module.techrisk.pojo.TechRiskSchedule">
+    <id column="ID" property="id"/><result column="TENANT_ID" property="tenantId"/><result column="MODEL_ID" property="modelId"/>
+    <result column="SCHEDULE_NAME" property="scheduleName"/><result column="TIME_STRATEGY_ID" property="timeStrategyId"/>
+    <result column="PERIOD_TYPE" property="periodType"/><result column="FIRST_RUN_TIME" property="firstRunTime"/>
+    <result column="NEXT_RUN_TIME" property="nextRunTime"/><result column="SCOPE_ID" property="scopeId"/>
+    <result column="ENABLED_FLAG" property="enabledFlag"/>
+    <result column="CREATED_USER_NO" property="createdUserNo"/><result column="GMT_CREATED" property="gmtCreated"/>
+    <result column="MODIFIED_USER_NO" property="modifiedUserNo"/><result column="GMT_MODIFIED" property="gmtModified"/>
+    <result column="REVISION" property="revision"/>
+  </resultMap>
+  <select id="selectByQuery" resultType="com.szkingdom.audit.module.techrisk.pojo.vo.TechRiskScheduleVo">
+    SELECT S.ID,S.MODEL_ID,M.MODEL_NAME,V.VERSION_NO ACTIVE_VERSION_NO,S.SCHEDULE_NAME,S.TIME_STRATEGY_ID,
+      T.STRATEGY_NAME TIME_STRATEGY_NAME,S.PERIOD_TYPE,S.FIRST_RUN_TIME,S.NEXT_RUN_TIME,S.SCOPE_ID,
+      S.ENABLED_FLAG,S.REVISION
+    FROM TB_M_TR_SCHEDULE S INNER JOIN TB_M_TR_MODEL M ON M.ID=S.MODEL_ID
+      AND (M.TENANT_ID=S.TENANT_ID OR (M.TENANT_ID IS NULL AND S.TENANT_ID IS NULL))
+    LEFT JOIN TB_M_TR_MODEL_VER V ON V.ID=M.ACTIVE_VER_ID
+      AND (V.TENANT_ID=M.TENANT_ID OR (V.TENANT_ID IS NULL AND M.TENANT_ID IS NULL))
+    LEFT JOIN TB_M_TR_TIME_STRATEGY T ON T.ID=S.TIME_STRATEGY_ID
+    WHERE <include refid="scheduleTenantCondition"/>
+    <if test="query.modelId != null and query.modelId != ''">AND S.MODEL_ID=#{query.modelId}</if>
+    <if test="query.keyword != null and query.keyword != ''">AND S.SCHEDULE_NAME LIKE '%' || #{query.keyword} || '%'</if>
+    <if test="query.enabledFlag != null and query.enabledFlag != ''">AND S.ENABLED_FLAG=#{query.enabledFlag}</if>
+    ORDER BY S.GMT_CREATED DESC
+  </select>
+  <select id="selectById" resultMap="ScheduleMap">SELECT * FROM TB_M_TR_SCHEDULE WHERE <include refid="tenantCondition"/> AND ID=#{id}</select>
+  <select id="selectByTenant" resultMap="ScheduleMap">
+    SELECT * FROM TB_M_TR_SCHEDULE WHERE <include refid="tenantCondition"/> ORDER BY GMT_CREATED
+  </select>
+  <insert id="insert">INSERT INTO TB_M_TR_SCHEDULE (ID,TENANT_ID,MODEL_ID,SCHEDULE_NAME,TIME_STRATEGY_ID,
+    PERIOD_TYPE,FIRST_RUN_TIME,NEXT_RUN_TIME,SCOPE_ID,ENABLED_FLAG,CREATED_USER_NO,GMT_CREATED,
+    MODIFIED_USER_NO,GMT_MODIFIED,REVISION) VALUES (#{entity.id},#{entity.tenantId},#{entity.modelId},
+    #{entity.scheduleName},#{entity.timeStrategyId},#{entity.periodType},#{entity.firstRunTime},#{entity.nextRunTime},
+    #{entity.scopeId},#{entity.enabledFlag},#{entity.createdUserNo},#{entity.gmtCreated},
+    #{entity.modifiedUserNo},#{entity.gmtModified},#{entity.revision})</insert>
+  <update id="update">UPDATE TB_M_TR_SCHEDULE SET SCHEDULE_NAME=#{entity.scheduleName},TIME_STRATEGY_ID=#{entity.timeStrategyId},
+    PERIOD_TYPE=#{entity.periodType},FIRST_RUN_TIME=#{entity.firstRunTime},NEXT_RUN_TIME=#{entity.nextRunTime},
+    SCOPE_ID=#{entity.scopeId},ENABLED_FLAG=#{entity.enabledFlag},
+    MODIFIED_USER_NO=#{entity.modifiedUserNo},GMT_MODIFIED=#{entity.gmtModified},REVISION=REVISION+1
+    WHERE ID=#{entity.id} AND <include refid="entityTenantCondition"/> AND REVISION=#{entity.revision}</update>
+</mapper>

@@ -1,0 +1,35 @@
+.selectable-button {
+  width: 28px;
+  height: 24px;
+  margin-left: 0 !important;
+
+  &:hover {
+    color: var(--el-button-hover-text-color);
+    border-color: var(--el-button-hover-border-color);
+    background-color: var(--el-button-hover-bg-color);
+  }
+
+  &:focus {
+    color: unset;
+    border-color: unset;
+    background-color: unset;
+  }
+
+  &:active {
+    color: unset;
+    border-color: unset;
+    background-color: unset;
+  }
+
+  &.selected {
+    color: var(--el-button-focus-text-color);
+    border-color: var(--el-button-focus-border-color);
+    background-color: var(--el-button-focus-bg-color);
+
+    &:focus {
+      color: var(--el-button-focus-text-color);
+      border-color: var(--el-button-focus-border-color);
+      background-color: var(--el-button-focus-bg-color);
+    }
+  }
+}

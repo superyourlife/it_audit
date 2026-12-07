@@ -1,0 +1,14 @@
+.color-setter {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  height: 24px;
+
+  & .display-color-block {
+    width: calc(100% - 24px);
+    height: 100%;
+    border: 1px solid #e0e0e0;
+    border-right: none;
+    border-radius: 3px;
+  }
+}

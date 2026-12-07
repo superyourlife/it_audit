@@ -1,0 +1,26 @@
+.list-item-action {
+  margin-left: 16px;
+  .kui-button{
+    font-size: 14px !important;
+  }
+  .el-button + .el-dropdown {
+    margin-left: 8px;
+  }
+  .el-button + .el-button {
+    margin-left: 8px;
+  }
+  .kui-button {
+    // border-color: var(--el-button-text-color);
+    // > i {
+    //   color: var(--kui-color-primary);
+    // }
+  }
+  &-popper {
+    .delete-btn {
+      color: var(--kui-color-error);
+      &:hover {
+        color: var(--kui-color-error);
+      }
+    }
+  }
+}

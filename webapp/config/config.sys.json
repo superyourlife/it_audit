@@ -1,0 +1,3 @@
+{
+  "# 默认读取config.json文件内容，指定编译参数--sys时，读取config.[sys].json内容": ""
+}

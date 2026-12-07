@@ -1,0 +1,11 @@
+/* ----------------------自定义kace-ui组件库主题--------------------------------*/
+@forward "@szkingdom.koca.assets/ui/theme-chalk/src/mixins/config";
+ $kace-namespace: "ui-com";
+/* ----------------------自定义组件库主题--------------------------------*/
+
+@use "@szkingdom.koca/template/design/var/easing.scss";
+
+$layout-main-bgcolor: #f3f6f8 !default;
+.el-button--text {
+  padding: 0px !important;
+}

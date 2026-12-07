@@ -1,0 +1,29 @@
+.rs-subject-edit {
+  & .header {
+    display: flex;
+    align-items: center;
+
+    & .back {
+      margin-right: 16px;
+      cursor: pointer;
+      font-size: 16px;
+
+      & .el-icon {
+        margin-right: 10px;
+      }
+    }
+
+    & .label {
+      font-weight: 500;
+    }
+  }
+
+  & .graph-area {
+    height: 350px;
+
+    & .kui-empty {
+      margin-top: 0px;
+      padding-top: 75px;
+    }
+  }
+}

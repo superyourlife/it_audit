@@ -1,0 +1,37 @@
+.page-manage-container {
+  & .main-field-area .field-body {
+    padding: 0;
+  }
+  .kframe-page-wrapper-content {
+    border-radius: 8px;
+    overflow: hidden;
+  }
+
+  .kui-layout-field.column-content .is-block + .is-block {
+    margin-left: 1px;
+  }
+
+  & .kui-aside {
+    padding-top: 0 !important;
+    margin-right: 12px !important;
+  }
+
+  .kui-layout.is-block > .kui-main > .kui-main-content {
+    padding: 0 !important;
+  }
+
+  .kui-layout.is-block > .kui-footer,
+  .kui-layout.is-block > .kui-header,
+  .kui-layout.is-block > .kui-main > .kui-main-content {
+    padding: 0 !important;
+  }
+
+  .kui-layout.is-block
+    > .kui-main
+    > .kui-main-content.use-scrollbar
+    > .el-scrollbar
+    > .el-scrollbar__wrap
+    > .el-scrollbar__view {
+    padding: 0 !important;
+  }
+}

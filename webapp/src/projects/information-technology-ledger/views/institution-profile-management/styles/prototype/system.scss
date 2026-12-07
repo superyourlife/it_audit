@@ -1,0 +1,201 @@
+.asset-page.sys-page .main {
+  padding-top: 10px;
+  padding-bottom: 16px;
+}
+.asset-page.sys-page .section-head {
+  margin-bottom: 8px;
+}
+.asset-page.sys-page .sys-board {
+  height: auto;
+  margin-bottom: 0;
+}
+:where(.asset-page) .sys-board {
+  display: grid;
+  grid-template-rows: 104px 360px 280px;
+  gap: 12px;
+  min-height: 0;
+}
+:where(.asset-page) .sys-cards {
+  display: grid;
+  grid-template-columns: repeat(6, minmax(0, 1fr));
+  gap: 10px;
+  min-height: 0;
+}
+:where(.asset-page) .sys-card {
+  background: #fff;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  padding: 10px 14px;
+  text-align: left;
+  box-shadow: 0 2px 8px #1f63b708;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  min-width: 0;
+  color: inherit;
+}
+:where(.asset-page) .sys-card-label {
+  font-size: 12px;
+  color: #5e718a;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+:where(.asset-page) .sys-card strong {
+  font-size: 28px;
+  font-weight: 600;
+  color: var(--blue);
+  line-height: 1.15;
+  margin: 4px 0 2px;
+  font-variant-numeric: tabular-nums;
+}
+:where(.asset-page) .sys-card strong small {
+  font-size: 12px;
+  font-weight: 400;
+  color: var(--muted);
+  margin-left: 4px;
+}
+:where(.asset-page) .sys-card-sub {
+  font-size: 11px;
+  color: var(--muted);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+:where(.asset-page) .sys-card.danger strong {
+  color: #d64545;
+}
+:where(.asset-page) .sys-card.active {
+  border-color: var(--blue);
+  box-shadow: 0 0 0 2px #1f63b722;
+}
+:where(.asset-page) .sys-card.danger.active {
+  border-color: #d64545;
+  box-shadow: 0 0 0 2px #d6454522;
+}
+:where(.asset-page) .sys-distribution,
+:where(.asset-page) .sys-mode,
+:where(.asset-page) .sys-recovery {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  min-height: 0;
+  padding: 0 16px;
+}
+:where(.asset-page) .sys-mode,
+:where(.asset-page) .sys-recovery {
+  border-left: 1px solid var(--line);
+}
+:where(.asset-page) .sys-distribution-toolbar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  min-height: 28px;
+  margin-bottom: 8px;
+  flex: none;
+}
+:where(.asset-page) .sys-distribution-toolbar label {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 12px;
+  white-space: nowrap;
+  color: var(--muted);
+}
+:where(.asset-page) .sys-distribution-toolbar select {
+  height: 28px;
+  min-width: 116px;
+  padding: 2px 8px;
+  font-size: 12px;
+  border: 1px solid var(--line);
+  border-radius: 4px;
+  background: #fff;
+  color: #24354a;
+}
+:where(.asset-page) .sys-distribution-footer {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  height: 26px;
+  margin-top: 4px;
+  border-top: 1px solid #edf2f8;
+  font-size: 11px;
+  color: var(--muted);
+  min-width: 0;
+  flex: none;
+}
+:where(.asset-page) .sys-distribution-footer > span {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  flex: 1;
+}
+:where(.asset-page) #sysDistSelection {
+  color: var(--blue);
+}
+:where(.asset-page) .sys-distribution-footer .text-btn {
+  font-size: 11px;
+  margin-left: auto;
+  padding: 0;
+}
+:where(.asset-page) .sys-mode .sys-chart,
+:where(.asset-page) .sys-recovery .sys-chart {
+  height: 280px;
+  flex: none;
+  margin: auto 0;
+}
+:where(.asset-page) .sys-panel {
+  background: #fff;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  padding: 10px 14px 8px;
+  min-width: 0;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  box-shadow: 0 2px 8px #1f63b708;
+}
+:where(.asset-page) .sys-panel h2 {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 22px;
+  margin-bottom: 8px;
+  font-size: 13px;
+  font-weight: 600;
+  line-height: 1.4;
+  flex-shrink: 0;
+}
+:where(.asset-page) .sys-panel h2:before {
+  content: "";
+  width: 3px;
+  height: 14px;
+  background: var(--blue);
+  flex-shrink: 0;
+}
+:where(.asset-page) .sys-panel h2 .unit {
+  margin-left: auto;
+  color: var(--muted);
+  font-size: 11px;
+  font-weight: 400;
+  white-space: nowrap;
+}
+:where(.asset-page) .sys-chart {
+  position: relative;
+  flex: 1;
+  min-height: 0;
+}
+:where(.asset-page) .sys-chart canvas {
+  width: 100% !important;
+  height: 100% !important;
+}
+:where(.asset-page) .sys-empty {
+  flex: 1;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  color: var(--muted);
+  font-size: 12px;
+}

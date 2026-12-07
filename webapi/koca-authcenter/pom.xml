@@ -1,0 +1,266 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<project xmlns="http://maven.apache.org/POM/4.0.0"
+         xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+         xsi:schemaLocation="http://maven.apache.org/POM/4.0.0 http://maven.apache.org/xsd/maven-4.0.0.xsd">
+    <modelVersion>4.0.0</modelVersion>
+
+    <parent>
+        <groupId>com.szkingdom.koca.parent</groupId>
+        <artifactId>koca-parent</artifactId>
+        <version>7.0.1</version>
+        <relativePath/>
+    </parent>
+
+    <groupId>com.szkingdom.koca.admin</groupId>
+    <artifactId>koca-authcenter</artifactId>
+
+
+    <properties>
+        <!--低码组件没有适配SpringBoot3-->
+        <lcp.version>7.0.1</lcp.version>
+        <!--新报表组件7.0.1版本没做SpringBoot3适配-->
+        <koca.report.version>7.0.2</koca.report.version>
+        <!--JDKK-->
+        <java.version>17</java.version>
+        <maven.compiler.source>17</maven.compiler.source>
+        <maven.compiler.target>17</maven.compiler.target>
+    </properties>
+
+    <dependencies>
+        <!--nacos配置中心-->
+        <dependency>
+            <groupId>com.alibaba.cloud</groupId>
+            <artifactId>spring-cloud-starter-alibaba-nacos-config</artifactId>
+            <version>2021.1</version>
+        </dependency>
+
+        <!--springboot启动时连接nacos-->
+        <dependency>
+            <groupId>org.springframework.cloud</groupId>
+            <artifactId>spring-cloud-starter-bootstrap</artifactId>
+            <version>3.0.5</version>
+        </dependency>
+        <!-- druid数据库连接池 -->
+        <dependency>
+            <groupId>com.alibaba</groupId>
+            <artifactId>druid-spring-boot-starter</artifactId>
+        </dependency>
+
+
+        <!--框架-->
+        <dependency>
+            <groupId>com.szkingdom.koca.cloud</groupId>
+            <artifactId>koca-cloud-msa-starter</artifactId>
+            <exclusions>
+                <exclusion>
+                    <!-- 提供com.ctc.wstx.stax.WstxInputFactory，导致flowable的XMLInputFactory.newInstance()加载出该类-->
+                    <groupId>com.fasterxml.woodstox</groupId>
+                    <artifactId>woodstox-core</artifactId>
+                </exclusion>
+            </exclusions>
+        </dependency>
+        <!--接口注册-->
+        <dependency>
+            <groupId>com.szkingdom.koca.boot</groupId>
+            <artifactId>koca-boot-starter-actuator</artifactId>
+        </dependency>
+        <dependency>
+            <groupId>com.szkingdom.koca.boot</groupId>
+            <artifactId>koca-boot-starter-auth-server</artifactId>
+        </dependency>
+
+        <!--组件-->
+        <!--基础管理模块 -->
+        <dependency>
+            <groupId>com.szkingdom.koca.admin</groupId>
+            <artifactId>koca-admin-basic</artifactId>
+        </dependency>
+        <!--前端配置 -->
+        <dependency>
+            <groupId>com.szkingdom.koca.admin</groupId>
+            <artifactId>koca-admin-front-profiles</artifactId>
+        </dependency>
+
+        <!--业务操作流水 客户端依赖-->
+        <dependency>
+            <groupId>com.szkingdom.koca.admin</groupId>
+            <artifactId>koca-admin-biz-log-client</artifactId>
+        </dependency>
+
+        <!--认证中心-->
+        <dependency>
+            <groupId>com.szkingdom.koca.admin</groupId>
+            <artifactId>koca-admin-auth-center</artifactId>
+        </dependency>
+
+        <!-- 通用文件导出 -->
+        <dependency>
+            <groupId>com.szkingdom.koca.admin</groupId>
+            <artifactId>koca-admin-export</artifactId>
+            <version>7.0.1</version>
+            <exclusions>
+                <exclusion>
+                    <groupId>org.apache.poi</groupId>
+                    <artifactId>poi</artifactId>
+                </exclusion>
+                <exclusion>
+                    <groupId>org.apache.poi</groupId>
+                    <artifactId>poi-ooxml</artifactId>
+                </exclusion>
+                <exclusion>
+                    <groupId>org.apache.poi</groupId>
+                    <artifactId>poi-ooxml-schemas</artifactId>
+                </exclusion>
+            </exclusions>
+        </dependency>
+
+        <!--三方应用授权-->
+        <dependency>
+            <groupId>com.szkingdom.koca.admin</groupId>
+            <artifactId>koca-admin-app-access</artifactId>
+        </dependency>
+        <!--三方应用授权相关依赖-->
+        <dependency>
+            <groupId>com.szkingdom.koca.base</groupId>
+            <artifactId>koca-auth-web</artifactId>
+        </dependency>
+        <dependency>
+            <groupId>com.szkingdom.koca.boot</groupId>
+            <artifactId>koca-boot-starter-auth</artifactId>
+        </dependency>
+        <!-- Redis Session 依赖 -->
+        <dependency>
+            <groupId>org.springframework.boot</groupId>
+            <artifactId>spring-boot-starter-data-redis</artifactId>
+        </dependency>
+        <dependency>
+            <groupId>org.springframework.session</groupId>
+            <artifactId>spring-session-data-redis</artifactId>
+        </dependency>
+        <!--以及redis链接的包(或者lettuce)-->
+        <dependency>
+            <groupId>redis.clients</groupId>
+            <artifactId>jedis</artifactId>
+        </dependency>
+
+        <!--工具-->
+        <dependency>
+            <groupId>com.mysql</groupId>
+            <artifactId>mysql-connector-j</artifactId>
+        </dependency>
+        <dependency>
+            <groupId>org.postgresql</groupId>
+            <artifactId>postgresql</artifactId>
+        </dependency>
+
+
+        <!-- 人大金仓驱动包-->
+        <dependency>
+            <groupId>com.kingbase</groupId>
+            <artifactId>kingbase8</artifactId>
+            <version>8.6.0</version>
+        </dependency>
+
+        <!-- Excel 导入解析：poi、poi-ooxml、xmlbeans 必须保持兼容版本 -->
+        <dependency>
+            <groupId>org.apache.poi</groupId>
+            <artifactId>poi</artifactId>
+            <version>5.2.5</version>
+        </dependency>
+
+        <dependency>
+            <groupId>org.apache.poi</groupId>
+            <artifactId>poi-ooxml</artifactId>
+            <version>5.2.5</version>
+        </dependency>
+
+        <dependency>
+            <groupId>org.apache.poi</groupId>
+            <artifactId>poi-ooxml-lite</artifactId>
+            <version>5.2.5</version>
+        </dependency>
+
+        <dependency>
+            <groupId>org.apache.xmlbeans</groupId>
+            <artifactId>xmlbeans</artifactId>
+            <version>5.2.0</version>
+        </dependency>
+
+        <!-- Lombok -->
+        <dependency>
+            <groupId>org.projectlombok</groupId>
+            <artifactId>lombok</artifactId>
+            <optional>true</optional>
+        </dependency>
+
+        <!--        <dependency>-->
+        <!--            <groupId>com.github.xiaoymin</groupId>-->
+        <!--            <artifactId>knife4j-openapi3-spring-boot-starter</artifactId>-->
+        <!--            <version>4.5.0</version>-->
+        <!--        </dependency>-->
+        <dependency>
+            <groupId>com.github.xiaoymin</groupId>
+            <artifactId>knife4j-openapi3-jakarta-spring-boot-starter</artifactId>
+            <version>4.4.0</version>
+        </dependency>
+
+        <dependency>
+            <groupId>com.szkingdom.koca.admin</groupId>
+            <artifactId>koca-admin-mask</artifactId>
+        </dependency>
+
+        <!--数据列权限-->
+        <dependency>
+            <groupId>com.szkingdom.koca.admin</groupId>
+            <artifactId>koca-admin-role-interceptor</artifactId>
+        </dependency>
+
+    </dependencies>
+    <dependencyManagement>
+        <dependencies>
+            <dependency>
+                <groupId>org.springdoc</groupId>
+                <artifactId>springdoc-openapi-starter-webmvc-ui</artifactId>
+                <version>2.8.5</version>
+                <!-- 强制排除冲突依赖 -->
+                <exclusions>
+                    <exclusion>
+                        <groupId>io.swagger.core.v3</groupId>
+                        <artifactId>swagger-core</artifactId>
+                    </exclusion>
+                    <exclusion>
+                        <groupId>io.swagger.core.v3</groupId>
+                        <artifactId>swagger-annotations</artifactId>
+                    </exclusion>
+                </exclusions>
+            </dependency>
+            <!-- 手动引入正确版本 -->
+            <dependency>
+                <groupId>io.swagger.core.v3</groupId>
+                <artifactId>swagger-core</artifactId>
+                <version>2.2.22</version>
+            </dependency>
+            <dependency>
+                <groupId>io.swagger.core.v3</groupId>
+                <artifactId>swagger-annotations</artifactId>
+                <version>2.2.22</version>
+            </dependency>
+
+            <dependency>
+                <groupId>com.alibaba</groupId>
+                <artifactId>fastjson</artifactId>
+                <version>1.2.79</version>
+            </dependency>
+        </dependencies>
+    </dependencyManagement>
+
+    <build>
+        <plugins>
+            <plugin>
+                <groupId>org.springframework.boot</groupId>
+                <artifactId>spring-boot-maven-plugin</artifactId>
+            </plugin>
+        </plugins>
+    </build>
+
+</project>

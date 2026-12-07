@@ -1,0 +1,28 @@
+.tool-item {
+  display: flex;
+  align-items: center;
+  padding: 2px 4px;
+  height: 28px;
+  border-radius: 4px;
+  position: relative;
+  &.sel {
+    background: #eaeaea;
+    .delete-btn {
+      display: block;
+    }
+  }
+  &.design {
+    cursor: grab;
+  }
+  + .tool-item {
+    margin-left: 10px;
+  }
+  .delete-btn {
+    display: none;
+    position: absolute;
+    right: -5px;
+    top: -5px;
+    color: #ff3456;
+    cursor: pointer;
+  }
+}

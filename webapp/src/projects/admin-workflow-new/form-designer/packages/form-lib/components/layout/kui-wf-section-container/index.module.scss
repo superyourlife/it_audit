@@ -1,0 +1,52 @@
+.section-container {
+  // border-radius: 6px 6px 0px 0px;
+  margin-bottom: 16px;
+  background-color: #fff;
+
+  :global(.kui-field .field-header) {
+    margin: 0;
+    // border-bottom: 2px solid #0066ff;
+  }
+
+  :global(.kui-field .field-header .field-title-wrap) {
+    display: flex;
+    align-items: center;
+    min-height: unset;
+
+    .field-title-icon {
+      width: 18px;
+      height: 22px;
+      margin-right: 10px;
+    }
+
+    .field-icon {
+      padding: 0;
+    }
+  }
+
+  :global(.kui-field .field-header .field-title-wrap) {
+    min-height: 36px !important;
+    padding-left:10px;
+  }
+
+  :global(.kui-field .field-wrap .field-body) {
+    padding-top: 2px !important;
+    padding-bottom: 2px !important;
+  }
+}
+
+
+
+
+.section-title {
+  font-size: 14px;
+  font-weight: bold;
+  padding: 4px;
+  border-radius: 2px 2px 0 0px;
+}
+
+.section-desc {
+  margin-left: 20px;
+  font-size: 12px;
+  color: #aaa;
+}

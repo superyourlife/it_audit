@@ -1,0 +1,26 @@
+.delete-model {
+  display: flex;
+  .model-content {
+    margin-left: 16px;
+    .title {
+      color: #333333;
+      font-weight: 600;
+      line-height: 24px;
+      font-size: 14px;
+    }
+    .content {
+      font-size: 14px;
+      font-weight: 400;
+      color: #f04730;
+      margin: 12px 0 24px 0;
+    }
+    .check-content {
+      font-size: 14px;
+      font-weight: 400;
+      color: #555555;
+    }
+  }
+  .el-checkbox__input.is-checked + .el-checkbox__label {
+    color: #555555;
+  }
+}

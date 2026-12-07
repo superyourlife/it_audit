@@ -1,0 +1,3 @@
+interface:
+  display_name: "KOCA 后端离线部署"
+  short_description: "离线构建并部署 KOCA 后端 jar，逐阶段打印耗时"

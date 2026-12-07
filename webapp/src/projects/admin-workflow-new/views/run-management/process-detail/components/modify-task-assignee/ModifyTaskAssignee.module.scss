@@ -1,0 +1,35 @@
+.task-item {
+  // display: flex;
+  // flex-direction: column;
+  border: 1px solid #ebeef4;
+  border-radius: 3px;
+  width: 100%;
+}
+.task-info {
+  display: flex;
+  align-items: center;
+  height: 32px;
+  padding: 0 8px;
+  background: #f6f9fe;
+  width: 100%;
+}
+.task-name {
+  flex: 1;
+}
+.task-btn {
+  margin-left: 10px;
+  cursor: pointer;
+}
+.task-item + .task-item {
+  margin-top: 10px;
+}
+
+.edit-btn {
+}
+.cancel-edit-btn {
+  color: var(--kui-color-primary);
+}
+
+.user-selector {
+  padding: 10px;
+}

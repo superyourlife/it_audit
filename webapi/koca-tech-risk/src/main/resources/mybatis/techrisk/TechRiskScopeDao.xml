@@ -1,0 +1,200 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//koca-jdbc-mybatis//DTD Mapper" "koca-jdbc-mybatis-mapper.dtd">
+<mapper namespace="com.szkingdom.audit.module.techrisk.dao.TechRiskScopeDao">
+
+    <resultMap id="ScopeRecordMap"
+        type="com.szkingdom.audit.module.techrisk.dao.TechRiskScopeDao$ScopeRecord">
+        <id column="ID" property="id"/>
+        <result column="TENANT_ID" property="tenantId"/>
+        <result column="DOMAIN_ID" property="domainId"/>
+        <result column="SCOPE_TYPE" property="scopeType"/>
+        <result column="CREATED_USER_NO" property="createdUserNo"/>
+        <result column="GMT_CREATED" property="gmtCreated"/>
+    </resultMap>
+
+    <resultMap id="ScopeItemRecordMap"
+        type="com.szkingdom.audit.module.techrisk.dao.TechRiskScopeDao$ScopeItemRecord">
+        <id column="ID" property="id"/>
+        <result column="SCOPE_ID" property="scopeId"/>
+        <result column="SCOPE_REF_ID" property="referenceId"/>
+        <result column="GMT_CREATED" property="gmtCreated"/>
+    </resultMap>
+
+    <resultMap id="ObjectMap" type="com.szkingdom.audit.module.techrisk.pojo.TechRiskObject">
+        <id column="ID" property="id"/>
+        <result column="DOMAIN_ID" property="domainId"/>
+        <result column="CATEGORY_ID" property="categoryId"/>
+        <result column="CATEGORY_CODE" property="categoryCode"/>
+        <result column="CATEGORY_NAME" property="categoryName"/>
+        <result column="OBJECT_NAME" property="objectName"/>
+        <result column="OBJECT_CODE" property="objectCode"/>
+        <result column="SOURCE_TYPE" property="sourceType"/>
+        <result column="SOURCE_ID" property="sourceId"/>
+        <result column="OBJECT_DESC" property="objectDesc"/>
+        <result column="STATE" property="state"/>
+        <result column="CREATED_USER_NO" property="createdUserNo"/>
+        <result column="GMT_CREATED" property="gmtCreated"/>
+        <result column="MODIFIED_USER_NO" property="modifiedUserNo"/>
+        <result column="GMT_MODIFIED" property="gmtModified"/>
+        <result column="REVISION" property="revision"/>
+    </resultMap>
+
+    <sql id="scopeColumns">
+        ID, TENANT_ID, DOMAIN_ID, SCOPE_TYPE, CREATED_USER_NO, GMT_CREATED
+    </sql>
+
+    <sql id="objectColumns">
+        O.ID, O.DOMAIN_ID, O.CATEGORY_ID, C.CATEGORY_CODE, C.CATEGORY_NAME, O.OBJECT_NAME, O.OBJECT_CODE,
+        O.SOURCE_TYPE, O.SOURCE_ID, O.OBJECT_DESC, O.STATE,
+        O.CREATED_USER_NO, O.GMT_CREATED, O.MODIFIED_USER_NO, O.GMT_MODIFIED, O.REVISION
+    </sql>
+
+    <select id="selectById" resultMap="ScopeRecordMap">
+        SELECT <include refid="scopeColumns"/>
+        FROM TB_M_TR_SCOPE
+        WHERE
+        <choose>
+            <when test="tenantId != null and tenantId != ''">
+                TENANT_ID = #{tenantId}
+            </when>
+            <otherwise>
+                TENANT_ID IS NULL
+            </otherwise>
+        </choose>
+        AND ID = #{scopeId}
+    </select>
+
+    <select id="selectByIds" resultMap="ScopeRecordMap">
+        SELECT <include refid="scopeColumns"/>
+        FROM TB_M_TR_SCOPE
+        WHERE
+        <choose>
+            <when test="tenantId != null and tenantId != ''">
+                TENANT_ID = #{tenantId}
+            </when>
+            <otherwise>
+                TENANT_ID IS NULL
+            </otherwise>
+        </choose>
+        AND ID IN
+        <foreach collection="scopeIds" item="scopeId" open="(" separator="," close=")">
+            #{scopeId}
+        </foreach>
+        ORDER BY GMT_CREATED, ID
+    </select>
+
+    <select id="selectByType" resultMap="ScopeRecordMap">
+        SELECT <include refid="scopeColumns"/>
+        FROM TB_M_TR_SCOPE
+        WHERE
+        <choose>
+            <when test="tenantId != null and tenantId != ''">
+                TENANT_ID = #{tenantId}
+            </when>
+            <otherwise>
+                TENANT_ID IS NULL
+            </otherwise>
+        </choose>
+        AND DOMAIN_ID = #{domainId}
+        AND SCOPE_TYPE = #{type}
+        ORDER BY GMT_CREATED, ID
+    </select>
+
+    <select id="selectItems" resultMap="ScopeItemRecordMap">
+        SELECT ID, SCOPE_ID, SCOPE_REF_ID, GMT_CREATED
+        FROM TB_M_TR_SCOPE_ITEM
+        WHERE SCOPE_ID IN
+        <foreach collection="scopeIds" item="scopeId" open="(" separator="," close=")">
+            #{scopeId}
+        </foreach>
+        ORDER BY SCOPE_ID, SCOPE_REF_ID
+    </select>
+
+    <insert id="insert">
+        INSERT INTO TB_M_TR_SCOPE (
+            ID, TENANT_ID, DOMAIN_ID, SCOPE_TYPE, CREATED_USER_NO, GMT_CREATED
+        ) VALUES (
+            #{entity.id}, #{entity.tenantId}, #{entity.domainId}, #{entity.scopeType},
+            #{entity.createdUserNo}, #{entity.gmtCreated}
+        )
+    </insert>
+
+    <batch id="insertItems" fetchSize="100">
+        INSERT INTO TB_M_TR_SCOPE_ITEM (
+            ID, SCOPE_ID, SCOPE_REF_ID, GMT_CREATED
+        ) VALUES (
+            #{id}, #{scopeId}, #{referenceId}, #{gmtCreated}
+        )
+    </batch>
+
+    <select id="selectActiveCategoryIds" resultType="string">
+        SELECT ID
+        FROM TB_M_TR_OBJECT_CATEGORY
+        WHERE DOMAIN_ID = #{domainId}
+        AND STATE = '1'
+        AND ID IN
+        <foreach collection="categoryIds" item="categoryId" open="(" separator="," close=")">
+            #{categoryId}
+        </foreach>
+    </select>
+
+    <select id="selectActiveSceneIds" resultType="string">
+        SELECT ID
+        FROM TB_M_TR_SCENE
+        WHERE DOMAIN_ID = #{domainId}
+        AND STATE = '1'
+        AND ID IN
+        <foreach collection="sceneIds" item="sceneId" open="(" separator="," close=")">
+            #{sceneId}
+        </foreach>
+    </select>
+
+    <select id="selectAllObjects" resultMap="ObjectMap">
+        SELECT <include refid="objectColumns"/>
+        FROM TB_M_TR_OBJECT O
+        INNER JOIN TB_M_TR_OBJECT_CATEGORY C
+            ON C.ID = O.CATEGORY_ID
+            AND C.DOMAIN_ID = #{domainId}
+            AND C.STATE = '1'
+        WHERE O.DOMAIN_ID = #{domainId}
+        AND O.STATE = '1'
+        ORDER BY O.ID
+    </select>
+
+    <select id="selectObjectsByCategories" resultMap="ObjectMap">
+        SELECT <include refid="objectColumns"/>
+        FROM TB_M_TR_OBJECT O
+        INNER JOIN TB_M_TR_OBJECT_CATEGORY C
+            ON C.ID = O.CATEGORY_ID
+            AND C.DOMAIN_ID = #{domainId}
+            AND C.STATE = '1'
+        WHERE O.DOMAIN_ID = #{domainId}
+        AND O.STATE = '1'
+        AND C.ID IN
+        <foreach collection="categoryIds" item="categoryId" open="(" separator="," close=")">
+            #{categoryId}
+        </foreach>
+        ORDER BY O.ID
+    </select>
+
+    <select id="selectObjectsByScenes" resultMap="ObjectMap">
+        SELECT DISTINCT <include refid="objectColumns"/>
+        FROM TB_M_TR_SCENE S
+        INNER JOIN TB_M_TR_SCENE_OBJECT SO ON SO.SCENE_ID = S.ID
+        INNER JOIN TB_M_TR_OBJECT O
+            ON O.ID = SO.OBJECT_ID
+            AND O.DOMAIN_ID = #{domainId}
+            AND O.STATE = '1'
+        INNER JOIN TB_M_TR_OBJECT_CATEGORY C
+            ON C.ID = O.CATEGORY_ID
+            AND C.DOMAIN_ID = #{domainId}
+            AND C.STATE = '1'
+        WHERE S.DOMAIN_ID = #{domainId}
+        AND S.STATE = '1'
+        AND S.ID IN
+        <foreach collection="sceneIds" item="sceneId" open="(" separator="," close=")">
+            #{sceneId}
+        </foreach>
+        ORDER BY O.ID
+    </select>
+</mapper>

@@ -1,0 +1,15 @@
+export const PERMISSIONS = {
+  "ThirdAppInfoManage:query": "10700201",
+  "ThirdAppInfoManage:add": "10700202",
+  "ThirdAppInfoManage:update": "10700203",
+  "ThirdAppInfoManage:delete": "10700204",
+  "ThirdAppInfoManage:configure": "10700205",
+  "ThirdAppInfoManage:auth": "10700206",
+  "InterfaceAuthManage:query": "10700301",
+  "InterfaceAuthManage:auth": "10700302",
+  "InterfaceAuthManage:delete": "10700303",
+  "ThirdApiManager:query": "10700401",
+  "ThirdApiManager:add": "10700402",
+  "ThirdApiManager:update": "10700403",
+  "ThirdApiManager:delete": "10700404",
+};

@@ -1,0 +1,23 @@
+.oss-image-list {
+  .title {
+    margin-bottom: 6px;
+  }
+  .img-list {
+    display: grid;
+    grid-template-columns: 1fr 1fr 1fr;
+    gap: 12px;
+    margin-bottom: 12px;
+    .item {
+      width: 100%;
+      height: 100px;
+      cursor: pointer;
+      &.sel {
+        border: 1px solid #0066ff;
+      }
+      img {
+        width: 100%;
+        height: 100%;
+      }
+    }
+  }
+}

@@ -1,0 +1,476 @@
+// Figma 4121:76626，仅应用于“重要信息系统”。
+.asset-page.sys-page {
+  --blue: #3573f3;
+  --blue-dark: #2865df;
+  --bg: #eef3fb;
+  --line: #e7e8e9;
+  --text: #36373a;
+  --muted: #909298;
+
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-content: start;
+  gap: 10px 0;
+  padding: 0 10px 16px;
+
+  .main {
+    display: contents;
+
+    > * {
+      grid-column: 1 / -1;
+    }
+
+    > .section-head {
+      grid-column: 2;
+      grid-row: 1;
+      margin: 0;
+      padding: 16px 20px;
+      background: #fff;
+
+      h1 {
+        display: none;
+      }
+    }
+  }
+
+  .selector-bar {
+    grid-column: 1;
+    grid-row: 1;
+    min-width: 0;
+    min-height: 72px;
+    gap: 8px;
+    padding: 16px 20px;
+    border: 0;
+    flex-wrap: nowrap;
+
+    label {
+      font-size: 14px;
+      font-weight: 400;
+      white-space: nowrap;
+    }
+  }
+
+  .selector-meta,
+  .filter-title {
+    display: none;
+  }
+
+  .category-select.el-select {
+    width: 360px;
+    min-width: 180px;
+    max-width: 100%;
+    height: 40px;
+  }
+
+  .category-select .el-select__wrapper {
+    min-height: 40px;
+    border-radius: 2px;
+  }
+
+  .year-controls {
+    font-size: 12px;
+
+    label {
+      color: #5b5d62;
+    }
+
+    .el-select__wrapper {
+      min-height: 28px;
+      border-radius: 2px;
+      font-size: 12px;
+    }
+  }
+
+  .tabs {
+    order: 1;
+    min-height: 42px;
+    gap: 0;
+    margin: 0 0 -10px;
+    padding: 12px 24px 0;
+    border: 0;
+    border-bottom: 1px solid #edf0f6;
+  }
+
+  .tab {
+    position: relative;
+    margin: 0 8px 0 0;
+    padding: 6px 12px;
+    border: 0;
+    border-radius: 4px 4px 0 0;
+    color: #666;
+    font-size: 12px;
+    line-height: 18px;
+
+    + .tab::before {
+      content: "";
+      position: absolute;
+      top: 7px;
+      left: -5px;
+      height: 16px;
+      border-left: 1px solid var(--line);
+    }
+
+    &.active {
+      color: var(--blue);
+      background: #eef3fb;
+      font-weight: 700;
+    }
+  }
+
+  .filter-card {
+    order: 2;
+    margin: 0;
+    padding: 12px 16px;
+    border: 0;
+    border-radius: 0;
+  }
+
+  .filter-grid {
+    display: grid;
+    grid-template-columns: repeat(5, minmax(0, 1fr));
+    align-items: center;
+    gap: 12px 24px;
+  }
+
+  .filter-field {
+    width: auto;
+    flex-direction: row;
+    align-items: center;
+    gap: 8px;
+
+    > span {
+      flex: none;
+      max-width: 48%;
+      color: #5b5d62;
+      line-height: 18px;
+    }
+
+    > .el-input,
+    > .el-select {
+      flex: 1;
+      width: 0;
+      min-width: 0;
+    }
+
+    .el-input__wrapper,
+    .el-select__wrapper {
+      min-height: 28px;
+      padding: 0 8px;
+      border-radius: 4px;
+      font-size: 12px;
+    }
+
+    .el-input__inner {
+      width: 100%;
+      height: 28px;
+      padding: 0;
+      border: 0;
+    }
+  }
+
+  .filter-actions {
+    grid-column: -2 / -1;
+    justify-content: flex-end;
+    align-self: end;
+    gap: 12px;
+  }
+
+  .btn {
+    height: 28px;
+    padding: 0 15px;
+    border-radius: 2px;
+    color: #5b5d62;
+    font-size: 12px;
+
+    &.primary {
+      color: #fff;
+    }
+  }
+
+  .statistics-panel {
+    order: 3;
+    margin: 0;
+  }
+
+  .sys-board {
+    grid-template-rows: auto auto;
+    gap: 10px;
+  }
+
+  .sys-cards {
+    grid-template-columns: repeat(6, minmax(0, 1fr));
+    gap: 10px;
+  }
+
+  .sys-card {
+    position: relative;
+    display: grid;
+    grid-template-columns: auto minmax(0, 1fr);
+    grid-template-rows: 22px 37px;
+    align-content: center;
+    align-items: end;
+    min-height: 95px;
+    padding: 16px 20px 16px 31px;
+    border: 0;
+    overflow: hidden;
+    box-shadow: none;
+    isolation: isolate;
+
+    &::before {
+      content: "";
+      position: absolute;
+      inset: 0;
+      z-index: -1;
+      background: url("../assets/system-card-background.png") right -94px top -74px / 322px 697px
+        no-repeat;
+      opacity: 0.6;
+      pointer-events: none;
+    }
+
+    &::after {
+      content: "";
+      position: absolute;
+      top: 19px;
+      left: 20px;
+      width: 3px;
+      height: 14px;
+      border-radius: 1px;
+      background: #0d4fd9;
+    }
+
+    strong {
+      margin: 0;
+      color: #0d4fd9;
+      font-family: "DIN", "Arial", sans-serif;
+      font-size: 32px;
+      font-weight: 700;
+      line-height: 37px;
+      white-space: nowrap;
+
+      small {
+        margin-left: 2px;
+        font-family: var(--el-font-family);
+      }
+    }
+  }
+
+  .sys-card-label {
+    grid-column: 1 / -1;
+    align-self: start;
+    color: #5b5d62;
+    font-size: 16px;
+    line-height: 22px;
+  }
+
+  .sys-card-sub {
+    margin: 0 0 3px 6px;
+    text-align: right;
+    font-size: 12px;
+    line-height: 18px;
+  }
+
+  .sys-charts {
+    display: grid;
+    grid-template-columns: minmax(0, 2fr) repeat(2, minmax(0, 1fr));
+    grid-template-rows: 200px 300px 200px;
+    gap: 10px;
+    min-width: 0;
+  }
+
+  .sys-panel {
+    padding: 12px 16px;
+    border: 0;
+    border-radius: 0;
+    box-shadow: none;
+
+    h2 {
+      min-height: 20px;
+      margin-bottom: 12px;
+      font-size: 14px;
+      font-weight: 700;
+      line-height: 20px;
+
+      .unit {
+        margin-left: 0;
+        font-size: 12px;
+      }
+    }
+  }
+
+  .sys-distribution {
+    grid-column: 1;
+    grid-row: 1 / 4;
+  }
+
+  .sys-mode {
+    grid-column: 2 / 4;
+  }
+
+  .sys-recovery,
+  .sys-pressure {
+    grid-column: 2;
+  }
+
+  .sys-level,
+  .sys-drill {
+    grid-column: 3;
+  }
+
+  .sys-mode .sys-chart,
+  .sys-recovery .sys-chart {
+    height: auto;
+    margin: 0;
+    flex: 1;
+  }
+
+  .sys-distribution-toolbar {
+    justify-content: flex-end;
+    margin: 0 0 4px;
+  }
+
+  .sys-distribution-footer {
+    min-height: 18px;
+    margin: 4px 0 0;
+    padding: 0;
+    border: 0;
+    background: none;
+    font-size: 11px;
+  }
+
+  .field-card {
+    order: 4;
+    margin: 0;
+    padding: 12px 16px;
+    border: 0;
+    border-radius: 0;
+  }
+
+  .table-card {
+    order: 5;
+    padding: 0 16px;
+    border: 0;
+    border-radius: 0;
+
+    .table-header {
+      padding: 12px 0;
+      border: 0;
+    }
+
+    .table-title {
+      padding-left: 8px;
+      border-left: 3px solid var(--blue);
+      font-size: 14px;
+      line-height: 20px;
+    }
+
+    .table-header .btn {
+      border-color: #e4edff;
+      background: #e4edff;
+      color: var(--blue);
+
+      &:last-child {
+        border-color: var(--blue);
+        background: var(--blue);
+        color: #fff;
+      }
+    }
+
+    .el-table {
+      --el-table-header-bg-color: #f4f5f5;
+      --el-table-border-color: var(--line);
+      --el-table-text-color: #5b5d62;
+      --el-table-header-text-color: #36373a;
+      --el-table-row-hover-bg-color: #f5f8ff;
+
+      th.el-table__cell,
+      td.el-table__cell {
+        padding: 5px 0;
+      }
+
+      .cell {
+        line-height: 22px;
+      }
+    }
+  }
+
+  .scope-line {
+    order: 6;
+  }
+}
+
+@media (max-width: 1600px) {
+  .asset-page.sys-page {
+    .filter-grid {
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+    }
+
+    .sys-cards {
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+    }
+  }
+}
+
+@media (max-width: 1200px) {
+  .asset-page.sys-page {
+    grid-template-columns: minmax(0, 1fr);
+
+    .main > .section-head {
+      grid-column: 1;
+      grid-row: 2;
+      justify-content: flex-start;
+      margin-top: -10px;
+      padding-top: 0;
+    }
+
+    .filter-grid {
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+
+    .sys-charts {
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      grid-template-rows: 600px 220px 300px 220px;
+    }
+
+    .sys-distribution,
+    .sys-mode {
+      grid-column: 1 / -1;
+      grid-row: auto;
+    }
+
+    .sys-recovery,
+    .sys-pressure {
+      grid-column: 1;
+    }
+
+    .sys-level,
+    .sys-drill {
+      grid-column: 2;
+    }
+  }
+}
+
+@media (max-width: 800px) {
+  .asset-page.sys-page {
+    .filter-grid,
+    .sys-cards,
+    .sys-charts {
+      grid-template-columns: minmax(0, 1fr);
+    }
+
+    .sys-charts {
+      grid-template-rows: 520px;
+      grid-auto-rows: 280px;
+    }
+
+    .sys-charts > .sys-panel,
+    .filter-actions {
+      grid-column: 1;
+    }
+
+    .table-header {
+      align-items: flex-start;
+      flex-direction: column;
+      gap: 12px;
+    }
+  }
+}

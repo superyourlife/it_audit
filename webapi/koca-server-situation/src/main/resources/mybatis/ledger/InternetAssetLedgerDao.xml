@@ -1,0 +1,86 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.szkingdom.module.ledger.dao.InternetAssetLedgerDao">
+
+    <resultMap id="InternetAssetLedgerVoMap" type="com.szkingdom.module.ledger.vo.response.InternetAssetLedgerVo">
+        <id column="RECORD_ID" property="recordId"/>
+        <id column="ORG_CODE" property="orgCode"/>
+        <result column="PARENT_ID" property="parentId"/>
+        <result column="REPORT_YEAR" property="reportYear"/>
+        <result column="ORG_NAME" property="orgName"/>
+        <result column="CSRC_REGION_NAME" property="csrcRegionName"/>
+        <result column="ORG_TYPE" property="orgType"/>
+        <result column="INTERNET_ADDRESS_SEGMENT" property="internetAddressSegment"/>
+        <result column="INTERNET_DOMAIN" property="internetDomain"/>
+    </resultMap>
+
+    <!-- Pivot the two single-value fields within one resource parent only, not by institution.
+         Missing parent IDs are kept separate rather than guessing their pairing. -->
+    <sql id="ResourceRows">
+        SELECT MIN(d.ID) AS RECORD_ID, d.ORG_CODE, d.REPORT_YEAR, d.PARENT_ID,
+            MAX(CASE WHEN d.INDICATOR_CODE = '1120301'
+                THEN NULLIF(TRIM(d.INDICATOR_VALUE), '') END) AS INTERNET_ADDRESS_SEGMENT,
+            MAX(CASE WHEN d.INDICATOR_CODE = '1120302'
+                THEN NULLIF(TRIM(d.INDICATOR_VALUE), '') END) AS INTERNET_DOMAIN
+        FROM TSGZ_INDICATOR_DATA d
+        WHERE d.REPORT_YEAR = #{reportYear}
+          AND d.INDICATOR_CODE IN ('1120301', '1120302')
+          AND NULLIF(TRIM(d.INDICATOR_VALUE), '') IS NOT NULL
+        <if test="orgCode != null and orgCode != ''">
+          AND d.ORG_CODE = #{orgCode}
+        </if>
+        GROUP BY d.ORG_CODE, d.REPORT_YEAR, d.PARENT_ID,
+            CASE WHEN NULLIF(TRIM(d.PARENT_ID), '') IS NULL THEN d.ID ELSE NULL END
+    </sql>
+
+    <sql id="OrgTypeName">
+        COALESCE(NULLIF(TRIM(d_org_type.dict_item_name), ''), NULLIF(TRIM(o.org_type), ''))
+    </sql>
+
+    <sql id="LedgerRows">
+        SELECT r.RECORD_ID, r.PARENT_ID, o.org_code AS ORG_CODE,
+            COALESCE(r.REPORT_YEAR, #{reportYear}) AS REPORT_YEAR,
+            COALESCE(NULLIF(TRIM(o.org_full_name), ''), NULLIF(TRIM(o.org_name), '')) AS ORG_NAME,
+            o.csrc_region_name AS CSRC_REGION_NAME,
+            <include refid="OrgTypeName"/> AS ORG_TYPE,
+            r.INTERNET_ADDRESS_SEGMENT, r.INTERNET_DOMAIN
+        FROM koca_org_info_base o
+        LEFT JOIN (<include refid="ResourceRows"/>) r ON r.ORG_CODE = o.org_code
+        LEFT JOIN koca_sys_dictionary_item d_org_type
+          ON d_org_type.dict_code = 'ORG_TYPE'
+         AND d_org_type.org_code = '-1'
+         AND d_org_type.dict_item = o.org_type
+        <where>
+            AND o.org_tag = 'CUSTOM'
+            <if test="orgCode != null and orgCode != ''">
+                AND o.org_code = #{orgCode}
+            </if>
+            <if test="orgNameOrCode != null and orgNameOrCode != ''">
+                AND (o.org_full_name LIKE #{orgNameOrCode} OR o.org_name LIKE #{orgNameOrCode}
+                     OR o.org_code LIKE #{orgNameOrCode})
+            </if>
+            <if test="csrcRegionName != null and csrcRegionName != ''">
+                AND o.csrc_region_name = #{csrcRegionName}
+            </if>
+            <if test="orgType != null and orgType != ''">
+                AND (o.org_type = #{orgType} OR <include refid="OrgTypeName"/> = #{orgType})
+            </if>
+            <if test="keyword != null and keyword != ''">
+                AND (r.INTERNET_ADDRESS_SEGMENT LIKE #{keyword} OR r.INTERNET_DOMAIN LIKE #{keyword})
+            </if>
+        </where>
+    </sql>
+
+    <select id="selectPage" parameterType="com.szkingdom.module.ledger.vo.request.InternetAssetLedgerPageRequest" resultMap="InternetAssetLedgerVoMap">
+        <include refid="LedgerRows"/>
+        ORDER BY o.org_code, r.RECORD_ID
+    </select>
+
+    <select id="selectForExport" parameterType="com.szkingdom.module.ledger.vo.request.InternetAssetLedgerQueryRequest" resultMap="InternetAssetLedgerVoMap">
+        SELECT records.* FROM (<include refid="LedgerRows"/>) records
+        <if test="recordId != null">
+            WHERE records.RECORD_ID = #{recordId}
+        </if>
+        ORDER BY records.ORG_CODE, records.RECORD_ID
+    </select>
+</mapper>

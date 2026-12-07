@@ -1,0 +1,192 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
+    "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.szkingdom.audit.module.techrisk.dao.TechRiskSceneDao">
+
+    <resultMap id="SceneMap" type="com.szkingdom.audit.module.techrisk.pojo.TechRiskScene">
+        <id column="ID" property="id"/>
+        <result column="DOMAIN_ID" property="domainId"/>
+        <result column="SCENE_NAME" property="sceneName"/>
+        <result column="SCENE_DESC" property="sceneDesc"/>
+        <result column="STATE" property="state"/>
+        <result column="CREATED_USER_NO" property="createdUserNo"/>
+        <result column="GMT_CREATED" property="gmtCreated"/>
+        <result column="MODIFIED_USER_NO" property="modifiedUserNo"/>
+        <result column="GMT_MODIFIED" property="gmtModified"/>
+        <result column="REVISION" property="revision"/>
+    </resultMap>
+    <resultMap id="SceneVoMap" type="com.szkingdom.audit.module.techrisk.pojo.vo.TechRiskSceneVo"
+        extends="SceneMap">
+        <result column="OBJECT_COUNT" property="objectCount"/>
+    </resultMap>
+    <resultMap id="SceneObjectVoMap"
+        type="com.szkingdom.audit.module.techrisk.pojo.vo.TechRiskSceneObjectVo">
+        <id column="ID" property="id"/>
+        <result column="OBJECT_NAME" property="objectName"/>
+        <result column="OBJECT_CODE" property="objectCode"/>
+        <result column="CATEGORY_ID" property="categoryId"/>
+        <result column="CATEGORY_NAME" property="categoryName"/>
+    </resultMap>
+    <sql id="columns">
+        S.ID,
+        S.DOMAIN_ID,
+        S.SCENE_NAME,
+        S.SCENE_DESC,
+        S.STATE,
+        S.CREATED_USER_NO,
+        S.GMT_CREATED,
+        S.MODIFIED_USER_NO,
+        S.GMT_MODIFIED,
+        S.REVISION
+    </sql>
+    <select id="selectByQuery" resultMap="SceneVoMap">
+        SELECT
+        <include refid="columns"/>,
+        (
+            SELECT COUNT(1)
+            FROM TB_M_TR_SCENE_OBJECT SO
+            WHERE SO.SCENE_ID = S.ID
+        ) OBJECT_COUNT
+        FROM TB_M_TR_SCENE S
+        <where>
+            <if test="query.domainId != null and query.domainId != ''">
+                AND S.DOMAIN_ID = #{query.domainId}
+            </if>
+            <if test="query.keyword != null and query.keyword != ''">
+                AND S.SCENE_NAME LIKE CONCAT('%', #{query.keyword}, '%')
+            </if>
+            <if test="query.state != null and query.state != ''">
+                AND S.STATE = #{query.state}
+            </if>
+        </where>
+        ORDER BY S.GMT_CREATED DESC
+    </select>
+    <select id="selectById" resultMap="SceneMap">
+        SELECT
+        <include refid="columns"/>
+        FROM TB_M_TR_SCENE S
+        WHERE S.ID = #{id}
+    </select>
+    <select id="selectByDomainAndName" resultMap="SceneMap">
+        SELECT
+        <include refid="columns"/>
+        FROM TB_M_TR_SCENE S
+        WHERE S.DOMAIN_ID = #{domainId}
+        AND S.SCENE_NAME = #{sceneName}
+        AND S.STATE = '1'
+    </select>
+    <select id="selectByDomain" resultMap="SceneMap">
+        SELECT
+        <include refid="columns"/>
+        FROM TB_M_TR_SCENE S
+        WHERE S.DOMAIN_ID = #{domainId}
+    </select>
+    <insert id="insert">
+        INSERT INTO TB_M_TR_SCENE (
+            ID, DOMAIN_ID, SCENE_NAME, SCENE_DESC, STATE,
+            CREATED_USER_NO, GMT_CREATED, MODIFIED_USER_NO, GMT_MODIFIED, REVISION
+        ) VALUES (
+            #{entity.id}, #{entity.domainId}, #{entity.sceneName}, #{entity.sceneDesc},
+            #{entity.state}, #{entity.createdUserNo}, #{entity.gmtCreated},
+            #{entity.modifiedUserNo}, #{entity.gmtModified}, #{entity.revision}
+        )
+    </insert>
+    <insert id="insertBatch" parameterType="java.util.List">
+        INSERT INTO TB_M_TR_SCENE (
+            ID, DOMAIN_ID, SCENE_NAME, SCENE_DESC, STATE,
+            CREATED_USER_NO, GMT_CREATED, MODIFIED_USER_NO, GMT_MODIFIED, REVISION
+        ) VALUES
+        <foreach collection="list" item="item" separator=",">
+            (#{item.id}, #{item.domainId}, #{item.sceneName}, #{item.sceneDesc},
+            #{item.state}, #{item.createdUserNo}, #{item.gmtCreated},
+            #{item.modifiedUserNo}, #{item.gmtModified}, #{item.revision})
+        </foreach>
+    </insert>
+    <update id="update">
+        UPDATE TB_M_TR_SCENE
+        SET SCENE_NAME = #{entity.sceneName},
+            SCENE_DESC = #{entity.sceneDesc},
+            STATE = #{entity.state},
+            MODIFIED_USER_NO = #{entity.modifiedUserNo},
+            GMT_MODIFIED = #{entity.gmtModified},
+            REVISION = REVISION + 1
+        WHERE ID = #{entity.id}
+        AND REVISION = #{entity.revision}
+    </update>
+    <update id="updateBatch" parameterType="java.util.List">
+        <foreach collection="list" item="item" separator=";">
+            UPDATE TB_M_TR_SCENE
+            SET SCENE_NAME = #{item.sceneName},
+                SCENE_DESC = #{item.sceneDesc},
+                STATE = #{item.state},
+                MODIFIED_USER_NO = #{item.modifiedUserNo},
+                GMT_MODIFIED = #{item.gmtModified},
+                REVISION = REVISION + 1
+            WHERE ID = #{item.id}
+            AND REVISION = #{item.revision}
+        </foreach>
+    </update>
+    <update id="deactivate">
+        UPDATE TB_M_TR_SCENE
+        SET STATE = '0',
+            MODIFIED_USER_NO = #{entity.modifiedUserNo},
+            GMT_MODIFIED = #{entity.gmtModified},
+            REVISION = REVISION + 1
+        WHERE ID = #{entity.id}
+        AND REVISION = #{entity.revision}
+    </update>
+    <delete id="deleteObjectLinks">
+        DELETE FROM TB_M_TR_SCENE_OBJECT
+        WHERE SCENE_ID = #{sceneId}
+    </delete>
+    <insert id="insertObjectLinks">
+        INSERT INTO TB_M_TR_SCENE_OBJECT (
+            ID, SCENE_ID, OBJECT_ID, CREATED_USER_NO, GMT_CREATED
+        ) VALUES
+        <foreach collection="entities" item="entity" separator=",">
+            (#{entity.id}, #{entity.sceneId}, #{entity.objectId},
+            #{entity.createdUserNo}, #{entity.gmtCreated})
+        </foreach>
+    </insert>
+    <select id="selectObjectLinksByDomain"
+        resultType="com.szkingdom.audit.module.techrisk.pojo.TechRiskSceneObject">
+        SELECT
+            SO.ID id,
+            SO.SCENE_ID sceneId,
+            SO.OBJECT_ID objectId,
+            SO.CREATED_USER_NO createdUserNo,
+            SO.GMT_CREATED gmtCreated
+        FROM TB_M_TR_SCENE_OBJECT SO
+        INNER JOIN TB_M_TR_SCENE S ON S.ID = SO.SCENE_ID
+        WHERE S.DOMAIN_ID = #{domainId}
+    </select>
+    <delete id="deleteObjectLinksByIds">
+        DELETE FROM TB_M_TR_SCENE_OBJECT
+        WHERE ID IN
+        <foreach collection="ids" item="id" open="(" separator="," close=")">
+            #{id}
+        </foreach>
+    </delete>
+    <select id="selectObjects" resultMap="SceneObjectVoMap">
+        SELECT
+            O.ID,
+            O.OBJECT_NAME,
+            O.OBJECT_CODE,
+            O.CATEGORY_ID,
+            C.CATEGORY_NAME
+        FROM TB_M_TR_SCENE_OBJECT SO
+        INNER JOIN TB_M_TR_OBJECT O ON O.ID = SO.OBJECT_ID
+        LEFT JOIN TB_M_TR_OBJECT_CATEGORY C ON C.ID = O.CATEGORY_ID
+        WHERE SO.SCENE_ID = #{sceneId}
+        ORDER BY O.OBJECT_NAME
+    </select>
+    <select id="selectActiveObjectLinksByDomain"
+        resultType="com.szkingdom.audit.module.techrisk.dao.TechRiskSceneDao$SceneObjectLinkRow">
+        SELECT S.ID sceneId, S.SCENE_NAME sceneName, SO.OBJECT_ID objectId
+        FROM TB_M_TR_SCENE S
+        INNER JOIN TB_M_TR_SCENE_OBJECT SO ON SO.SCENE_ID = S.ID
+        WHERE S.DOMAIN_ID = #{domainId}
+          AND S.STATE = '1'
+        ORDER BY S.SCENE_NAME, S.ID, SO.OBJECT_ID
+    </select>
+</mapper>

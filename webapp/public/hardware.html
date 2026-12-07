@@ -1,0 +1,288 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>硬件插件下载</title>
+    <link rel="stylesheet" href="./resource/css/hardware.css" />
+    <script src="https://unpkg.com/axios@0.27.2/dist/axios.min.js"></script>
+  </head>
+
+  <body>
+    <div class="container">
+      <div class="container-top">
+        <span class="container-top__first"></span>
+        <span class="container-top__tip"></span>
+        <span class="container-top__second"></span>
+      </div>
+      <div class="container-content">
+        <div class="container-content__version">
+          <div class="container-content__version-left">
+            <h3>当前版本</h3>
+            <p></p>
+            <div class="short-line"></div>
+          </div>
+          <div class="container-content__version-right">
+            <h3>最新版本</h3>
+            <p></p>
+            <div class="short-line"></div>
+          </div>
+        </div>
+      </div>
+      <div class="container-bottom">
+        <div class="operate">
+          <span class="view-sys-type">如何查看机型</span>
+          <span class="divider"></span>
+        </div>
+        <div class="img-container">
+          <img src="" />
+        </div>
+      </div>
+    </div>
+    <script>
+      function getOperatingSystem() {
+        let agent = navigator.userAgent.toLowerCase();
+        if (agent.includes("windows")) {
+          return "windows";
+        } else if (agent.includes("mac")) {
+          return "mac";
+        } else if (agent.includes("linux")) {
+          return "linux";
+        }
+        return "windows";
+      }
+      function toggleClass(dom, className) {
+        if (dom.classList.contains(className)) {
+          dom.classList.remove(className);
+        } else {
+          dom.classList.add(className);
+        }
+      }
+      function createEle(tag, attr, appendTargetDom) {
+        const { className, text, src, href } = attr || {};
+        const ele = document.createElement(tag);
+        if (className) {
+          ele.className = className;
+        }
+        if (text) {
+          ele.innerText = text;
+        }
+        if (src) {
+          ele.src = src;
+        }
+        if (href) {
+          ele.href = href;
+        }
+        appendTargetDom && appendTargetDom.appendChild(ele);
+        return ele;
+      }
+      let currentVersion = "v1.0.0";
+      const dom = {
+        container: document.querySelector(".container-content"),
+        viewType: document.querySelector(".view-sys-type"),
+        viewTypeImg: document.querySelector(".img-container img"),
+        operate: document.querySelector(".operate"),
+        first: document.querySelector(".container-top__first"),
+        tip: document.querySelector(".container-top__tip"),
+        second: document.querySelector(".container-top__second"),
+        version: document.querySelector(".container-content__version"),
+        versionLeft: document.querySelector(".container-content__version-left"),
+        versionRight: document.querySelector(".container-content__version-right"),
+      };
+      (function () {
+        const sys = getOperatingSystem();
+        const latestVersion = localStorage.getItem("__HARDWARE_LATEST_VERSION__");
+        dom.first.innerText = latestVersion ? "您好，系统检测到" : "您好，系统检测到您的设备";
+        dom.tip.innerText = latestVersion ? "有新版本插件可用" : "缺少必要的硬件信息插件";
+        dom.second.innerText = latestVersion
+          ? "，为了确保正常运行，建议立即更新！"
+          : "，为了确保系统的正常运行，请您下载并安装插件后继续使用。";
+        latestVersion
+          ? dom.tip.classList.add("new-version")
+          : dom.tip.classList.remove("new-version");
+        latestVersion
+          ? dom.version.classList.remove("hidden")
+          : dom.version.classList.add("hidden");
+        if (latestVersion) {
+          dom.versionLeft.querySelector("p").innerText = currentVersion;
+          dom.versionRight.querySelector("p").innerText = latestVersion;
+        }
+        let downloadSrc = localStorage.getItem("__HARDWARE_DOWNLOAD_SRC__");
+        if (downloadSrc) {
+          downloadSrc = JSON.parse(downloadSrc);
+          const data = {
+            windows: {
+              text: "For Windows",
+              leftVersion: "64位版本下载",
+              rightVersion: "32位版本下载",
+              leftHref: downloadSrc.windows64,
+              rightHref: downloadSrc.windows32,
+            },
+            mac: {
+              text: "For MacOS",
+              leftVersion: "Apple版本下载",
+              rightVersion: "Intel版本下载",
+              leftHref: downloadSrc.macApple,
+              rightHref: downloadSrc.macIntel,
+            },
+            linux: {
+              text: "For Linux",
+              leftVersion: "arm 64版本下载",
+              rightVersion: "amd 64版本下载",
+              leftServeHref: downloadSrc.arm64serve,
+              leftDesktopHref: downloadSrc.arm64desktop,
+              rightServeHref: downloadSrc.amd64serve,
+              rightDesktopHref: downloadSrc.amd64desktop,
+              firText: "服务器版",
+              secText: "桌面版",
+            },
+          };
+          const container = createEle("div", { className: `${sys}` });
+          createEle("img", { src: `./resource/img/${sys}_logo.svg` }, container);
+          createEle(
+            "span",
+            { className: "container-content__text", text: data[sys].text },
+            container,
+          );
+          const div = createEle("div", { className: "container-content__btn" });
+          if (sys === "linux") {
+            ["left", "right"].forEach((pos) => {
+              const btnContainer = createEle("div", { className: `btn-${pos}-container` });
+              const content = createEle("div", {
+                className: `container-content__btn-${pos} download-btn`,
+                text: pos === "left" ? data[sys].leftVersion : data[sys].rightVersion,
+              });
+              const arrowContainer = createEle("div", { className: "arrow-container" });
+              const arrow = createEle("span", { className: "arrow" }, arrowContainer);
+              content.appendChild(arrowContainer);
+              const ul = createEle("ul");
+              const li1 = createEle("li");
+              const a1 = createEle(
+                "a",
+                {
+                  href: pos === "left" ? data[sys].leftServeHref : data[sys].rightServeHref,
+                  text: data[sys].firText,
+                },
+                li1,
+              );
+              const li2 = createEle("li");
+              const a2 = createEle(
+                "a",
+                {
+                  href: pos === "left" ? data[sys].leftDesktopHref : data[sys].rightDesktopHref,
+                  text: data[sys].secText,
+                },
+                li2,
+              );
+              ul.appendChild(li1);
+              ul.appendChild(li2);
+              btnContainer.appendChild(content);
+              btnContainer.appendChild(ul);
+              div.appendChild(btnContainer);
+            });
+
+            const span = createEle("span", { text: "安装指南【" });
+            createEle(
+              "a",
+              {
+                className: "view-guide",
+                text: `${data[sys].firText} `,
+                href: `./resource/pdf/${sys}-serve-guide.pdf`,
+              },
+              span,
+            );
+            createEle(
+              "a",
+              {
+                className: "view-guide",
+                text: data[sys].secText,
+                href: `./resource/pdf/${sys}-desktop-guide.pdf`,
+              },
+              span,
+            );
+            const textNode = document.createTextNode("】");
+            span.appendChild(textNode);
+            dom.operate.appendChild(span);
+          } else {
+            createEle(
+              "a",
+              {
+                className: "container-content__btn-left download-btn",
+                text: data[sys].leftVersion,
+                href: data[sys].leftHref,
+              },
+              div,
+            );
+            createEle(
+              "a",
+              {
+                className: "container-content__btn-right download-btn",
+                text: data[sys].rightVersion,
+                href: data[sys].rightHref,
+              },
+              div,
+            );
+            createEle(
+              "a",
+              {
+                className: "view-guide",
+                text: "安装指南",
+                href: `./resource/pdf/${sys}-guide.pdf`,
+              },
+              dom.operate,
+            );
+          }
+          container.appendChild(div);
+          dom.container.appendChild(container);
+
+          // 设置查看机型的图片路径
+          dom.viewTypeImg?.setAttribute("src", `./resource/img/${sys}.png`);
+          dom.viewType?.addEventListener("click", function () {
+            toggleClass(dom.viewTypeImg, "show");
+          });
+
+          // 箭头事件处理
+          if (sys === "linux") {
+            ["left", "right"].forEach((pos) => {
+              const another = pos === "left" ? "right" : "left";
+              const dom = {
+                btnContainer: document.querySelector(`.btn-${pos}-container`),
+                arrow: document.querySelector(`.btn-${pos}-container .arrow-container`),
+                anotherArrow: document.querySelector(`.btn-${another}-container .arrow-container`),
+                ul: document.querySelector(`.btn-${pos}-container ul`),
+                anotherUl: document.querySelector(`.btn-${another}-container ul`),
+              };
+              dom.btnContainer?.addEventListener("click", function () {
+                toggleClass(dom.arrow, "up");
+                toggleClass(dom.ul, "show");
+                dom.anotherArrow.classList.remove("up");
+                dom.anotherUl.classList.remove("show");
+              });
+            });
+          }
+        }
+
+        async function getHardwareInfo() {
+          try {
+            let { data } = await axios.post("http://localhost:61680/termInfo");
+            if (data?.body) {
+              localStorage.setItem("__HARDWARE_INFO__", JSON.stringify(data.body));
+              currentVersion = data.body.version;
+              dom.versionLeft.querySelector("p").innerText = currentVersion;
+              if ((latestVersion && latestVersion <= data.body.version) || !latestVersion) {
+                clearInterval(timer);
+                timer = null;
+                localStorage.removeItem("__HARDWARE_LATEST_VERSION__");
+                window.location.href = window.location.href.replace("/hardware.html", "/#/login");
+              }
+            }
+          } catch (e) {}
+        }
+        getHardwareInfo();
+        let timer = setInterval(() => {
+          getHardwareInfo();
+        }, 5000);
+      })();
+    </script>
+  </body>
+</html>

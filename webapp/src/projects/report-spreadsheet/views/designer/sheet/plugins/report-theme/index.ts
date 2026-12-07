@@ -1,0 +1,1 @@
+export { ReportThemePlugin } from "./plugin";

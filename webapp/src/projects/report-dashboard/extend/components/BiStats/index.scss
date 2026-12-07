@@ -1,0 +1,53 @@
+.bi-stats {
+  &-empty-text {
+    position: absolute;
+    top: 50%;
+    left: 50%;
+    transform: translate(-50%, -50%);
+    color: var(--bi-secondary-font-color);
+  }
+  &-item {
+    display: flex;
+    align-items: center;
+    color: var(--bi-primary-font-color);
+    font-size: 12px;
+    line-height: 1.5;
+    background: #f4f5f7;
+    border-radius: 5px;
+    padding: 0 12px;
+    &-right {
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+      width: 100%;
+    }
+     // 边框模式样式
+    &.border {
+      background: #fff;
+      border-radius: 0;
+      border: 1px solid  var(--bi-shadow-color);
+    }
+    
+    &-dimension {
+      width: 100%;
+      font-weight: 700;
+    }
+    &-measure-list {
+      display: flex;
+      width: 100%;
+    }
+    &-measure {
+      display: flex;
+      flex-direction: column;
+      padding-right: 12px;
+    }
+    &-value {
+      width: 100%;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+      font-size: 28px;
+      font-weight: 700;
+    }
+  }
+}

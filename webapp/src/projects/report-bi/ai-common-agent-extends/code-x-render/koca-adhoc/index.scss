@@ -1,0 +1,10 @@
+.koca-adhoc-wrapper {
+  position: relative;
+  width: calc(var(--agent-drawer-width) * 0.7);
+  min-height: 400px;
+  overflow: auto;
+  .koca-adhoc-toolbar {
+    text-align: right;
+    padding: 5px;
+  }
+}

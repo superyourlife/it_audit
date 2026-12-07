@@ -1,0 +1,40 @@
+spring:
+  application:
+    name: koca-biz-log
+  cloud:
+    nacos:
+      config:
+        server-addr: 192.168.75.13:8848
+        file-extension: yaml
+        namespace: 8c5a2fc4-ad29-4f05-998b-0b0cf1343422
+        extension-configs:
+          - data-id: jdbc.yml
+            refresh: true
+            group: DEFAULT_GROUP
+          - data-id: mask.yml
+            refresh: true
+            group: DEFAULT_GROUP
+
+          - data-id: mybatis.yml
+            refresh: true
+            group: DEFAULT_GROUP
+
+          - data-id: quartz.yml
+            refresh: true
+            group: DEFAULT_GROUP
+
+          - data-id: registry.yml
+            refresh: true
+            group: DEFAULT_GROUP
+
+          - data-id: redis.yml
+            refresh: true
+            group: DEFAULT_GROUP
+
+          - data-id: biz-log.yml
+            refresh: true
+            group: DEFAULT_GROUP
+
+          - data-id: registry.yml
+            group: DEFAULT_GROUP
+            refresh: true

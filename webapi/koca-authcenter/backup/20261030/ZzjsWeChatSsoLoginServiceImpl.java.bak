@@ -1,0 +1,150 @@
+package com.szkingdom.module.custom.ssoLogin.service.impl;
+
+import com.szkingdom.koca.admin.user.constant.UserConstant;
+import com.szkingdom.koca.admin.user.dao.UserBaseInfoDao;
+import com.szkingdom.koca.admin.user.dao.UserOrgInfoDao;
+import com.szkingdom.koca.admin.user.service.UserInfoService;
+import com.szkingdom.koca.admin.user.util.TrustedPrincipalCovertUtils;
+import com.szkingdom.koca.admin.user.vo.response.UserInfoResponseVo;
+import com.szkingdom.koca.admin.user.vo.response.UserOrgInfoResultVo;
+import com.szkingdom.koca.auth.bean.AuthRole;
+import com.szkingdom.koca.auth.bean.TrustedPrincipal;
+import com.szkingdom.koca.auth.security.authentication.token.TokenAuthHandlerDelegate;
+import com.szkingdom.module.custom.ssoLogin.client.ZzjsWeChatClient;
+import com.szkingdom.module.custom.ssoLogin.exception.ZzjsHttpSsoErrorCode;
+import com.szkingdom.module.custom.ssoLogin.exception.ZzjsHttpSsoLoginException;
+import com.szkingdom.module.custom.ssoLogin.model.ZzjsWeChatUserInfoResponse;
+import com.szkingdom.module.custom.ssoLogin.service.ZzjsWeChatSsoLoginService;
+import com.szkingdom.module.custom.ssoLogin.vo.response.SsoLoginResponse;
+import lombok.RequiredArgsConstructor;
+import lombok.extern.slf4j.Slf4j;
+import org.apache.commons.lang3.StringUtils;
+import org.springframework.stereotype.Service;
+
+import java.util.ArrayList;
+import java.util.Set;
+
+/**
+ * 中证技术企业微信 H5 SSO 登录业务实现。
+ *
+ * <p>业务流程：</p>
+ *
+ * <ol>
+ *     <li>校验前端传入的企业微信 H5 code；</li>
+ *     <li>通过企业微信 Client 获取当前成员 UserId；</li>
+ *     <li>使用 UserId 查询本系统用户；</li>
+ *     <li>校验本地用户注销、锁定和冻结状态；</li>
+ *     <li>查询角色和组织信息，生成本系统 Token；</li>
+ *     <li>返回兼容统一 SSO 登录接口的结果。</li>
+ * </ol>
+ *
+ * <p>企业微信 UserId 与本系统 userNo 一一对应，这是原中证技术企业微信登录
+ * 方式的用户匹配约定。</p>
+ */
+@Slf4j
+@Service("zzjsWeChatSsoLoginService")
+@RequiredArgsConstructor
+public class ZzjsWeChatSsoLoginServiceImpl implements ZzjsWeChatSsoLoginService {
+
+    private final ZzjsWeChatClient weChatClient;
+    private final UserBaseInfoDao userBaseInfoDao;
+    private final UserInfoService userInfoService;
+    private final UserOrgInfoDao userOrgInfoDao;
+    private final TokenAuthHandlerDelegate tokenAuthHandlerDelegate;
+
+    /**
+     * 执行企业微信 H5 code 登录。
+     *
+     * <p>成功返回的 {@code code} 字段保留原企业微信登录接口的返回约定，便于
+     * 现有调用方平滑迁移到统一 {@code sso_login} 入口。</p>
+     *
+     * @param code 企业微信 H5 OAuth 临时 code
+     * @return 登录成功后的本系统 Token 和企业微信 UserId
+     * @throws ZzjsHttpSsoLoginException code 无效、用户不存在或用户状态不允许登录时抛出
+     */
+    @Override
+    public SsoLoginResponse login(String code) {
+        validateCode(code);
+
+        ZzjsWeChatUserInfoResponse userInfoResponse = weChatClient.getUserInfo(code);
+        String userId = StringUtils.trimToNull(userInfoResponse.getUserId());
+        UserInfoResponseVo localUser = findLocalUser(userId);
+        validateLocalUserStatus(localUser);
+
+        String token = createToken(localUser);
+        return new SsoLoginResponse(0, token, null, userId, null, code, null);
+    }
+
+    /**
+     * 校验企业微信 H5 OAuth code。
+     *
+     * @param code 前端传入的企业微信 code
+     * @throws ZzjsHttpSsoLoginException code 为空或只包含空白字符时抛出
+     */
+    private void validateCode(String code) {
+        if (StringUtils.isBlank(code)) {
+            log.warn("中证技术企业微信 H5 登录失败：code 为空");
+            throw new ZzjsHttpSsoLoginException(
+                    ZzjsHttpSsoErrorCode.INVALID_PARAMETER,
+                    "中证技术企业微信 H5 code 不能为空");
+        }
+    }
+
+    /**
+     * 使用企业微信 UserId 查询本系统用户。
+     *
+     * @param userId 企业微信成员 UserId
+     * @return 本系统用户信息
+     * @throws ZzjsHttpSsoLoginException 本系统不存在对应用户时抛出
+     */
+    private UserInfoResponseVo findLocalUser(String userId) {
+        UserInfoResponseVo localUser = userBaseInfoDao.getInfoByUserNo(userId);
+        if (localUser == null) {
+            log.warn("本系统不存在中证技术企业微信用户，userId={}", userId);
+            throw new ZzjsHttpSsoLoginException(
+                    ZzjsHttpSsoErrorCode.LOCAL_USER_NOT_FOUND);
+        }
+        return localUser;
+    }
+
+    /**
+     * 校验本系统用户状态。
+     *
+     * <p>第三方企业微信认证成功不代表本系统用户一定允许登录，仍需遵守本系统
+     * 的注销、锁定和冻结规则。</p>
+     *
+     * @param userInfo 本系统用户信息
+     * @throws ZzjsHttpSsoLoginException 用户注销、锁定或冻结时抛出
+     */
+    private void validateLocalUserStatus(UserInfoResponseVo userInfo) {
+        if (UserConstant.USER_STATUS_CANCEL.equals(userInfo.getUserStatus())) {
+            throw new ZzjsHttpSsoLoginException(
+                    ZzjsHttpSsoErrorCode.LOCAL_USER_CANCELLED);
+        }
+        if (UserConstant.USER_STATUS_LOCK.equals(userInfo.getUserStatus())) {
+            throw new ZzjsHttpSsoLoginException(
+                    ZzjsHttpSsoErrorCode.LOCAL_USER_LOCKED);
+        }
+        if (UserConstant.USER_STATUS_FREEZE.equals(userInfo.getUserStatus())) {
+            throw new ZzjsHttpSsoLoginException(
+                    ZzjsHttpSsoErrorCode.LOCAL_USER_FROZEN);
+        }
+    }
+
+    /**
+     * 组装可信主体并生成本系统 Token。
+     *
+     * @param userInfo 已通过状态校验的本系统用户
+     * @return 本系统认证 Token
+     */
+    private String createToken(UserInfoResponseVo userInfo) {
+        Set<AuthRole> roleSet = userInfoService.getRoleSet(userInfo.getUserNo());
+        UserOrgInfoResultVo userOrgInfo = userOrgInfoDao.getVoByUserNo(userInfo.getUserNo());
+        TrustedPrincipal trustedPrincipal = TrustedPrincipalCovertUtils.covert(
+                userInfo,
+                userOrgInfo,
+                roleSet,
+                new ArrayList<>());
+        return tokenAuthHandlerDelegate.createToken(trustedPrincipal);
+    }
+}

@@ -1,0 +1,26 @@
+.kui-wf-form-wrapper {
+  display: flex;
+  flex-direction: column;
+  .form-content {
+    flex: 1;
+    display: flex;
+  }
+  .el-form {
+    flex: 1;
+  }
+  .collapse-form {
+    height: 50px;
+    overflow: hidden;
+    transition: height .3s ease;
+    &.el-form--small {
+      height: 38px!important;
+    }
+  }
+  .kui-form:has(.lc-container-placeholder) {
+    margin-right: 18px;
+  }
+  .kui-form.lc-form,
+  .kui-form.lc-form.el-form--inline {
+    padding: 24px 40px;
+  }
+}

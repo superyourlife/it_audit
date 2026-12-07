@@ -1,0 +1,18 @@
+[
+  {
+    "browser": "Edge",
+    "version": 79
+  },
+  {
+    "browser": "Firefox",
+    "version": 78
+  },
+  {
+    "browser": "Chrome",
+    "version": 81
+  },
+  {
+    "browser": "Safari",
+    "version": 12
+  }
+]

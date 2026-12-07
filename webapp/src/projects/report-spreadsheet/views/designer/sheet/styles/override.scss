@@ -1,0 +1,19 @@
+.univer-workbench-container-header {
+  & > header {
+    background-color: #fff;
+    padding: 0;
+
+    & > div {
+      justify-content: flex-start;
+      margin-left: 360px;
+    }
+  }
+
+  & > section > div {
+    justify-content: flex-start;
+  }
+
+  .univer-toolbar-container {
+    justify-content: flex-start;
+  }
+}

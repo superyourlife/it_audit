@@ -1,0 +1,100 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.szkingdom.module.safeManage.dao.AppSecurityCertificationDao">
+    <resultMap id="RecordMap" type="com.szkingdom.module.safeManage.model.AppSecurityCertification">
+        <id column="ID" property="id"/>
+        <result column="CREATED_BY" property="createdBy"/>
+        <result column="CREATED_AT" property="createdAt"/>
+        <result column="UPDATED_BY" property="updatedBy"/>
+        <result column="UPDATED_AT" property="updatedAt"/>
+        <result column="APP_NAME" property="appName"/>
+        <result column="APP_CODE" property="appCode"/>
+        <result column="PLATFORM" property="platform"/>
+        <result column="PLATFORM_OTHER" property="other"/>
+        <result column="APP_VERSION" property="version"/>
+        <result column="CERT_NO" property="certNo"/>
+        <result column="ORG_NAME" property="org"/>
+        <result column="ORG_TYPE" property="orgType"/>
+        <result column="BUREAU" property="bureau"/>
+        <result column="INSPECTOR" property="inspector"/>
+        <result column="CERT_STATUS" property="status"/>
+        <result column="SOURCE_ORDER" property="sourceOrder"/>
+    </resultMap>
+    <sql id="Columns">ID, CREATED_BY, CREATED_AT, UPDATED_BY, UPDATED_AT, APP_NAME, APP_CODE, PLATFORM, PLATFORM_OTHER, APP_VERSION, CERT_NO, ORG_NAME, ORG_TYPE, BUREAU, INSPECTOR, CERT_STATUS, SOURCE_ORDER</sql>
+    <sql id="PageWhere">
+        WHERE DELETED_FLAG = 'N'
+        <if test="appName != null and appName != ''">
+            AND APP_NAME LIKE CONCAT('%', #{appName}, '%')
+        </if>
+        <if test="platform != null and platform != ''">
+            AND PLATFORM = #{platform}
+        </if>
+        <if test="org != null and org != ''">
+            AND ORG_NAME LIKE CONCAT('%', #{org}, '%')
+        </if>
+        <if test="inspector != null and inspector != ''">
+            AND INSPECTOR LIKE CONCAT('%', #{inspector}, '%')
+        </if>
+        <if test="orgType != null and orgType != ''">
+            AND ORG_TYPE = #{orgType}
+        </if>
+        <if test="bureau != null and bureau != ''">
+            AND BUREAU LIKE CONCAT('%', #{bureau}, '%')
+        </if>
+        <if test="certNo != null and certNo != ''">
+            AND CERT_NO LIKE CONCAT('%', #{certNo}, '%')
+        </if>
+        <if test="status != null and status != ''">
+            AND CERT_STATUS = #{status}
+        </if>
+    </sql>
+    <select id="selectPage" resultMap="RecordMap">
+        SELECT <include refid="Columns"/>
+        FROM TSGZ_APP_CERTIFICATION
+        <include refid="PageWhere"/>
+        ORDER BY SOURCE_ORDER ASC, ID ASC
+    </select>
+    <select id="selectById" resultMap="RecordMap">
+        SELECT <include refid="Columns"/> FROM TSGZ_APP_CERTIFICATION
+        WHERE ID = #{id} AND DELETED_FLAG = 'N'
+    </select>
+    <update id="update">
+        UPDATE TSGZ_APP_CERTIFICATION SET
+            APP_NAME = #{appName},
+            APP_CODE = #{appCode},
+            PLATFORM = #{platform},
+            PLATFORM_OTHER = #{other},
+            APP_VERSION = #{version},
+            CERT_NO = #{certNo},
+            ORG_NAME = #{org},
+            ORG_TYPE = #{orgType},
+            BUREAU = #{bureau},
+            INSPECTOR = #{inspector},
+            CERT_STATUS = #{status},
+            UPDATED_BY = #{updatedBy}, UPDATED_AT = #{updatedAt}
+        WHERE ID = #{id} AND DELETED_FLAG = 'N'
+    </update>
+    <update id="logicalDelete">
+        UPDATE TSGZ_APP_CERTIFICATION
+        SET DELETED_FLAG = 'Y', UPDATED_BY = #{user}, UPDATED_AT = CURRENT_TIMESTAMP
+        WHERE ID = #{id} AND DELETED_FLAG = 'N'
+    </update>
+    <select id="selectForExport" resultMap="RecordMap">
+        SELECT <include refid="Columns"/> FROM TSGZ_APP_CERTIFICATION
+        <include refid="PageWhere"/> ORDER BY SOURCE_ORDER ASC, ID ASC
+    </select>
+    <delete id="deleteAll">DELETE FROM TSGZ_APP_CERTIFICATION</delete>
+    <insert id="insertBatch">
+        INSERT INTO TSGZ_APP_CERTIFICATION (ID, CREATED_BY, CREATED_AT, UPDATED_BY, UPDATED_AT, APP_NAME, APP_CODE, PLATFORM, PLATFORM_OTHER, APP_VERSION, CERT_NO, ORG_NAME, ORG_TYPE, BUREAU, INSPECTOR, CERT_STATUS, SOURCE_ORDER, DELETED_FLAG)
+        VALUES
+        <foreach collection="rows" item="row" separator=",">
+            (#{row.id}, #{row.createdBy}, #{row.createdAt}, #{row.updatedBy}, #{row.updatedAt}, #{row.appName}, #{row.appCode}, #{row.platform}, #{row.other}, #{row.version}, #{row.certNo}, #{row.org}, #{row.orgType}, #{row.bureau}, #{row.inspector}, #{row.status}, #{row.sourceOrder}, 'N')
+        </foreach>
+    </insert>
+    <select id="selectBureaus" resultType="string">
+        SELECT DISTINCT BUREAU FROM TSGZ_APP_CERTIFICATION
+        WHERE DELETED_FLAG = 'N' AND BUREAU IS NOT NULL AND TRIM(BUREAU) != ''
+        ORDER BY BUREAU
+    </select>
+</mapper>
+

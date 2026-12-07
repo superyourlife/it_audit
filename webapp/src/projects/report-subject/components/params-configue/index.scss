@@ -1,0 +1,15 @@
+.rs-params-configure {
+  & .toolbar {
+    display: flex;
+    flex-direction: row-reverse;
+    align-items: center;
+
+    width: 100%;
+    margin: 10px 0;
+
+    & .scan,
+    .scan-icon {
+      margin-right: 10px;
+    }
+  }
+}

@@ -1,0 +1,125 @@
+.form-manager {
+  .el-tabs {
+    .el-tabs__header {
+      padding: 0 16px;
+    }
+  }
+}
+.workflow-form-manager.kui-layout.is-block > .kui-aside {
+  padding-top: 8px;
+}
+.form-manager {
+  .kui-layout.is-block
+    > .kui-main
+    > .kui-main-content.use-scrollbar
+    > .el-scrollbar
+    > .el-scrollbar__wrap
+    > .el-scrollbar__view {
+    padding-top: 8px;
+  }
+  .kui-tabs {
+    height: 100%;
+    .el-tabs__content {
+      flex: 1;
+      > [role="tabpanel"] {
+        height: 100%;
+      }
+    }
+  }
+  .workflow-page-code {
+    display: flex;
+    width: 100%;
+    position: relative;
+    padding-right: 12px;
+    &::after {
+      position: absolute;
+      right: 0;
+      top: 0;
+      height: 100%;
+      width: 1px;
+      background: #e6e9f0;
+      content: "";
+    }
+    > img {
+      margin-right: 6px;
+    }
+    > span {
+      font-size: 12px;
+      color: #a4a9b1;
+    }
+  }
+  .list-item-column-cell {
+    .kui-tag.is-modified {
+      background-color: #ecfafa;
+      color: #13c2c2;
+      border-color: #ecfafa;
+    }
+  }
+}
+
+.header-title-slot {
+  .status-popover-reference {
+    position: relative;
+    font-weight: normal;
+    font-size: 14px;
+    margin-left: 16px;
+    padding: 0 16px;
+    &:hover {
+      .kui-icon-caret-bottom-fill {
+        transform: rotate(180deg);
+      }
+    }
+    .kui-icon-caret-bottom-fill {
+      margin-left: 8px;
+      color: #a4a9b1;
+      transition: transform 0.3s;
+    }
+    &::before {
+      content: "";
+      position: absolute;
+      width: 1px;
+      height: 24px;
+      background-color: #c9ccd0;
+      left: 0;
+      top: -4px;
+    }
+  }
+}
+
+.el-popover.el-popper.status-popover {
+  width: 188px !important;
+  padding-left: 0;
+  padding-right: 0;
+  .status-popover-header {
+    line-height: 14px;
+    padding: 0 16px 12px 16px;
+    border-bottom: 1px solid #e6e6e6;
+    display: flex;
+    align-items: center;
+    .status-selected-count {
+      color: #6c7481;
+    }
+    .split {
+      display: inline-block;
+      margin: 0 8px;
+      width: 1px;
+      height: 14px;
+      background-color: #e6e6e6;
+    }
+    .clear-selected {
+      color: var(--kui-color-primary);
+      cursor: pointer;
+    }
+  }
+  .status-popover-item {
+    height: 36px;
+    padding: 0 16px;
+    cursor: pointer;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    .kui-icon-check {
+      color: var(--kui-color-primary);
+    }
+  }
+}

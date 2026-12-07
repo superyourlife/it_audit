@@ -1,0 +1,6 @@
+.input-button {
+  display: flex;
+  :deep(.el-input-group__append) {
+    color: var(--el-text-color-secondary);
+  }
+}

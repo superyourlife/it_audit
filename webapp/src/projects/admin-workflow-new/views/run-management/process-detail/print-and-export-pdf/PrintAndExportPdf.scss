@@ -1,0 +1,83 @@
+#printArea {
+  --font-size: 16px;
+  background: #fff;
+  width: 900px;
+  margin: auto;
+
+  .kui-wf-form-wrapper {
+    .form-title {
+      display: none;
+    }
+    .form-content {
+      padding: 0 !important;
+    }
+  }
+
+  .el-input__wrapper,
+  .el-select__wrapper {
+    background-color: transparent !important;
+    box-shadow: none !important;
+  }
+
+  .el-select__selection {
+    height: 32px;
+  }
+
+  // 标题样式
+  .print-title {
+    font-size: 32px;
+    font-weight: bold;
+    text-align: center;
+  }
+
+  // 基本信息样式
+  .print-info {
+    display: flex;
+    line-height: 48px;
+
+    .info-item {
+      margin-right: 40px;
+    }
+  }
+
+  // 审批记录样式
+  .approval-record {
+    margin-top: 40px;
+
+    .record-title {
+      font-size: 22px;
+      margin-bottom: 20px;
+      font-weight: bold;
+    }
+  }
+}
+
+// 容器样式
+.print-container {
+  padding: 20px 40px;
+  background: #f5f7fa;
+  min-height: 100%;
+  display: flex;
+  flex-direction: column;
+
+  .button-group {
+    margin-bottom: 20px;
+    text-align: right;
+  }
+
+  .content-wrapper {
+    padding: 30px;
+    background: #fff;
+    position: relative;
+    flex: 1;
+  }
+}
+
+// loading遮罩层样式
+.loading-mask {
+  position: absolute;
+  inset: 0;
+  opacity: 0.8;
+  z-index: 1;
+  background-color: #fff;
+}

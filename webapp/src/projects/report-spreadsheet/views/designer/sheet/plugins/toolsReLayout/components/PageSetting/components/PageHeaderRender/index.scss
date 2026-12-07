@@ -1,0 +1,16 @@
+.rs-page-header-renderer {
+  display: flex;
+  min-width: 1200px;
+  .left,
+  .center,
+  .right {
+    flex: 1 0 0;
+    width: max-content;
+  }
+  .center {
+    text-align: center;
+  }
+  .right {
+    text-align: right;
+  }
+}
