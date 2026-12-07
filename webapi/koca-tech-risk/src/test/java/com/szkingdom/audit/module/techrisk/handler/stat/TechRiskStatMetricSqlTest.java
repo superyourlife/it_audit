@@ -38,4 +38,20 @@ class TechRiskStatMetricSqlTest {
         assertTrue(annual.contains("D.INDICATOR_CODE LIKE CONCAT(?, '__')"));
         assertFalse(annual.contains("REPORT_RECORD"));
     }
+
+    @Test
+    void selectValuesReturnsReportYearForSpecifiedYearRuns() throws Exception {
+        // 指定年度跑批时，处理器按行上的报送年度确定“本年度”和年报类时间窗口终点（决策 AE）。
+        String resource = "mybatis/techrisk/TechRiskSecurityOrgDao.xml";
+        Configuration configuration = new Configuration();
+        try (InputStream stream = getClass().getResourceAsStream("/" + resource)) {
+            new XMLMapperBuilder(stream, configuration, resource, configuration.getSqlFragments()).parse();
+        }
+        String namespace = "com.szkingdom.audit.module.techrisk.dao.securityorg.TechRiskSecurityOrgDao.";
+        Map<String, Object> params = Map.of("orgCodes", List.of("ORG1"), "reportYear", "2026",
+            "indicatorCodes", List.of("1060801"));
+        String sql = configuration.getMappedStatement(namespace + "selectValues").getBoundSql(params).getSql();
+        assertTrue(sql.contains("REPORT_YEAR AS reportYear"));
+        assertTrue(sql.contains("REPORT_YEAR = ?"));
+    }
 }
