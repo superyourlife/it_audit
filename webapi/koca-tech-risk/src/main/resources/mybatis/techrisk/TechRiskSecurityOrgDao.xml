@@ -59,6 +59,7 @@
     <select id="selectValues"
         resultType="com.szkingdom.audit.module.techrisk.dao.securityorg.TechRiskSecurityOrgDao$IndicatorValueRow">
         SELECT ORG_CODE AS orgCode,
+               REPORT_YEAR AS reportYear,
                PARENT_ID AS parentId,
                INDICATOR_CODE AS metricCode,
                INDICATOR_VALUE AS indicatorValue
