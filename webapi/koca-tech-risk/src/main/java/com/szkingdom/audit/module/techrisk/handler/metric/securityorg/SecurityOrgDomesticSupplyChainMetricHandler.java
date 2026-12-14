@@ -24,7 +24,9 @@ import java.util.stream.Collectors;
  * <ul>
  *   <li>操作系统、数据库、中间件、CPU、服务器：名称命中国产名单即为国产；名称为“其他”时，
  *       读同一产品子实例里的“是否国产”字段（1060411～1060414、1060416）；</li>
- *   <li>云平台1060409是自由文本，没有名单，只看同一系统上的1060415“是否国产”；值为“无”表示该系统没有云平台。</li>
+ *   <li>云平台（第 5 版，2026-12-14 用户确认）：1060415 已移除，改按云平台表 1120200 统计。每个云平台实例
+ *       （1120201 云平台名称，排除“无”）看信息技术服务商 1120203：命中国产云服务商名单即为国产；选“其他”时读同一实例的
+ *       1120205“是否国产”。同一机构同名云平台只算一次，任一实例认定为国产即算国产。</li>
  * </ul>
  * <p>产品名称和“是否国产”在同一个子实例里一一配对，通过{@link SecurityOrgInstanceTree}按实例读取。</p>
  */
@@ -37,6 +39,11 @@ public class SecurityOrgDomesticSupplyChainMetricHandler implements TechRiskMetr
     private static final String CPU_CODE = "1060407";
     private static final String CLOUD_CODE = "1060409";
     private static final String SERVER_CODE = "1060410";
+    /** 云平台表（1120200）：名称、信息技术服务商、服务商选“其他”时的是否国产。 */
+    static final String CLOUD_PLATFORM_GROUP = "1120200";
+    static final String CLOUD_PLATFORM_NAME = "1120201";
+    static final String CLOUD_PLATFORM_VENDOR = "1120203";
+    static final String CLOUD_PLATFORM_DOMESTIC = "1120205";
     private static final String OTHER_NAME = "其他";
     private static final String NONE_VALUE = "无";
     private static final String YES = "是";
@@ -44,10 +51,29 @@ public class SecurityOrgDomesticSupplyChainMetricHandler implements TechRiskMetr
     /** 产品名称字段 → 同一实例里的“是否国产”字段。 */
     private static final Map<String, String> DOMESTIC_FLAG_CODES = Map.of(
         OS_CODE, "1060411", DB_CODE, "1060412", MIDDLEWARE_CODE, "1060413",
-        CPU_CODE, "1060414", CLOUD_CODE, "1060415", SERVER_CODE, "1060416");
+        CPU_CODE, "1060414", SERVER_CODE, "1060416");
 
     private static final Map<String, Target> TARGETS = targets();
     private static final Map<String, Set<String>> DOMESTIC_NAMES = domesticNames();
+    /**
+     * 国产云平台服务商（CLOUD_VENDOR 字典标签），2026-12-14 拟定，待用户按字典核对。
+     * 匹配时去掉空白并忽略大小写；不在名单里且不是“其他”的服务商算非国产。
+     */
+    private static final Set<String> DOMESTIC_CLOUD_VENDORS = compactNames(
+        "阿里云", "腾讯云", "华为云", "百度智能云", "天翼云", "移动云", "联通云", "京东云", "金山云",
+        "UCloud优刻得", "优刻得", "火山引擎", "浪潮云", "紫光云", "青云QingCloud", "中国电子云", "曙光云",
+        // 改造前云平台名单（历史名称）
+        "阿里巴巴集团", "腾讯", "华为", "百度", "中国电信", "中国移动", "中国联通", "京东科技", "字节跳动");
+    /**
+     * 国产网络安全产品供应商（NETWORK_SEC_DEVICE_VENDOR 字典标签），2026-12-14 拟定，待用户按字典核对。
+     */
+    private static final Set<String> DOMESTIC_SECURITY_VENDORS = compactNames(
+        "奇安信", "深信服", "天融信", "启明星辰", "绿盟科技", "安恒信息", "360", "三六零", "360数字安全",
+        "华为", "新华三", "H3C", "亚信安全", "山石网科", "迪普科技", "网御星云", "长亭科技", "知道创宇",
+        "微步在线", "安天", "瑞星", "卫士通", "中孚信息", "美创科技", "观安信息", "默安科技", "悬镜安全",
+        "永信至诚", "盛邦安全", "安博通", "信安世纪", "格尔软件", "吉大正元", "数字认证", "三未信安",
+        "北信源", "锐捷网络", "中兴通讯", "青藤云安全", "安全狗", "火绒", "腾讯云", "阿里云", "华为云",
+        "百度智能云", "天翼云", "移动云", "联通云");
 
     private final TechRiskSecurityOrgDao securityOrgDao;
 
@@ -102,8 +128,11 @@ public class SecurityOrgDomesticSupplyChainMetricHandler implements TechRiskMetr
         List<String> sourceCodes = targets.stream().map(item -> item.target().sourceCode()).distinct()
             .collect(Collectors.toList());
         List<String> queryCodes = new ArrayList<>(sourceCodes);
-        sourceCodes.stream().map(DOMESTIC_FLAG_CODES::get).filter(code -> !queryCodes.contains(code))
-            .forEach(queryCodes::add);
+        sourceCodes.stream().map(DOMESTIC_FLAG_CODES::get).filter(Objects::nonNull)
+            .filter(code -> !queryCodes.contains(code)).forEach(queryCodes::add);
+        if (queryCodes.remove(CLOUD_CODE)) {
+            queryCodes.addAll(List.of(CLOUD_PLATFORM_NAME, CLOUD_PLATFORM_VENDOR, CLOUD_PLATFORM_DOMESTIC));
+        }
         TechRiskTimeRangeVo timeRange = context.getTimeRange();
         List<TechRiskSecurityOrgDao.IndicatorValueRow> rows;
         if (timeRange.isLatestReport()) {
@@ -118,6 +147,7 @@ public class SecurityOrgDomesticSupplyChainMetricHandler implements TechRiskMetr
         // 第三步：按机构建实例树，逐个产品实例判定国产，再构造数量结果。
         Map<String, SecurityOrgInstanceTree> trees = SecurityOrgInstanceTree.build(rows);
         Map<String, List<String>> detailsByKey = indexRows(rows, trees);
+        trees.forEach((orgCode, tree) -> indexClouds(detailsByKey, orgCode, tree));
         List<TechRiskMetricValueVo> results = new ArrayList<>();
         for (TechRiskObject object : objects) {
             String orgCode = TechRiskMetricHandlerUtils.resolveOrgCode(object);
@@ -161,7 +191,7 @@ public class SecurityOrgDomesticSupplyChainMetricHandler implements TechRiskMetr
      * <p>名单由两部分组成：新版填报字典（《填报数据》“新版填报数据-2026-10-12”页枚举值）中
      * 排在境外产品之前的国产选项，以及改造前历史填报使用的旧名称（保留以兼容历史年报）。
      * 填报值保存的是字典标签，选择“其他”时实际名称保存在备注中，不参与名单匹配，改读配对的“是否国产”。
-     * 1060409云平台是自由文本，无法按名单判断，只看1060415；下面的云平台名单已不参与认定，仅保留作参考。</p>
+     * 云平台不在这里，按云平台表 1120200 的服务商判断，见 {@link #isDomesticCloudVendor}。</p>
      */
     private static Map<String, Set<String>> domesticNames() {
         Map<String, Set<String>> result = new LinkedHashMap<>();
@@ -201,8 +231,6 @@ public class SecurityOrgDomesticSupplyChainMetricHandler implements TechRiskMetr
             "无锡先进技术研究院", "中电科申泰信息科技有限公司",
             // 历史名称
             "龙芯中科", "海光信息", "飞腾信息", "兆芯集成", "海思半导体", "申泰科技", "华为", "申威科技"));
-        result.put(CLOUD_CODE, names("阿里巴巴集团", "腾讯", "华为", "百度", "中国电信", "中国移动",
-            "中国联通", "金山云", "UCloud 优刻得", "京东科技", "字节跳动"));
         result.put(SERVER_CODE, names(
             // 新版字典
             "华为", "浪潮", "新华三", "中科曙光", "中兴通讯",
@@ -249,9 +277,6 @@ public class SecurityOrgDomesticSupplyChainMetricHandler implements TechRiskMetr
                 : tree.instance(TechRiskMetricHandlerUtils.hasText(row.getParentId())
                     ? row.getParentId() : SecurityOrgInstanceTree.ROOT_ID);
             String flag = instance == null ? null : instance.value(DOMESTIC_FLAG_CODES.get(sourceCode));
-            if (CLOUD_CODE.equals(sourceCode) && !NONE_VALUE.equals(name)) {
-                add(result, orgCode, new Target(sourceCode, Kind.VALID_COUNT), name);
-            }
             if (isDomestic(sourceCode, name, flag)) {
                 add(result, orgCode, new Target(sourceCode, Kind.DOMESTIC), name);
             }
@@ -259,10 +284,84 @@ public class SecurityOrgDomesticSupplyChainMetricHandler implements TechRiskMetr
         return result;
     }
 
+    /** 云平台表 1120200：有效云平台（名称不为“无”）按名称去重，任一实例为国产即算国产。 */
+    private void indexClouds(Map<String, List<String>> result, String orgCode, SecurityOrgInstanceTree tree) {
+        for (Map.Entry<String, Boolean> cloud : cloudPlatforms(tree).entrySet()) {
+            add(result, orgCode, new Target(CLOUD_CODE, Kind.VALID_COUNT), cloud.getKey());
+            if (cloud.getValue()) {
+                add(result, orgCode, new Target(CLOUD_CODE, Kind.DOMESTIC), cloud.getKey());
+            }
+        }
+    }
+
+    /**
+     * 本机构的云平台（1120200 实例）及是否国产，按云平台名称去重，供整体风险情况页复用。
+     *
+     * @param tree 机构实例树
+     * @return 云平台名称 → 是否国产（有序）
+     */
+    public static Map<String, Boolean> cloudPlatforms(SecurityOrgInstanceTree tree) {
+        Map<String, Boolean> clouds = new LinkedHashMap<>();
+        for (SecurityOrgInstanceTree.Instance platform : tree.instances(CLOUD_PLATFORM_GROUP)) {
+            String name = platform.value(CLOUD_PLATFORM_NAME);
+            if (!TechRiskMetricHandlerUtils.hasText(name) || NONE_VALUE.equals(name)) {
+                continue;
+            }
+            boolean domestic = isDomesticCloudVendor(platform.value(CLOUD_PLATFORM_VENDOR),
+                platform.value(CLOUD_PLATFORM_DOMESTIC));
+            clouds.merge(name, domestic, Boolean::logicalOr);
+        }
+        return clouds;
+    }
+
+    /**
+     * 云平台服务商（1120203）是否国产：命中国产云服务商名单即为国产；选“其他”时看 1120205“是否国产”。
+     *
+     * @param vendor 服务商字典标签
+     * @param flag 1120205 取值
+     * @return 是否国产
+     */
+    public static boolean isDomesticCloudVendor(String vendor, String flag) {
+        return isDomesticVendor(DOMESTIC_CLOUD_VENDORS, vendor, flag);
+    }
+
+    /**
+     * 网络安全产品供应商（1120502、1120505 … 1120523）是否国产：命中国产供应商名单即为国产；
+     * 选“其他”（或旧数据没填供应商）时看同一实例的“是否国产”（1120525～1120532）。
+     *
+     * @param vendor 供应商字典标签
+     * @param flag 是否国产取值
+     * @return 是否国产
+     */
+    public static boolean isDomesticSecurityVendor(String vendor, String flag) {
+        return isDomesticVendor(DOMESTIC_SECURITY_VENDORS, vendor, flag);
+    }
+
+    private static boolean isDomesticVendor(Set<String> domesticVendors, String vendor, String flag) {
+        String value = vendor == null ? "" : vendor.trim();
+        if (!value.isEmpty() && !OTHER_NAME.equals(value)) {
+            return domesticVendors.contains(compact(value));
+        }
+        return YES.equals(flag == null ? null : flag.trim());
+    }
+
+    /** 去掉全部空白并转大写，兼容“UCloud 优刻得 / UCloud优刻得”这类写法差异。 */
+    private static String compact(String value) {
+        return value == null ? "" : value.replaceAll("\\s+", "").toUpperCase(Locale.ROOT);
+    }
+
+    private static Set<String> compactNames(String... values) {
+        Set<String> result = new HashSet<>();
+        for (String value : values) {
+            result.add(compact(value));
+        }
+        return Collections.unmodifiableSet(result);
+    }
+
     /**
      * 国产认定规则（决策 23、F），供整体风险情况页国产化率统计处理器复用，保证两页口径一致。
      *
-     * @param sourceCode 名称字段编码：1060401、1060403、1060405、1060407、1060409、1060410
+     * @param sourceCode 名称字段编码：1060401、1060403、1060405、1060407、1060410（云平台见 {@link #cloudPlatforms}）
      * @param name 产品名称或厂商（字典标签）
      * @param flag 同一子实例里的“是否国产”取值
      * @return 是否国产
@@ -274,11 +373,8 @@ public class SecurityOrgDomesticSupplyChainMetricHandler implements TechRiskMetr
         return isDomestic(sourceCode, name.trim(), flag == null ? null : flag.trim());
     }
 
-    /** 名单优先；“其他”读配对的是否国产；云平台只看是否国产。 */
+    /** 名单优先；“其他”读配对的是否国产。 */
     private static boolean isDomestic(String sourceCode, String name, String flag) {
-        if (CLOUD_CODE.equals(sourceCode)) {
-            return !NONE_VALUE.equals(name) && YES.equals(flag);
-        }
         if (DOMESTIC_NAMES.get(sourceCode).contains(normalize(name))) {
             return true;
         }

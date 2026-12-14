@@ -91,7 +91,7 @@ class OverallRiskStatHandlerTest {
         assertEquals(new BigDecimal("2"), measure.getNumericValue());
     }
 
-    /** 20、24 号国产化率：机构内按“名称 + 版本”去重；云平台排除“无”，国产只看 1060415（决策 B16）。 */
+    /** 20、24 号国产化率：机构内按“名称 + 版本”去重；云平台按云平台表 1120200（第 5 版），排除“无”，服务商名单优先、“其他”读 1120205。 */
     @Test
     void supplyChainRatiosDeduplicateWithinInstitution() {
         FakeDao dao = new FakeDao(
@@ -100,14 +100,15 @@ class OverallRiskStatHandlerTest {
             row("1060403", "106040303", "Oracle Database"), row("1060404", "106040303", "19c"),
             row("1060403", "106040304", "其他"), row("1060404", "106040304", "1.0"),
             row("1060412", "106040304", "是"),
-            row("1060101", "106000001", "系统A"), row("1060409", "106000001", "私有云"),
-            row("1060415", "106000001", "是"),
-            row("1060101", "106000002", "系统B"), row("1060409", "106000002", "私有云"),
-            row("1060101", "106000003", "系统C"), row("1060409", "106000003", "无"));
+            row("1120201", "112020001", "私有云"), row("1120203", "112020001", "华为云"),
+            row("1120201", "112020002", "私有云"), row("1120203", "112020002", "其他"),
+            row("1120205", "112020002", "否"),
+            row("1120201", "112020003", "海外云"), row("1120203", "112020003", "其他"),
+            row("1120201", "112020004", "无"));
         // 达梦 V8.1 两个实例算 1 个；“其他”且是否国产 = 是 算国产：国产 2 / 共 3。
         assertRatio(only(new OverallAnnualRatioStatHandler(dao), "OV_DB_GC_RATIO"), "2", "3");
-        // 同名云平台去重后 1 个，任一实例认定国产即国产；“无”不计。
-        assertRatio(only(new OverallAnnualRatioStatHandler(dao), "OV_CLOUD_GC_RATIO"), "1", "1");
+        // 同名云平台去重后 2 个（私有云、海外云），私有云任一实例认定国产即国产；“无”不计。
+        assertRatio(only(new OverallAnnualRatioStatHandler(dao), "OV_CLOUD_GC_RATIO"), "1", "2");
     }
 
     /** 6 号关基近 12 个月评估、15 号本年度攻防演练（不限级别）、11/12 号人工智能比例。 */

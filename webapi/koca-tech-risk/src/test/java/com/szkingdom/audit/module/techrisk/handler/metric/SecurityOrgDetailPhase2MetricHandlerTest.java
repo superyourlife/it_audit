@@ -39,9 +39,9 @@ class SecurityOrgDetailPhase2MetricHandlerTest {
         SecurityOrgDepartmentDutyMetricHandler handler = new SecurityOrgDepartmentDutyMetricHandler(dao);
 
         assertEquals("true", value(handler, "ORG1", SecurityOrgDepartmentDutyMetricHandler.SECURITY_TARGET));
-        // 决策 P：只认“数据治理”，10-12 版字典里的“数据管理”不算。
-        assertEquals("false", value(handler, "ORG1", SecurityOrgDepartmentDutyMetricHandler.DATA_TARGET));
-        assertEquals("true", value(handler, "ORG2", SecurityOrgDepartmentDutyMetricHandler.DATA_TARGET));
+        // 12-14 用户确认：按填报字典的“数据管理”匹配（推翻决策 P），“数据治理”不再算。
+        assertEquals("true", value(handler, "ORG1", SecurityOrgDepartmentDutyMetricHandler.DATA_TARGET));
+        assertEquals("false", value(handler, "ORG2", SecurityOrgDepartmentDutyMetricHandler.DATA_TARGET));
         assertEquals("false", value(handler, "ORG2", SecurityOrgDepartmentDutyMetricHandler.SECURITY_TARGET));
         assertNull(value(handler, "ORG3", SecurityOrgDepartmentDutyMetricHandler.SECURITY_TARGET));
     }
@@ -97,6 +97,20 @@ class SecurityOrgDetailPhase2MetricHandlerTest {
             row("ORG1", "2010201", "201020004", "系统D"), row("ORG1", "2010202", "201020004", "是")));
 
         assertEquals("75", value(handler, "ORG1", SecurityOrgInstanceRatioMetricHandler.CRYPTO_TARGET));
+    }
+
+    /** 57（第 5 版）：供应商命中国产名单即国产；选“其他”读是否国产；名单外供应商不算。 */
+    @Test
+    void securityProductRatioUsesVendorListThenFlag() {
+        SecurityOrgInstanceRatioMetricHandler handler = new SecurityOrgInstanceRatioMetricHandler(realtime(
+            row("ORG1", "1120501", "112050101", "防火墙"), row("ORG1", "1120502", "112050101", "奇安信"),
+            row("ORG1", "1120501", "112050102", "WAF"), row("ORG1", "1120502", "112050102", "其他"),
+            row("ORG1", "1120525", "112050102", "是"),
+            row("ORG1", "1120501", "112050103", "IDS"), row("ORG1", "1120502", "112050103", "其他"),
+            row("ORG1", "1120525", "112050103", "否"),
+            row("ORG1", "1120504", "112050401", "终端防病毒"), row("ORG1", "1120505", "112050401", "Trend Micro")));
+
+        assertEquals("50", value(handler, "ORG1", SecurityOrgInstanceRatioMetricHandler.SEC_PRODUCT_TARGET));
     }
 
     /** 46、57：按实例计数“是”的占比；分母为 0 为空值。 */

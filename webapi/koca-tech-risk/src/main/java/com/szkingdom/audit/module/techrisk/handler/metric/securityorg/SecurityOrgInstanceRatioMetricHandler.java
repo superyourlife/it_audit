@@ -17,8 +17,9 @@ import java.util.stream.Collectors;
  *       旧数据的“是”继续算已完成；</li>
  *   <li>{@code SEC_PRODUCT_GC_RATIO}（57）：网络安全产品国产化率。网络安全产品分 8 类，每类是独立的实例组：
  *       类型字段 1120501、1120504 … 1120522（步长 3），对应的“是否国产”字段 1120525 … 1120532。
- *       分母是 8 类里填了产品类型的实例数合计，分子是其中“是否国产”= 是 的数量；直接读“是否国产”，
- *       不走名单（决策 K，11-12 扩为 8 类合计）。</li>
+ *       分母是 8 类里填了产品类型的实例数合计。第 5 版“是否国产”只在供应商选“其他”时填写，
+ *       12-14 用户确认改为：供应商（类型字段 + 1，即 1120502、1120505 … 1120523）命中国产供应商名单即为国产，
+ *       选“其他”时读“是否国产”（推翻决策 K 的“只读是否国产”）。</li>
  * </ul>
  * <p>分母为 0 时返回空值（决策 I）。</p>
  */
@@ -68,6 +69,7 @@ public class SecurityOrgInstanceRatioMetricHandler extends AbstractSecurityOrgTr
         List<String> codes = new java.util.ArrayList<>(List.of(CRYPTO_SYSTEM_CODE, CRYPTO_ASSESSED_CODE));
         SEC_PRODUCT_GROUPS.forEach((type, domestic) -> {
             codes.add(type);
+            codes.add(String.valueOf(Integer.parseInt(type) + 1));
             codes.add(domestic);
         });
         return codes;
@@ -89,7 +91,9 @@ public class SecurityOrgInstanceRatioMetricHandler extends AbstractSecurityOrgTr
             List<SecurityOrgInstanceTree.Instance> products = tree.instances(group.getKey()).stream()
                 .filter(item -> item.hasValue(group.getKey())).collect(Collectors.toList());
             total += products.size();
-            domestic += products.stream().filter(item -> isYes(item.value(group.getValue()))).count();
+            String vendorCode = String.valueOf(Integer.parseInt(group.getKey()) + 1);
+            domestic += products.stream().filter(item -> SecurityOrgDomesticSupplyChainMetricHandler
+                .isDomesticSecurityVendor(item.value(vendorCode), item.value(group.getValue()))).count();
         }
         return ratio(domestic, total, "网络安全产品");
     }
