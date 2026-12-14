@@ -1058,7 +1058,6 @@ export const formFields: Record<Exclude<CategoryCode, "3010000">, FieldDefinitio
       valueType: "string",
       indicatorCode: "1060607",
       dictionaryCode: "1060607",
-      format: "NON_NEGATIVE_INTEGER",
       maxLength: 500,
     },
     {
@@ -1067,7 +1066,6 @@ export const formFields: Record<Exclude<CategoryCode, "3010000">, FieldDefinitio
       valueType: "string",
       indicatorCode: "1060608",
       dictionaryCode: "1060608",
-      format: "NON_NEGATIVE_INTEGER",
       maxLength: 500,
     },
     {
@@ -1076,7 +1074,6 @@ export const formFields: Record<Exclude<CategoryCode, "3010000">, FieldDefinitio
       valueType: "string",
       indicatorCode: "1060609",
       dictionaryCode: "1060609",
-      format: "NON_NEGATIVE_INTEGER",
       maxLength: 500,
     },
     {
@@ -1085,7 +1082,6 @@ export const formFields: Record<Exclude<CategoryCode, "3010000">, FieldDefinitio
       valueType: "string",
       indicatorCode: "1060610",
       dictionaryCode: "1060610",
-      format: "NON_NEGATIVE_INTEGER",
       maxLength: 500,
     },
     {
@@ -1094,7 +1090,6 @@ export const formFields: Record<Exclude<CategoryCode, "3010000">, FieldDefinitio
       valueType: "string",
       indicatorCode: "1060611",
       dictionaryCode: "1060611",
-      format: "NON_NEGATIVE_INTEGER",
       maxLength: 500,
     },
     {
@@ -1103,7 +1098,6 @@ export const formFields: Record<Exclude<CategoryCode, "3010000">, FieldDefinitio
       valueType: "string",
       indicatorCode: "1060612",
       dictionaryCode: "1060612",
-      format: "NON_NEGATIVE_INTEGER",
       maxLength: 500,
     },
     {
@@ -1112,7 +1106,6 @@ export const formFields: Record<Exclude<CategoryCode, "3010000">, FieldDefinitio
       valueType: "string",
       indicatorCode: "1060613",
       dictionaryCode: "1060613",
-      format: "NON_NEGATIVE_INTEGER",
       maxLength: 500,
     },
     {
@@ -1121,7 +1114,6 @@ export const formFields: Record<Exclude<CategoryCode, "3010000">, FieldDefinitio
       valueType: "string",
       indicatorCode: "1060614",
       dictionaryCode: "1060614",
-      format: "NON_NEGATIVE_INTEGER",
       maxLength: 500,
     },
     {
@@ -1130,7 +1122,6 @@ export const formFields: Record<Exclude<CategoryCode, "3010000">, FieldDefinitio
       valueType: "string",
       indicatorCode: "1060615",
       dictionaryCode: "1060615",
-      format: "NON_NEGATIVE_INTEGER",
       maxLength: 500,
     },
     {
@@ -1139,7 +1130,6 @@ export const formFields: Record<Exclude<CategoryCode, "3010000">, FieldDefinitio
       valueType: "string",
       indicatorCode: "1060616",
       dictionaryCode: "1060616",
-      format: "NON_NEGATIVE_INTEGER",
       maxLength: 500,
     },
     {
@@ -1148,7 +1138,6 @@ export const formFields: Record<Exclude<CategoryCode, "3010000">, FieldDefinitio
       valueType: "string",
       indicatorCode: "1060617",
       dictionaryCode: "1060617",
-      format: "NON_NEGATIVE_INTEGER",
       maxLength: 500,
     },
     {
@@ -1157,7 +1146,6 @@ export const formFields: Record<Exclude<CategoryCode, "3010000">, FieldDefinitio
       valueType: "string",
       indicatorCode: "1060618",
       dictionaryCode: "1060618",
-      format: "NON_NEGATIVE_INTEGER",
       maxLength: 500,
     },
     {
@@ -1166,7 +1154,6 @@ export const formFields: Record<Exclude<CategoryCode, "3010000">, FieldDefinitio
       valueType: "string",
       indicatorCode: "1060619",
       dictionaryCode: "1060619",
-      format: "NON_NEGATIVE_INTEGER",
       maxLength: 500,
     },
     {
@@ -1175,7 +1162,6 @@ export const formFields: Record<Exclude<CategoryCode, "3010000">, FieldDefinitio
       valueType: "string",
       indicatorCode: "1060620",
       dictionaryCode: "1060620",
-      format: "NON_NEGATIVE_INTEGER",
       maxLength: 500,
     },
     {
@@ -1184,7 +1170,6 @@ export const formFields: Record<Exclude<CategoryCode, "3010000">, FieldDefinitio
       valueType: "string",
       indicatorCode: "1060621",
       dictionaryCode: "1060621",
-      format: "NON_NEGATIVE_INTEGER",
       maxLength: 500,
     },
     {
@@ -1193,7 +1178,6 @@ export const formFields: Record<Exclude<CategoryCode, "3010000">, FieldDefinitio
       valueType: "string",
       indicatorCode: "1060622",
       dictionaryCode: "1060622",
-      format: "NON_NEGATIVE_INTEGER",
       maxLength: 500,
     },
     {
@@ -1202,7 +1186,6 @@ export const formFields: Record<Exclude<CategoryCode, "3010000">, FieldDefinitio
       valueType: "string",
       indicatorCode: "1060623",
       dictionaryCode: "1060623",
-      format: "NON_NEGATIVE_INTEGER",
       maxLength: 500,
     },
     {
@@ -1211,7 +1194,6 @@ export const formFields: Record<Exclude<CategoryCode, "3010000">, FieldDefinitio
       valueType: "string",
       indicatorCode: "1060624",
       dictionaryCode: "1060624",
-      format: "NON_NEGATIVE_INTEGER",
       maxLength: 500,
     },
     {
@@ -1220,7 +1202,6 @@ export const formFields: Record<Exclude<CategoryCode, "3010000">, FieldDefinitio
       valueType: "string",
       indicatorCode: "1060625",
       dictionaryCode: "1060625",
-      format: "NON_NEGATIVE_INTEGER",
       maxLength: 500,
     },
     {
@@ -1229,7 +1210,6 @@ export const formFields: Record<Exclude<CategoryCode, "3010000">, FieldDefinitio
       valueType: "string",
       indicatorCode: "1060626",
       dictionaryCode: "1060626",
-      format: "NON_NEGATIVE_INTEGER",
       maxLength: 500,
     },
     {
@@ -1238,7 +1218,6 @@ export const formFields: Record<Exclude<CategoryCode, "3010000">, FieldDefinitio
       valueType: "string",
       indicatorCode: "1060627",
       dictionaryCode: "1060627",
-      format: "NON_NEGATIVE_INTEGER",
       maxLength: 500,
     },
     {
@@ -1247,7 +1226,6 @@ export const formFields: Record<Exclude<CategoryCode, "3010000">, FieldDefinitio
       valueType: "string",
       indicatorCode: "1060628",
       dictionaryCode: "1060628",
-      format: "NON_NEGATIVE_INTEGER",
       maxLength: 500,
     },
     {
