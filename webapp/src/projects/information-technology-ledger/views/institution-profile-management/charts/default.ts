@@ -66,6 +66,8 @@ export function dashboardChartOption(
   const frequency = ["1060603", "DRILL_COUNT"].includes(series.code);
   const tamperDeployment = series.code === "1080105";
   let names = [...new Set([...series.data, ...(comparison?.data || [])].map((item) => item.name))];
+  if (series.code === "1060108")
+    names = ["完全自主开发", "核心自主开发", "引进后自主开发", "联合开发", "外包开发", "外购"];
   if (frequency) names = ["0", "1", "2", "3及以上"];
   if (tamperDeployment) names = ["部署厂商产品", "自建", "无防篡改"];
   if (series.kind === "HALF_YEAR") names.sort((a, b) => a.localeCompare(b, "zh-CN"));

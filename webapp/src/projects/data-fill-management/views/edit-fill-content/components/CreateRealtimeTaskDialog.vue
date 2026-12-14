@@ -2,7 +2,7 @@
   <el-dialog
     :model-value="modelValue"
     class="create-realtime-task-dialog"
-    title="保存更新至主动报送任务"
+    :title="importMode ? '主动报送任务信息' : '保存更新至主动报送任务'"
     width="680px"
     align-center
     :close-on-click-modal="false"
@@ -11,9 +11,9 @@
     @update:model-value="handleVisibleChange"
   >
     <div class="dialog-body">
-      <p class="dialog-intro">请填写本次主动报送任务信息。保存后，可在报送任务列表中提交审核。</p>
+      <p v-if="!importMode" class="dialog-intro">请填写本次主动报送任务信息。保存后，可在报送任务列表中提交审核。</p>
 
-      <div class="current-form">
+      <div v-if="!importMode" class="current-form">
         <span class="current-form-label">本次更新的表单</span>
         <strong class="current-form-name">{{ formName || "-" }}</strong>
       </div>
@@ -58,7 +58,7 @@
       <div class="dialog-footer">
         <kui-button type="default" :disabled="loading" @click="close">取消</kui-button>
         <kui-button type="primary" :loading="loading" :disabled="loading" @click="submit">
-          创建任务并保存
+          {{ importMode ? "下一步" : "创建任务并保存" }}
         </kui-button>
       </div>
     </template>
@@ -79,6 +79,8 @@
       modelValue: boolean;
       formName: string;
       loading?: boolean;
+      /** 导入场景只收集任务标题和年度，上传确认后再创建任务。 */
+      importMode?: boolean;
     }>(),
     {
       loading: false,

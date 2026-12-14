@@ -55,28 +55,22 @@
             </el-table-column>
             <el-table-column prop="csrcRegionName" label="所属证监局" min-width="130" />
             <el-table-column prop="subsidiaryName" label="科技子公司名称" min-width="180" show-overflow-tooltip />
-            <el-table-column prop="itGovernanceCommitteeTotal" label="信息技术治理委员会总人数" min-width="190">
-              <template #default="{ row }">{{ formatCount(row.itGovernanceCommitteeTotal, "人") }}</template>
-            </el-table-column>
             <el-table-column prop="itLeaderName" label="分管信息技术的公司领导姓名" min-width="190" />
             <el-table-column prop="itLeaderPhone" label="分管信息技术的公司领导工作电话" min-width="210" />
-            <el-table-column prop="itDepartmentCount" label="信息科技部门数" min-width="140">
-              <template #default="{ row }">{{ formatCount(row.itDepartmentCount, "个") }}</template>
+            <el-table-column prop="itStaffTotal" label="信息科技人员总数" min-width="150">
+              <template #default="{ row }">{{ formatCount(row.itStaffTotal, "人") }}</template>
             </el-table-column>
-            <el-table-column prop="itStaffRatio" label="IT人员占比" min-width="120">
-              <template #default="{ row }">{{ formatPercent(row.itStaffRatio) }}</template>
-            </el-table-column>
-            <el-table-column prop="itInvestmentRatio" label="信息技术投入占比" min-width="150">
-              <template #default="{ row }">{{ formatPercent(row.itInvestmentRatio) }}</template>
-            </el-table-column>
-            <el-table-column prop="machineRoomCount" label="机房数" min-width="110">
-              <template #default="{ row }">{{ formatCount(row.machineRoomCount, "个") }}</template>
+            <el-table-column prop="annualItInvestment" label="年度信息技术投入" min-width="160">
+              <template #default="{ row }">{{ formatCount(row.annualItInvestment, "万元") }}</template>
             </el-table-column>
             <el-table-column prop="importantSystemCount" label="重要信息系统数" min-width="150">
               <template #default="{ row }">{{ formatCount(row.importantSystemCount, "套") }}</template>
             </el-table-column>
-            <el-table-column prop="websiteUrl" label="门户网站网址" min-width="200" show-overflow-tooltip>
-              <template #default="{ row }"><span>{{ row.websiteUrl || "" }}</span></template>
+            <el-table-column prop="machineRoomCount" label="机房数" min-width="110">
+              <template #default="{ row }">{{ formatCount(row.machineRoomCount, "个") }}</template>
+            </el-table-column>
+            <el-table-column prop="cloudPlatformCount" label="云平台数" min-width="110">
+              <template #default="{ row }">{{ formatCount(row.cloudPlatformCount, "个") }}</template>
             </el-table-column>
             <el-table-column prop="aiModelCount" label="人工智能模型数" min-width="150">
               <template #default="{ row }">{{ formatCount(row.aiModelCount, "个") }}</template>
@@ -127,15 +121,13 @@
     orgType: string | null;
     csrcRegionName: string | null;
     subsidiaryName: string | null;
-    itGovernanceCommitteeTotal: string | null;
     itLeaderName: string | null;
     itLeaderPhone: string | null;
-    itDepartmentCount: number | null;
-    itStaffRatio: number | null;
-    itInvestmentRatio: number | null;
+    itStaffTotal: number | null;
+    annualItInvestment: number | null;
+    cloudPlatformCount: number | null;
     machineRoomCount: number | null;
     importantSystemCount: number | null;
-    websiteUrl: string | null;
     aiModelCount: number | null;
     importantCoreDataTotal: number | null;
   }
@@ -150,12 +142,6 @@
   const currentPage = ref(1);
   const pageSize = ref(10);
   const pageSizes = [10, 20, 50, 100];
-  const formatPercent = (value: unknown) => {
-    if (value === undefined || value === null || value === "") return "";
-    const numberValue = Number(value);
-    if (!Number.isFinite(numberValue)) return "";
-    return `${(numberValue * 100).toFixed(2)}%`;
-  };
   const formatCount = (value: unknown, unit: string) => {
     if (value === undefined || value === null || value === "") return "";
     return `${value} ${unit}`;

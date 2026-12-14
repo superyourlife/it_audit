@@ -23,11 +23,14 @@ class HistoryTaskTypeMapperTest {
         var ds = new UnpooledDataSource("org.h2.Driver", "jdbc:h2:mem:task_type_" + UUID.randomUUID()
             + ";MODE=MySQL;DATABASE_TO_LOWER=TRUE", "sa", "");
         var config = new Configuration(new Environment("test", new JdbcTransactionFactory(), ds));
+        config.setMapUnderscoreToCamelCase(true);
         var interceptor = new PageInterceptor(); var properties = new Properties();
         properties.setProperty("helperDialect", "h2"); interceptor.setProperties(properties); config.addInterceptor(interceptor);
-        String resource = "mybatis/dataReport/IndicatorDataDao.xml";
-        try (var input = Resources.getResourceAsStream(resource)) {
-            new XMLMapperBuilder(input, config, resource, config.getSqlFragments()).parse();
+        for (String mapper : List.of("IndicatorDataDao", "IndicatorReportRecordDao")) {
+            String resource = "mybatis/dataReport/" + mapper + ".xml";
+            try (var input = Resources.getResourceAsStream(resource)) {
+                new XMLMapperBuilder(input, config, resource, config.getSqlFragments()).parse();
+            }
         }
         session = new SqlSessionFactoryBuilder().build(config).openSession(true);
         dao = session.getMapper(IndicatorDataDao.class);
@@ -61,6 +64,15 @@ class HistoryTaskTypeMapperTest {
         var rows = dao.selectReportList(query("REALTIME"));
         assertEquals(List.of("R1","R2"),rows.stream().map(row -> row.getNoticeId()).toList());
         assertEquals(1,dao.selectReportSubList(List.of(),List.of("R1"),"A","2026").size());
+    }
+    /** 验证带旧标题的年度快照不会被识别为主动报送任务或占用主动报送标题。 */
+    @Test void proactiveDraftResolutionSkipsHistoricNoticeSnapshotsWithCopiedTitles() throws Exception {
+        sql("update TSGZ_REALTIME_INDICATOR_REPORT_RECORD set REPORT_VERSION = '003', TITLE = '旧通知标题' where NOTICE_ID = 'N'");
+        sql("update TSGZ_REALTIME_INDICATOR_REPORT_RECORD set REPORT_VERSION = '002' where NOTICE_ID = 'R2'");
+        var records = session.getMapper(IndicatorReportRecordDao.class);
+        assertEquals("REJECT", records.selectLatestRealtimeAuditStatus("A").getAuditStatus());
+        assertEquals("R2", records.selectLatestRealtimeNoticeAndTitle("A", null).getNoticeId());
+        assertEquals(0, records.countRealtimeTaskByTitle("A", "2026", "旧通知标题"));
     }
     @Test void taskTypeCombinesWithAuditTimeAndYearFilters() {
         var query = query("REALTIME"); query.setAuditStatus("PASS");

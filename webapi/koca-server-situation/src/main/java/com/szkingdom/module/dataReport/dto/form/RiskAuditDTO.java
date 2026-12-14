@@ -1,9 +1,9 @@
 package com.szkingdom.module.dataReport.dto.form;
 
-import com.szkingdom.koca.core.exception.BizException;
 import com.szkingdom.module.dataReport.annotation.IndicatorCode;
 import com.szkingdom.module.dataReport.util.RegexValidateUtils;
 import com.szkingdom.module.dataReport.validator.IndicatorValidatable;
+import com.szkingdom.module.dataReport.validator.ReportFieldValidation;
 import io.swagger.v3.oas.annotations.media.Schema;
 import lombok.Data;
 import org.apache.commons.lang3.StringUtils;
@@ -21,7 +21,7 @@ public class RiskAuditDTO implements IndicatorValidatable {
     private String type;
 
     /** 信息技术审计范围 */
-    @IndicatorCode("2010502")
+    @IndicatorCode(value = "2010502", customValueWhenOther = true)
     @Schema(description = "信息技术审计范围")
     private String scope;
 
@@ -69,14 +69,14 @@ public class RiskAuditDTO implements IndicatorValidatable {
 
     private void requirePresent(String value, String fieldName, String dataFormat) {
         if (StringUtils.isBlank(value)) {
-            throw new BizException("200001", fieldName + "不能为空");
+            ReportFieldValidation.reject(fieldName, fieldName + "不能为空");
         }
         validateFormatIfPresent(value, fieldName, dataFormat);
     }
 
     private void validateLengthIfPresent(String value, String fieldName) {
         if (StringUtils.isNotBlank(value) && value.length() > 500) {
-            throw new BizException("200001", fieldName + "长度不能超过500");
+            ReportFieldValidation.reject(fieldName, fieldName + "长度不能超过500");
         }
     }
 
@@ -85,7 +85,7 @@ public class RiskAuditDTO implements IndicatorValidatable {
             return;
         }
         if (!RegexValidateUtils.validate(value, dataFormat)) {
-            throw new BizException("200001", fieldName + "格式不符合要求");
+            ReportFieldValidation.reject(fieldName, fieldName + "格式不符合要求");
         }
     }
 }

@@ -52,6 +52,13 @@ export const assetOptions = async (query: AssetQuery, code: string): Promise<str
   );
   return data;
 };
+export async function downloadRectificationFile(fileCode: string) {
+  const { default: fileApi } = await import(
+    "../../../../admin-file-manage/views/file/url.config"
+  );
+  return httpClient.post(fileApi.fileDownload, { fileCode }, { downloadFile: true });
+}
+
 export const assetDetail = (query: AssetQuery) => post<AssetRow>("detail", query);
 export const assetExport = (query: AssetQuery) =>
   httpClient.post(`${baseUrl}/export`, query, { downloadFile: true });

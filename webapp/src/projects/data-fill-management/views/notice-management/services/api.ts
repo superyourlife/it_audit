@@ -54,7 +54,7 @@ export const OTHER_REPORT_FORM_CODE = "3010000";
 const WHOLE_FORM_CODES = new Set([
   "1010000", "1030000", "1060000", "1080000", "1090000", "1100000",
 ]);
-const CHANGE_WHOLE_FORM_CODES = new Set(["1010000", "1080000"]);
+const CHANGE_WHOLE_FORM_CODES = new Set(["1080000"]);
 export type ReportFormFrequency = "定期" | "变更";
 
 export interface ReportFormGroup {

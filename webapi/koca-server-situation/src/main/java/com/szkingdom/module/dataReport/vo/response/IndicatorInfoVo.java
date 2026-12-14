@@ -21,4 +21,7 @@ public class IndicatorInfoVo {
 
     @Schema(description = "指标值")
     private String indicatorValue;
+
+    @com.fasterxml.jackson.annotation.JsonIgnore
+    private String reportVersion;
 }

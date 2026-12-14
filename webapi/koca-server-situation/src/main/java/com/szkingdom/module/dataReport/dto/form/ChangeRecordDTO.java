@@ -4,6 +4,7 @@ import com.szkingdom.koca.core.exception.BizException;
 import com.szkingdom.module.dataReport.annotation.IndicatorCode;
 import com.szkingdom.module.dataReport.util.RegexValidateUtils;
 import com.szkingdom.module.dataReport.validator.IndicatorValidatable;
+import com.szkingdom.module.dataReport.validator.ReportFieldValidation;
 import io.swagger.v3.oas.annotations.media.Schema;
 import lombok.Data;
 import org.apache.commons.lang3.StringUtils;
@@ -23,9 +24,11 @@ public class ChangeRecordDTO implements IndicatorValidatable {
     private String yearStartPlannedChange;
 
     /** 重大变更类型 */
-    @IndicatorCode("2020201")
+    @IndicatorCode(value = "2020201", customValueWhenOther = true)
     @Schema(description = "重大变更类型")
     private String type;
+
+    private String typeValue;
 
     /** 变更重要信息系统名称 */
     @IndicatorCode("2020202")
@@ -90,14 +93,14 @@ public class ChangeRecordDTO implements IndicatorValidatable {
 
     private void requirePresent(String value, String fieldName, String dataFormat) {
         if (StringUtils.isBlank(value)) {
-            throw new BizException("200001", fieldName + "不能为空");
+            ReportFieldValidation.reject(fieldName, fieldName + "不能为空");
         }
         validateFormatIfPresent(value, fieldName, dataFormat);
     }
 
     private void validateLengthIfPresent(String value, String fieldName) {
         if (StringUtils.isNotBlank(value) && value.length() > 500) {
-            throw new BizException("200001", fieldName + "长度不能超过500");
+            ReportFieldValidation.reject(fieldName, fieldName + "长度不能超过500");
         }
     }
 
@@ -106,7 +109,7 @@ public class ChangeRecordDTO implements IndicatorValidatable {
             return;
         }
         if (!RegexValidateUtils.validate(value, dataFormat)) {
-            throw new BizException("200001", fieldName + "格式不符合要求");
+            ReportFieldValidation.reject(fieldName, fieldName + "格式不符合要求");
         }
     }
 }

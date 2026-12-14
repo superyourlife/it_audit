@@ -57,7 +57,17 @@
         :sortable="sortable(column.code) ? 'custom' : false"
         show-overflow-tooltip
       >
-        <template #default="{ row }">{{ assetCell(row, column.code) }}</template>
+        <template #default="{ row }">
+          <el-button
+            v-if="column.code === '2010405' && row.rectificationFileId"
+            link
+            type="primary"
+            @click.stop="downloadRectification(row.rectificationFileId)"
+          >
+            下载
+          </el-button>
+          <template v-else>{{ assetCell(row, column.code) }}</template>
+        </template>
       </el-table-column>
     </el-table>
     <div class="pagination">
@@ -77,6 +87,8 @@
 
 <script setup lang="ts">
   import { computed } from "vue";
+  import { ElMessage } from "element-plus";
+  import { downloadRectificationFile } from "../services/asset-api";
   import type { AssetColumn, AssetRow, AssetSortChange } from "../types";
   import { assetCell } from "../utils/format";
   import { categoryPresentation, sortable } from "../config";
@@ -94,6 +106,14 @@
     exportLoading: boolean;
     fieldSettingsVisible: boolean;
   }>();
+  async function downloadRectification(fileCode: string) {
+    try {
+      await downloadRectificationFile(fileCode);
+    } catch {
+      ElMessage.error("整改附件下载失败");
+    }
+  }
+
   const pageNum = defineModel<number>("pageNum", { required: true });
   const pageSize = defineModel<number>("pageSize", { required: true });
   const presentation = computed(() => categoryPresentation(props.category));

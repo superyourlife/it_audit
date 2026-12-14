@@ -18,7 +18,7 @@ public class RecordDataQuery {
 
     @NotBlank(message = "查询类型不能为空")
     @Schema(
-            description = "查询类型，ZJF-主机房名称、TCZB-同城灾备机房名称、DYZB-异地灾备机房；LEVEL3-等保三级系统名称；CLOUD-云平台名称",
+            description = "查询类型，ZJF-主机房名称、TCZB-同城灾备机房名称、DYZB-异地灾备机房；LEVEL3-等保三级系统名称；CLOUD-云平台名称；CERNO-等级保护备案证书编号",
             requiredMode = Schema.RequiredMode.REQUIRED
     )
     private String queryType;

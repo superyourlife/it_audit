@@ -1,5 +1,9 @@
 package com.szkingdom.module.dataReport.controller;
 
+import com.szkingdom.module.dataReport.service.impl.ReportImportService;
+import com.szkingdom.module.dataReport.vo.response.ReportImportPreview;
+import org.springframework.web.multipart.MultipartFile;
+import com.fasterxml.jackson.core.JsonProcessingException;
 import com.github.xiaoymin.knife4j.annotations.ApiOperationSupport;
 import com.szkingdom.koca.core.protocol.ListResult;
 import com.szkingdom.koca.core.protocol.MapResult;
@@ -29,6 +33,8 @@ import jakarta.servlet.http.HttpServletResponse;
 import java.time.LocalDate;
 import java.util.List;
 
+import static com.szkingdom.module.dataReport.constant.DataReportCategoryConstants.categoryName;
+
 @RestController
 @RequestMapping("/api/data-report/data")
 @Tag(name = "指标数据接口", description = "查询、保存指标数据接口")
@@ -46,6 +52,9 @@ public class IndicatorDataController {
 
     @Autowired
     private FillTransport fillTransport;
+
+    @Autowired
+    private ReportImportService reportImportService;
 
     @GetMapping("/transportPolicy")
     public Result<FillTransport.Policy> transportPolicy(HttpServletResponse response) {
@@ -245,7 +254,7 @@ public class IndicatorDataController {
     @Operation(summary = "29-下载填报详情")
     @ApiOperationSupport(order = 29)
     public ResponseEntity<byte[]> downloadReportRecord(@Validated @RequestBody DownloadFormDataQuery query) throws Exception {
-        return DocUtil.buildZipDownloadResponse(indicatorReportRecordService.downloadFormData(query));
+        return DocUtil.buildDownloadResponse(indicatorReportRecordService.downloadFormData(query));
     }
 
     @GetMapping("/getDataTypeByName/{dataName}")
@@ -278,6 +287,37 @@ public class IndicatorDataController {
         String userOrgCode = ownerOrg.getOrgCode();
         return new Result<>(indicatorReportRecordService.needCreateRealtimeTask(userOrgCode));
     }
+
+    /** 接收单个工作簿及报送任务参数，返回校验结果和表单级覆盖预览。 */
+    @PostMapping(value = "/import/validate", consumes = MediaType.MULTIPART_FORM_DATA_VALUE)
+    @Operation(summary = "Excel导入预检")
+    public Result<ReportImportPreview> validateImport(@RequestParam(value = "file", required = false) List<MultipartFile> files,
+            @RequestParam(required = false) String noticeId, @RequestParam(required = false) String versionType,
+            @RequestParam(required = false) String title, @RequestParam(required = false) String reportYear)
+            throws JsonProcessingException {
+        MultipartFile file = files != null && files.size() == 1 ? files.get(0) : null;
+        ReportImportPreview preview = reportImportService.validate(file, noticeId, versionType, title, reportYear);
+        var formImpacts = preview.getImpacts().stream()
+                .filter(impact -> "REPLACE".equals(impact.type()) || "CLEAR".equals(impact.type()))
+                .map(impact -> new ReportImportPreview.Impact(
+                        impact.categoryCode(), categoryName(impact.categoryCode()), impact.type(), null))
+                .distinct()
+                .toList();
+        preview.getImpacts().clear();
+        preview.getImpacts().addAll(formImpacts);
+        return new Result<>(preview);
+    }
+
+    /** 按批次确认写入草稿，返回实际任务 ID 和草稿版本。 */
+    @PostMapping("/import/confirm")
+    @Operation(summary = "确认Excel导入")
+    public Result<ReportImportPreview.Draft> confirmImport(@RequestBody ImportConfirmation request)
+            throws JsonProcessingException {
+        return new Result<>(reportImportService.confirm(request.importId()));
+    }
+
+    /** 确认导入请求，仅携带预检生成的批次 ID。 */
+    public record ImportConfirmation(String importId) {}
 
     /**
      * 下载科技资产底数填报模板，按文件格式设置下载响应头。

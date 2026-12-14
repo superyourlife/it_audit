@@ -51,7 +51,7 @@ public class AssetClassificationService {
         List<Column> domain = domainColumns(group, all);
         List<Column> columns = new ArrayList<>(domain.stream().filter(column -> (COMMON.contains(column.code())
                 || includes(group, column.code()) || column.code().equals(group.anchor()))
-                && !Set.of("1060402", "1060404", "1060406", "1060408").contains(column.code()))
+                && !Set.of("1060402", "1060404", "1060406", "1060408", "2010107").contains(column.code()))
                 .map(column -> Set.of("1060401", "1060403", "1060405", "1060407").contains(column.code())
                         ? new Column(column.code(), column.name() + " / 版本", column.parentCode()) : column).toList());
         if (group.code().equals("1060800")) {
@@ -81,6 +81,7 @@ public class AssetClassificationService {
         if (query.getRecordId() == null && StringUtils.isBlank(query.getOrgCode())) throw invalid("记录标识或机构代码不能为空");
         Scope scope = prepare(query);
         scope.setIncludeEmptyRows(true);
+        if (scope.getCodes().contains("2010107")) scope.getDataCodes().add("2010107");
         scope.setOrgCode(StringUtils.trimToNull(query.getOrgCode()));
         scope.setLimit(1);
         List<Row> rows = rows(scope, dao.roots(scope));
@@ -141,7 +142,7 @@ public class AssetClassificationService {
             else if (metric.kind().equals("PEOPLE_TOTALS")) buckets = dao.peopleTotals(scope);
             else if (metric.kind().equals("RECOVERY")) buckets = dao.recoveryDistribution(scope);
             else if (Set.of("ASSESSMENT_YEAR", "AUDIT_TYPE", "EXPORT_ASSESSMENT").contains(metric.kind())) buckets = dao.organizationDistribution(scope);
-            else if (!MULTI.contains(scope.getMeasureCode()) && !RELATIONS.containsKey(scope.getMeasureCode())
+            else if (!AI_OPTION_CODES.contains(scope.getMeasureCode()) && !MULTI.contains(scope.getMeasureCode()) && !RELATIONS.containsKey(scope.getMeasureCode())
                     && Set.of("COUNT", "MAP", "ORG_COUNT", "HALF_YEAR", "TRADING").contains(metric.kind())) buckets = dao.directDistribution(scope);
             else {
                 // Only numeric scalar fields belong in a sum; meeting dates/topics are details.
@@ -437,9 +438,7 @@ public class AssetClassificationService {
                 if (!value.getOrgCode().equals(root.getOrgCode())) continue;
                 String code = baseCode(value.getIndicatorCode());
                 boolean common = COMMON.contains(code);
-                // Coverage is stored on the form; the remaining fields belong to this child system.
-                String expectedParent = scope.getGroup().code().equals("2010100") && code.equals("2010101")
-                        ? "2010100" : root.getParentId();
+                String expectedParent = code.equals(scope.getFormFieldCode()) ? scope.getGroup().code() : root.getParentId();
                 if (!common && (!Objects.equals(value.getReportVersion(), root.getReportVersion())
                         || !Objects.equals(value.getReportPeriod(), root.getReportPeriod())
                         || (!scope.getGroup().organizationGrain() && !Objects.equals(value.getOwnerParentId(), expectedParent)))) continue;
@@ -447,7 +446,12 @@ public class AssetClassificationService {
                     meetings.computeIfAbsent(value.getParentId(), key -> new LinkedHashMap<>())
                             .put(code.equals("1020204") ? "meetingDate" : "meetingTopic", value.getIndicatorValue());
                 }
-                String text = displayValue(value);
+                if (code.equals("2010405") && "file".equals(value.getIndicatorValue())) {
+                    row.setRectificationFileId(StringUtils.trimToNull(value.getRemark()));
+                    continue;
+                }
+                String text = code.equals("2010405") && "txt".equals(value.getIndicatorValue())
+                        ? value.getRemark() : displayValue(value);
                 row.getValues().computeIfAbsent(code, key -> new ArrayList<>()).add(StringUtils.defaultString(text));
             }
             List<Value> nested = values.stream().filter(value -> RELATIONS.containsKey(value.getIndicatorCode())

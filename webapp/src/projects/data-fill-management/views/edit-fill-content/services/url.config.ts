@@ -1,6 +1,8 @@
 const moduleName = "it-situation/";
 
 const ApiList: Record<string, string> = {
+  importValidate: "api/data-report/data/import/validate",
+  importConfirm: "api/data-report/data/import/confirm",
   transportPolicy: "api/data-report/data/transportPolicy",
   reportFormList: "api/data-report/data/getReportFormList",
   ownerOrg: "api/data-report/data/getOwnerOrg",

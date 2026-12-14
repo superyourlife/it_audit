@@ -1,9 +1,9 @@
 package com.szkingdom.module.dataReport.dto.form.netSec;
 
-import com.szkingdom.koca.core.exception.BizException;
 import com.szkingdom.module.dataReport.annotation.IndicatorCode;
 import com.szkingdom.module.dataReport.util.RegexValidateUtils;
 import com.szkingdom.module.dataReport.validator.IndicatorValidatable;
+import com.szkingdom.module.dataReport.validator.ReportFieldValidation;
 import io.swagger.v3.oas.annotations.media.Schema;
 import lombok.Data;
 import org.apache.commons.lang3.StringUtils;
@@ -16,12 +16,14 @@ import org.apache.commons.lang3.StringUtils;
 public class DevelopmentSecurityProductInfo implements IndicatorValidatable {
 
     /** 开发安全产品类型 */
-    @IndicatorCode("1120510")
+    @IndicatorCode(value = "1120510", customValueWhenOther = true)
     @Schema(description = "开发安全产品类型")
     private String developmentSecurityType;
 
+    private String developmentSecurityTypeValue;
+
     /** 开发安全产品供应商名称 */
-    @IndicatorCode("1120511")
+    @IndicatorCode(value = "1120511", customValueWhenOther = true)
     @Schema(description = "开发安全产品供应商名称")
     private String developmentSecurityVendor;
 
@@ -70,13 +72,13 @@ public class DevelopmentSecurityProductInfo implements IndicatorValidatable {
 
     private void requirePresent(String value, String fieldName) {
         if (StringUtils.isBlank(value)) {
-            throw new BizException("200001", fieldName + "不能为空");
+            ReportFieldValidation.reject(fieldName, fieldName + "不能为空");
         }
     }
 
     private void validateLengthIfPresent(String value, String fieldName) {
         if (StringUtils.isNotBlank(value) && value.length() > 500) {
-            throw new BizException("200001", fieldName + "长度不能超过500");
+            ReportFieldValidation.reject(fieldName, fieldName + "长度不能超过500");
         }
     }
 
@@ -85,7 +87,7 @@ public class DevelopmentSecurityProductInfo implements IndicatorValidatable {
             return;
         }
         if (!RegexValidateUtils.validate(value, dataFormat)) {
-            throw new BizException("200001", fieldName + "格式不符合要求");
+            ReportFieldValidation.reject(fieldName, fieldName + "格式不符合要求");
         }
     }
 }

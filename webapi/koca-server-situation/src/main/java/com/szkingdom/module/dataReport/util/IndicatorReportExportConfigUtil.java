@@ -15,13 +15,14 @@ import java.util.function.Function;
 import static com.szkingdom.module.dataReport.constant.DataReportCategoryConstants.*;
 
 /**
- * 填报记录导出配置工具类。
+ * 按一级分类集中定义填报记录的取数来源、JSON 解析类型和 Excel 工作表布局。
  */
 public final class IndicatorReportExportConfigUtil {
 
     public static final Map<String, CategoryExportConfig> CATEGORY_EXPORT_CONFIG_MAP =
             buildCategoryExportConfigMap();
 
+    /** 此工具类仅提供静态配置和查询方法。 */
     private IndicatorReportExportConfigUtil() {
     }
 
@@ -52,9 +53,9 @@ public final class IndicatorReportExportConfigUtil {
     private static Map<String, CategoryExportConfig> buildCategoryExportConfigMap() {
         // 使用 LinkedHashMap 保持 zip 内 Excel 的输出顺序与填报分类顺序一致。
         Map<String, CategoryExportConfig> configs = new LinkedHashMap<>();
-        configs.put(CATEGORY_ORG_BASIC, realtimeObject(
+        configs.put(CATEGORY_ORG_BASIC, annualObject(
                 CATEGORY_ORG_BASIC,
-                RealtimeIndicatorReportRecord::getOrgInfo,
+                AnnualIndicatorReportRecord::getOrgInfo,
                 OrgBasicInfoDTO.class,
                 ExportSheetStrategy.SINGLE_OBJECT
         ));
@@ -433,6 +434,9 @@ public final class IndicatorReportExportConfigUtil {
          */
         LEVEL_PROTECTION,
 
+        /**
+         * 导出攻防演习汇总，有适用明细时另建明细工作表。
+         */
         CYBER_DRILL,
 
         /**
@@ -497,7 +501,7 @@ public final class IndicatorReportExportConfigUtil {
          *
          * @param annualRecord   年度记录
          * @param realtimeRecord 实时记录
-         * @return 表单 JSON 字符串
+         * @return 表单 JSON 字符串，所需记录或读取函数为空时返回 {@code null}
          */
         public String readFormData(
                 AnnualIndicatorReportRecord annualRecord,

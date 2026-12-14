@@ -9,4 +9,6 @@
 
 未选择或清空查询全部；重置清空任务类型并返回第一页。翻页保留当前筛选。参数传入 `POST /api/data-report/data/selectReportList`，在父任务分页和计数前按 `parent.versionType` 过滤；不在前端过滤已分页数据。子版本仍按已返回父任务的真实任务ID加载。
 
+同一窗口内，编辑填报保存成功后，回到报送任务列表时按当前筛选和分页重新查询。旧的提交确认框会关闭，刷新成功前提交审核按钮不可用。刷新失败后可以手动查询，或再次切回列表重试。
+
 验证：`pnpm run test:unit -- --runInBand tests/history-task-type.spec.ts`；浏览器脚本及后端 `HistoryTaskTypeMapperTest` 使用模拟服务/临时H2数据库，不代表部署接口联调。

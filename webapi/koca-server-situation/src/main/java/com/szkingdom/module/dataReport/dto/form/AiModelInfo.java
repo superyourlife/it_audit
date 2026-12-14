@@ -4,6 +4,7 @@ import com.szkingdom.koca.core.exception.BizException;
 import com.szkingdom.module.dataReport.annotation.IndicatorCode;
 import com.szkingdom.module.dataReport.util.RegexValidateUtils;
 import com.szkingdom.module.dataReport.validator.IndicatorValidatable;
+import com.szkingdom.module.dataReport.validator.ReportFieldValidation;
 import io.swagger.v3.oas.annotations.media.Schema;
 import lombok.Data;
 import org.apache.commons.collections4.CollectionUtils;
@@ -49,7 +50,7 @@ public class AiModelInfo implements IndicatorValidatable {
     private String vendorCode;
 
     /** 主要功能 */
-    @IndicatorCode("1090104")
+    @IndicatorCode(value = "1090104", customValueWhenOther = true)
     @Schema(description = "主要功能")
     private List<String> mainFunction;
 
@@ -58,7 +59,7 @@ public class AiModelInfo implements IndicatorValidatable {
     private String mainFunctionValue;
 
     /** 应用场景 */
-    @IndicatorCode("1090105")
+    @IndicatorCode(value = "1090105", customValueWhenOther = true)
     @Schema(description = "应用场景")
     private List<String> scenario;
 
@@ -265,13 +266,13 @@ public class AiModelInfo implements IndicatorValidatable {
 
     private void requirePresent(String value, String fieldName) {
         if (StringUtils.isBlank(value)) {
-            throw new BizException("200001", fieldName + "不能为空");
+            ReportFieldValidation.reject(fieldName, fieldName + "不能为空");
         }
     }
 
     private void requirePresent(List<String> values, String fieldName) {
         if (CollectionUtils.isEmpty(values) || values.stream().anyMatch(StringUtils::isBlank)) {
-            throw new BizException("200001", fieldName + "不能为空");
+            ReportFieldValidation.reject(fieldName, fieldName + "不能为空");
         }
     }
 
@@ -287,7 +288,7 @@ public class AiModelInfo implements IndicatorValidatable {
 
     private void validateLengthIfPresent(String value, String fieldName) {
         if (StringUtils.isNotBlank(value) && value.length() > 500) {
-            throw new BizException("200001", fieldName + "长度不能超过500");
+            ReportFieldValidation.reject(fieldName, fieldName + "长度不能超过500");
         }
     }
 
@@ -305,7 +306,7 @@ public class AiModelInfo implements IndicatorValidatable {
             return;
         }
         if (!RegexValidateUtils.validate(value, dataFormat)) {
-            throw new BizException("200001", fieldName + "格式不符合要求");
+            ReportFieldValidation.reject(fieldName, fieldName + "格式不符合要求");
         }
     }
 }

@@ -34,6 +34,14 @@
             >下载模板</kui-button
           >
           <kui-button
+            plain
+            class="light-action"
+            :loading="importStarting"
+            :disabled="!canImport"
+            @click="startImport"
+            >Excel 导入</kui-button
+          >
+          <kui-button
             type="primary"
             :class="{ 'read-only-save': isReadOnly }"
             :loading="saveLoading"
@@ -85,7 +93,14 @@
         v-model="realtimeTaskVisible"
         :form-name="realtimeTaskFormName"
         :loading="saveLoading"
-        @submit="handleRealtimeTaskSubmit"
+        :import-mode="importTaskDialog"
+        @submit="handleTaskDialogSubmit"
+      />
+      <ReportImportDialog
+        v-model="importVisible"
+        :task="importTask"
+        :has-unsaved-changes="hasUnsavedChanges"
+        @saved="applyImportDraft"
       />
       <DevReadOnlySwitch
         v-if="isDevBuild"
@@ -108,13 +123,16 @@
     ref,
     watch,
   } from "vue";
-  import { onBeforeRouteLeave, onBeforeRouteUpdate, useRoute } from "vue-router";
+  import { onBeforeRouteLeave, onBeforeRouteUpdate, useRoute, useRouter } from "vue-router";
   import { ElMessage, ElMessageBox } from "element-plus";
   import SideNav from "./components/SideNav.vue";
   import ReportForm from "./components/ReportForm.vue";
   import Other from "./components/forms/Other.vue";
   import DevReadOnlySwitch from "./components/DevReadOnlySwitch.vue";
+  import ReportImportDialog from "./components/ReportImportDialog.vue";
+  import type { ImportDraft, ImportTask } from "./services/api";
   import CreateRealtimeTaskDialog from "./components/CreateRealtimeTaskDialog.vue";
+  import { markReportListForRefresh } from "../history-update/reportListRefresh";
   import TaskSummary from "../report-result/component/TaskSummary.vue";
   import {
     bypassOnlyRead,
@@ -175,6 +193,7 @@
     snapshot: string;
   }
   const route = useRoute();
+  const router = useRouter();
   const topModel = reactive({ reportYear: "", noticeId: null as string | null });
   const reportVersion = ref("");
   const activeKey = ref(resolveCategory(route.query.categoryCode).key);
@@ -233,6 +252,10 @@
   const realtimeTaskVisible = ref(false);
   const realtimeTaskFormName = ref("");
   const pendingRealtimeSave = ref<PendingRealtimeSave | null>(null);
+  const importVisible = ref(false);
+  const importStarting = ref(false);
+  const importTaskDialog = ref(false);
+  const importTask = ref<ImportTask>({});
   const downloadLoading = ref(false);
   const downloadTemplateLoading = ref(false);
   const loadError = ref("");
@@ -246,6 +269,23 @@
       (!isOnlyReadBypassed.value &&
         formReadOnlyMap.value[activeCategory.value.categoryCode] !== false) ||
       !categoryApplicable(activeCategory.value.categoryCode, ownerInfo.value),
+  );
+  /** 按整个任务判断是否有可编辑的业务表单，自定义附件沿用附件入口。 */
+  const canImport = computed(
+    () =>
+      !permissionLoading.value &&
+      !contextLoading.value &&
+      !saveLoading.value &&
+      !clearLoading.value &&
+      !importStarting.value &&
+      !importVisible.value &&
+      !realtimeTaskVisible.value &&
+      visibleCategories.value.some(
+        ({ categoryCode }) =>
+          categoryCode !== "3010000" &&
+          formReadOnlyMap.value[categoryCode] === false &&
+          categoryApplicable(categoryCode, ownerInfo.value),
+      ),
   );
   const cannotEdit = computed(
     () =>
@@ -425,6 +465,7 @@
   };
 
   const refreshFromRoute = async () => {
+    const markNoticeRead = router.options.history.state.skipImportNoticeReadFor !== route.fullPath;
     const requestId = ++refreshRequestId;
     invalidateData();
     ++permissionRequestId;
@@ -450,7 +491,7 @@
           route.query.noticeId === undefined ? null : queryText(route.query.noticeId) || null;
         reportVersion.value = queryText(route.query.reportVersion);
         activeKey.value = resolveCategory(route.query.categoryCode).key;
-        await reloadCurrentCategory(requestId, true);
+        await reloadCurrentCategory(requestId, markNoticeRead);
       },
     );
     if (requestId === refreshRequestId) initialized = true;
@@ -515,6 +556,7 @@
         ...(task ? { title: task.title, reportYear: task.reportYear } : {}),
       }),
     );
+    markReportListForRefresh();
     if (pending.key === contextKey.value && pending.form === activeFormRef.value && pageActive) {
       savedSnapshot.value = { key: pending.key, data: pending.snapshot };
       cacheCategoryData(pending.query, pending.data);
@@ -584,8 +626,70 @@
       saveLoading.value = false;
     }
   };
+  /** 确定本次导入的任务参数。需要首次主动报送时先填写标题和年度，再选择文件。 */
+  const startImport = async () => {
+    if (!canImport.value) return;
+    const requestId = refreshRequestId;
+    importStarting.value = true;
+    try {
+      if (topModel.noticeId) {
+        importTask.value = {
+          noticeId: topModel.noticeId,
+          versionType: queryText(route.query.versionType) || "REALTIME",
+        };
+      } else {
+        const create = responseBody(await needCreateRealtimeTask()) === true;
+        if (isStale(requestId)) return;
+        if (create) {
+          importTaskDialog.value = true;
+          realtimeTaskVisible.value = true;
+          return;
+        }
+        importTask.value = {};
+      }
+      importVisible.value = true;
+    } catch (error) {
+      ElMessage.error(messageOf(error, "无法读取主动报送任务"));
+    } finally {
+      importStarting.value = false;
+    }
+  };
+  /** 复用首次报送弹窗提交结果，按入口继续在线保存或进入 Excel 导入。 */
+  const handleTaskDialogSubmit = (task: RealtimeTaskPayload) => {
+    if (!importTaskDialog.value) {
+      void handleRealtimeTaskSubmit(task);
+      return;
+    }
+    importTask.value = task;
+    realtimeTaskVisible.value = false;
+    importVisible.value = true;
+  };
+  /** 以确认结果切换到新草稿并触发数据重载，避免再次弹出手填修改提示。 */
+  const applyImportDraft = async (draft: ImportDraft) => {
+    savedSnapshot.value = null;
+    const query = {
+      ...route.query,
+      noticeId: draft.noticeId,
+      reportVersion: draft.reportVersion,
+      reportYear: importTask.value.reportYear || route.query.reportYear,
+      status: "NON_SUBMITTED",
+    };
+    const target = { path: route.path, query };
+    const markNoticeRead = isHistoryEntry.value && queryText(route.query.versionType) === "NOTICE";
+    if (markNoticeRead) noticeReadRequestKey = "";
+    // 切换草稿版本可能重新挂载页面，按目标路由记录是否跳过本次已读请求。
+    await router.replace({
+      ...target,
+      state: {
+        skipImportNoticeReadFor: markNoticeRead ? null : router.resolve(target).fullPath,
+      },
+    });
+  };
   watch(realtimeTaskVisible, (visible) => {
-    if (!visible) pendingRealtimeSave.value = null;
+    if (!visible) {
+      pendingRealtimeSave.value = null;
+      importTaskDialog.value = false;
+    }
   });
   const handleDownload = async () => {
     if (
@@ -676,6 +780,7 @@
   const deactivate = () => {
     pageActive = false;
     realtimeTaskVisible.value = false;
+    importVisible.value = false;
     pendingRealtimeSave.value = null;
     ++refreshRequestId;
     ++permissionRequestId;

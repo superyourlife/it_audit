@@ -1,8 +1,8 @@
 package com.szkingdom.module.dataReport.dto.form;
 
-import com.szkingdom.koca.core.exception.BizException;
 import com.szkingdom.module.dataReport.annotation.IndicatorCode;
 import com.szkingdom.module.dataReport.validator.IndicatorValidatable;
+import com.szkingdom.module.dataReport.validator.ReportFieldValidation;
 import io.swagger.v3.oas.annotations.media.Schema;
 import lombok.Data;
 
@@ -42,7 +42,7 @@ public class InternetResourceInfoDTO implements IndicatorValidatable {
 
     private static void validateLengthIfPresent(String value, String fieldName) {
         if (value != null && value.length() > 500) {
-            throw new BizException("200001", fieldName + "长度不能超过500");
+            ReportFieldValidation.reject(fieldName, fieldName + "长度不能超过500");
         }
     }
 

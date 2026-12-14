@@ -3,6 +3,7 @@ package com.szkingdom.module.workNotice.service.impl;
 import com.szkingdom.koca.core.exception.BizException;
 import com.szkingdom.koca.idgenerator.IdGenerator;
 import com.szkingdom.module.dataReport.dao.IndicatorDao;
+import com.szkingdom.module.dataReport.constant.DataReportCategoryConstants;
 import com.szkingdom.module.dataReport.service.IndicatorDataService;
 import com.szkingdom.module.dataReport.vo.request.RegulatorAuditOrgRequest;
 import com.szkingdom.module.warnNotice.service.impl.WarnNoticeServiceImpl;
@@ -32,6 +33,8 @@ import java.time.format.DateTimeParseException;
 import java.util.*;
 import java.util.stream.Collectors;
 
+import static com.szkingdom.module.dataReport.constant.DataReportCategoryConstants.*;
+
 @Service
 @RequiredArgsConstructor
 public class WorkNoticeServiceImpl implements WorkNoticeService {
@@ -44,6 +47,9 @@ public class WorkNoticeServiceImpl implements WorkNoticeService {
     private static final String BIZ_JOB = "JOB";
     private static final String NOTICE_TYPE_REPORT = "BS_NOTICE";
     private static final String OTHER_FORM_CODE = "3010000";
+    private static final Map<String, List<String>> REQUIRED_NOTICE_FORMS = Map.of(
+            CATEGORY_IMPORTANT_SYSTEM, List.of(CATEGORY_COMPUTER_ROOM, CATEGORY_CLOUD_PLATFORM, CATEGORY_LEVEL_PROTECTION),
+            CATEGORY_CRYPTO_ASSESSMENT, List.of(CATEGORY_LEVEL_PROTECTION));
     private static final int ORG_INFO_BATCH_SIZE = 500;
 
     private final WorkNoticeDao workNoticeDao;
@@ -186,6 +192,15 @@ public class WorkNoticeServiceImpl implements WorkNoticeService {
         if (!invalidForms.isEmpty()) {
             throw new BizException("200001", "填报通知仅支持定期或变更的有效表单（六个一级整表、普通二级、无二级的一级及3010000其他），不接受整表内部章节或值字段，非法项："
                     + String.join(";", invalidForms));
+        }
+        for (String form : selectedForms) {
+            String missing = REQUIRED_NOTICE_FORMS.getOrDefault(form, Collections.emptyList()).stream()
+                    .filter(code -> !selectedForms.contains(code))
+                    .map(DataReportCategoryConstants::categoryName)
+                    .collect(Collectors.joining("、"));
+            if (!missing.isEmpty()) {
+                throw new BizException("200001", "选择" + categoryName(form) + "时，请同时勾选" + missing);
+            }
         }
     }
 

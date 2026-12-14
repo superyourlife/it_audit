@@ -213,7 +213,7 @@ const CRYPTO_ASSESSMENT_DETAIL_FIELDS = [
 const isCryptoAssessmentDetail = (name: string) =>
   CRYPTO_ASSESSMENT_DETAIL_FIELDS.some((field) => field === name);
 const requiresCryptoAssessmentDetails = (status: FormValue) =>
-  status === "测评机构出具针对系统的商用密码应用安全性评估报告" ||
+  status === "完成系统商用密码评估，测评机构出具针对系统的商用密码应用安全性评估报告" ||
   status === "将评估报告报密码局备案";
 
 /** 保存时清理不适用的明细，并统一灾备时长和日志留存时间的格式。 */
@@ -241,6 +241,7 @@ export function prepareCategorySaveData<C extends CategoryCode>(
   if (code === "1060000") {
     const durationFields = fieldsFor(code).filter((field) => field.format === "DURATION");
     for (const record of normalized as CategoryDataMap["1060000"]) {
+      if (importantSystemCertificateReadOnly(record.protectionLevel)) record.certificateNo = "无";
       const row = record as unknown as FormRecord;
       for (const { name } of durationFields) {
         row[name] = durationSecondsText(textValue(row[name]));
@@ -251,10 +252,17 @@ export function prepareCategorySaveData<C extends CategoryCode>(
       }
     }
   }
+  if (vendorModeFields[code] && Array.isArray(normalized)) {
+    for (const record of normalized as unknown as FormRecord[]) {
+      if (vendorModeRule(code, record) === "none") fillNoVendor(record);
+    }
+  }
   return normalized;
 }
 
 export const textValue = (value: unknown): string => (value == null ? "" : String(value));
+export const importantSystemCertificateReadOnly = (level: unknown): boolean =>
+  ["一级", "未定级"].includes(textValue(level).trim());
 const NO_DATA_INTERACTION = "无交互";
 
 export function dataInteractionError(
@@ -334,6 +342,38 @@ const vendorCreditCodeSources: Partial<Record<CategoryCode, Record<string, strin
   "1120500": networkSecurityCreditCodeSources,
 };
 
+const vendorModeFields: Partial<Record<CategoryCode, "devMode" | "buildMode">> = {
+  "1060000": "devMode",
+  "1080000": "devMode",
+  "1090000": "buildMode",
+};
+const vendorFields = ["vendorName", "vendorCode"] as const;
+const aiVendorModes = ["合作开发", "外购"];
+const isVendorField = (name: string) => vendorFields.some((field) => field === name);
+
+function vendorModeRule(code: CategoryCode, record: FormRecord): "required" | "none" | undefined {
+  const modeField = vendorModeFields[code];
+  if (!modeField) return undefined;
+  const mode = textValue(record[modeField]).trim();
+  if (!mode) return undefined;
+  if (modeField === "buildMode") {
+    if (mode === "自研") return "none";
+    return aiVendorModes.includes(mode) ? "required" : undefined;
+  }
+  // 已保存的门户网站记录可能仍使用旧外包值，继续校验已有服务商信息。
+  const legacyWebsiteOutsourcing = code === "1080000" && ["整体外包", "部分外包"].includes(mode);
+  return legacyWebsiteOutsourcing || ["联合开发", "外包开发", "外购"].includes(mode)
+    ? "required"
+    : "none";
+}
+
+export const vendorFieldReadOnly = (code: CategoryCode, name: string, record: FormRecord): boolean =>
+  isVendorField(name) && vendorModeRule(code, record) === "none";
+
+function fillNoVendor(record: FormRecord): void {
+  for (const field of vendorFields) record[field] = "无";
+}
+
 /** 国产属性的显示、必填与清理共用业务条件，与页面是否只读无关。 */
 function domesticFieldRequired(
   code: CategoryCode,
@@ -346,7 +386,7 @@ function domesticFieldRequired(
   if (code === "1120400") return record.vendor === "其他";
   if (code === "1120500")
     return Object.values(networkSecurityCreditCodeSources).some((name) => hasOther(record[name]));
-  if (code === "1090000") return ["合作开发", "外购"].includes(textValue(record.buildMode));
+  if (code === "1090000") return aiVendorModes.includes(textValue(record.buildMode));
   return undefined;
 }
 
@@ -377,8 +417,6 @@ export function fieldVisible(
   if (code === "1030000" && name.endsWith("Remark")) return isZeroMoney(record[name.slice(0, -6)]);
   if (code === "1060000") {
     if (name === "systemCategories") return record.tradingSettlement === "是";
-    if (name === "certificateNo")
-      return !["一级", "未定级"].includes(textValue(record.protectionLevel));
     const stress = stressFieldOf(name);
     if (stress)
       return (
@@ -434,6 +472,8 @@ export function fieldRequired(
   const name = field.name;
   const domesticRequired = domesticFieldRequired(code, name, record);
   if (domesticRequired !== undefined) return domesticRequired;
+  if (vendorModeFields[code] && isVendorField(name))
+    return vendorModeRule(code, record) === "required";
   if (field.required || vendorCreditCodeSources[code]?.[name]) return true;
   const otherSource = otherSourceOf(name);
   if (otherSource in record && hasOther(record[otherSource])) return true;
@@ -443,20 +483,15 @@ export function fieldRequired(
   if (code === "1060000") {
     if (name === "certificateNo")
       return (
-        Boolean(record.protectionLevel) &&
-        !["一级", "未定级"].includes(textValue(record.protectionLevel))
+        Boolean(textValue(record.protectionLevel).trim()) &&
+        !importantSystemCertificateReadOnly(record.protectionLevel)
       );
-    if (["vendorName", "vendorCode"].includes(name))
-      return ["自主研发", "联合开发", "外包开发", "外购"].includes(textValue(record.devMode));
     if (name === "localDrCapacity") return Boolean(textValue(record.localDrRoom).trim());
     if (name === "remoteDrCapacity") return Boolean(textValue(record.remoteDrRoom).trim());
     if (name === "drillScope") return record.drillDate !== "无";
     if (stressFieldOf(name)) return true;
   }
-  if (code === "1080000" && name === "vendorName")
-    return ["整体外包", "部分外包"].includes(textValue(record.devMode));
   if (code === "1090000") {
-    if (name === "vendorName") return ["合作开发", "外购"].includes(textValue(record.buildMode));
     if (name === "customerCount") return record.tradingExecution === "是";
     if (["filingNo", "filingDate"].includes(name)) return record.filed === "是";
     if (["evaluationOrg", "evaluationDate", "evaluationResult"].includes(name))
@@ -534,19 +569,18 @@ export function changeField(
     !isZeroMoney(value)
   )
     record[`${name}Remark`] = "";
-  if (
-    code === "1060000" &&
-    name === "protectionLevel" &&
-    ["一级", "未定级"].includes(textValue(value))
-  )
-    record.certificateNo = "";
-  if (["1060000", "1080000", "1090000"].includes(code) && ["devMode", "buildMode"].includes(name)) {
-    if (["自主研发", "自研"].includes(textValue(value))) {
-      record.vendorName = "无";
-      record.vendorCode = "无";
+  if (code === "1060000" && name === "protectionLevel") {
+    if (importantSystemCertificateReadOnly(value)) record.certificateNo = "无";
+    else if (importantSystemCertificateReadOnly(previousValue) || record.certificateNo === "无")
+      record.certificateNo = "";
+  }
+  if (name === vendorModeFields[code]) {
+    if (vendorModeRule(code, record) === "none") {
+      fillNoVendor(record);
     } else {
-      if (record.vendorName === "无") record.vendorName = "";
-      if (record.vendorCode === "无") record.vendorCode = "";
+      for (const field of vendorFields) {
+        if (record[field] === "无") record[field] = "";
+      }
     }
   }
   const reset: Record<string, string[]> = {
@@ -716,6 +750,7 @@ export function validateCategory(
     if (!issues.some((issue) => issue.path === path)) issues.push({ path, message });
   };
   const validateRecord = (fields: FieldDefinition[], row: FormRecord, prefix: string) => {
+    const vendorRule = vendorModeRule(code, row);
     for (const field of fields) {
       const path = `${prefix}.${field.name}`;
       if (vendorCreditCodeSources[code]?.[field.name] && !fieldVisible(code, field, row, org))
@@ -734,7 +769,9 @@ export function validateCategory(
         if (phase === "submit" && !row.rectificationAttachment) add(path, "请上传整改情况附件");
         continue;
       }
+      const vendorRequired = vendorRule === "required" && isVendorField(field.name);
       const requiredDuringSave =
+        vendorRequired ||
         code === "1020200" ||
         (code === "1030000" && field.name.endsWith("Remark")) ||
         (code === "1020100" &&
@@ -742,17 +779,28 @@ export function validateCategory(
         (code === "1100000" &&
           ["riskAssessmentDate", "riskAssessmentOrg", "riskAssessmentResult"].includes(field.name));
       if (
+        phase === "submit" &&
+        code === "1060000" &&
+        field.name === "certificateNo" &&
+        fieldRequired(code, field, row, org) &&
+        textValue(value).trim() === "无"
+      ) {
+        add(path, "请补齐等级保护备案证书编号");
+      }
+      if (
         (phase === "submit" || requiredDuringSave) &&
         fieldRequired(code, field, row, org) &&
         (Array.isArray(value)
           ? !value.length ||
             (field.valueType === "strings" && value.some((item) => !textValue(item).trim()))
-          : !textValue(value).trim())
+          : !textValue(value).trim() ||
+            (vendorRequired && code !== "1090000" && textValue(value).trim() === "无"))
       ) {
         add(
           path,
           field.readonly ? `${field.label}缺失，请先维护机构基本信息` : `${field.label}不能为空`,
         );
+        if (vendorRequired) continue;
       }
       if (
         code === "1100000" &&
@@ -798,10 +846,7 @@ export function validateCategory(
         if (!text.trim() || !field.format || (field.allowNone && text === "无")) continue;
         const exempt =
           field.format === "USCC" &&
-          ((field.name === "vendorCode" &&
-            ["1060000", "1080000"].includes(code) &&
-            row.devMode === "自主研发" &&
-            text === "无") ||
+          ((field.name === "vendorCode" && vendorRule === "none" && text === "无") ||
             (field.name === "tamperProofVendorCode" && ["自建", "无"].includes(text)));
         if (!exempt && !validFormat(text, field.format))
           add(path, `${field.label}格式不正确。${formatHelp(field)}`);
@@ -812,13 +857,6 @@ export function validateCategory(
         if (row[`${key}Remark`] && !isZeroMoney(row[key]))
           add(`${prefix}.${key}Remark`, "仅金额为 0.00 时可以填写备注");
       }
-    }
-    if (code === "1090000" && row.buildMode) {
-      if (["合作开发", "外购"].includes(textValue(row.buildMode))) {
-        if (!validFormat(textValue(row.vendorCode), "USCC"))
-          add(`${prefix}.vendorCode`, "合作开发、外购时请填写有效的供应商信用代码");
-      } else if (row.vendorCode !== "无")
-        add(`${prefix}.vendorCode`, "自研模式的供应商信用代码应为“无”");
     }
   };
   try {

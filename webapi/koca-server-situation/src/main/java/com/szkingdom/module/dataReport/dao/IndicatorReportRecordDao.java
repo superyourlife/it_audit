@@ -24,7 +24,7 @@ public interface IndicatorReportRecordDao {
     RealtimeIndicatorReportRecord getRealtimeIndicatorByMaxVersion(@Param("orgCode") String orgCode, @Param("reportYear") String reportYear);
 
     /**
-     * 查询指定机构最新一条实时报送记录的审批状态、版本号。
+     * 查询指定机构最新一条 主动报送任务的 实时报送记录的审批状态、版本号。
      *
      * @param orgCode 机构代码
      * @return 审批状态，无记录时返回空
@@ -32,7 +32,7 @@ public interface IndicatorReportRecordDao {
     RealtimeIndicatorReportRecord selectLatestRealtimeAuditStatus(@Param("orgCode") String orgCode);
 
     /**
-     * 查询指定机构、年度最新一条实时报送记录的通知id、任务标题、年度。
+     * 查询指定机构、年度 主动报送任务 最新一条实时报送记录的通知id、任务标题、年度。
      *
      * @param orgCode    机构代码
      * @param reportYear 报送年度
@@ -91,6 +91,9 @@ public interface IndicatorReportRecordDao {
      */
     AnnualIndicatorReportRecord selectLatestAnnualIndicator(@Param("orgCode") String orgCode);
 
+    /** 按机构和任务 ID 查询主动报送任务的最新记录。 */
+    RealtimeIndicatorReportRecord selectOwnedRealtimeTask(@Param("orgCode") String orgCode, @Param("noticeId") String noticeId);
+
     void saveAnnualIndicator(@Param("annualIndicator") AnnualIndicatorReportRecord annualIndicator);
 
     /**
@@ -118,7 +121,10 @@ public interface IndicatorReportRecordDao {
 
     String selectRelatedRealTimeVersion(@Param("version") String version);
 
-    String selectFormData(@Param("tableName") String tableName, @Param("filedName") String filedName, @Param("version") String version);
+    String selectFormData(@Param("tableName") String tableName, @Param("filedName") String filedName, @Param("version") String version, @Param("orgCode") String orgCode);
+
+    String selectLatestLevelProtectionData(@Param("orgCode") String orgCode,
+                                           @Param("categoryCode") String categoryCode);
 
     /**
      * 查询实时表单的最新指标值。

@@ -35,6 +35,10 @@ public class AnnualIndicatorReportRecord {
     @Schema(description = "通知id")
     private String noticeId;
 
+    /** 机构基本信息，表单代码：1010000 */
+    @Schema(description = "机构基本信息")
+    private String orgInfo;
+
     /** 人员投入，表单代码：1020100 */
     @Schema(description = "人员投入")
     private String staffInput;

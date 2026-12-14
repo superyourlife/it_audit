@@ -12,10 +12,10 @@ import com.szkingdom.module.dataReport.dto.form.LevelSon.DataInteractionInfo;
 import com.szkingdom.module.dataReport.dto.form.LevelSon.DataStorageSystemInfo;
 import com.szkingdom.module.dataReport.dto.form.LevelSon.ProductNameVersion;
 import com.szkingdom.module.dataReport.util.DocUtil;
+import com.szkingdom.module.dataReport.util.IndicatorRemark;
 import com.szkingdom.module.dataReport.util.IndicatorReportExportConfigUtil;
 import com.szkingdom.module.dataReport.util.IndicatorReportExportConfigUtil.CategoryExportConfig;
 import com.szkingdom.module.dataReport.util.CryptoAssessmentFormData;
-import com.szkingdom.module.dataReport.util.InternetResourceFormData;
 import com.szkingdom.module.dataReport.util.LevelProtectionFormData;
 import org.apache.commons.collections4.CollectionUtils;
 import org.apache.commons.lang3.StringUtils;
@@ -158,8 +158,7 @@ public class IndicatorReportRecordDownloadHelper {
 
     private List<DocUtil.SheetData> buildInternetResourceDownloadSheets(String formData)
             throws JsonProcessingException {
-        JsonNode data = InternetResourceFormData.normalize(objectMapper.readTree(formData));
-        InternetResourceInfoDTO resources = objectMapper.treeToValue(data, InternetResourceInfoDTO.class);
+        InternetResourceInfoDTO resources = objectMapper.readValue(formData, InternetResourceInfoDTO.class);
         DocUtil.SheetData addresses = DocUtil.buildObjectSheet(
                 "互联网出口地址",
                 objectRows(resources.getExitAddresses()),
@@ -255,7 +254,8 @@ public class IndicatorReportRecordDownloadHelper {
                 List.of("服务器厂商", "服务器厂商自定义值", "是否国产"),
                 product -> List.of(
                         StringUtils.defaultString(product.getDictValue()),
-                        StringUtils.defaultString(product.getActualValue()),
+                        StringUtils.defaultString(IndicatorRemark.whenOther(
+                                product.getDictValue(), product.getActualValue())),
                         StringUtils.defaultString(product.getIsDomestic()))
         ));
         return sheets;
@@ -543,7 +543,8 @@ public class IndicatorReportRecordDownloadHelper {
                 List.of("产品名称", "产品名称自定义值", "版本号", "是否国产"),
                 product -> List.of(
                         StringUtils.defaultString(product.getDictValue()),
-                        StringUtils.defaultString(product.getActualValue()),
+                        StringUtils.defaultString(IndicatorRemark.whenOther(
+                                product.getDictValue(), product.getActualValue())),
                         StringUtils.defaultString(product.getVersion()),
                         StringUtils.defaultString(product.getIsDomestic()))
         );

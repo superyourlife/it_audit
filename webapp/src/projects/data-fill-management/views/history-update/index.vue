@@ -134,7 +134,12 @@
                   <img class="action-icon" :src="detailsIcon" alt="" />
                   查看详情
                 </kui-button>
-                <kui-button v-if="canEditAndSubmit(row)" type="text" @click="handleAction('提交审核', row)">
+                <kui-button
+                  v-if="canEditAndSubmit(row)"
+                  type="text"
+                  :disabled="submitAuditDisabled"
+                  @click="handleAction('提交审核', row)"
+                >
                   <img class="action-icon" :src="reviewIcon" alt="" />
                   提交审核
                 </kui-button>
@@ -163,7 +168,8 @@
 import { httpClient } from "@szkingdom.koca/template/utils/http/request";
 import apiList from "./url.config";
 import { selectByCategoryCode } from "../edit-fill-content/services/api";
-import { computed, onMounted, reactive, ref } from "vue";
+import { computed, onActivated, onMounted, reactive, ref } from "vue";
+import { reportListRevision } from "./reportListRefresh";
 import { ElMessage } from "element-plus";
 import editIcon from "../../images/edit.svg";
 import detailsIcon from "../../images/details.svg";
@@ -216,6 +222,11 @@ const queriedRows = ref<HistoryRow[]>([]);
 const total = ref(0);
 const tableLoading = ref(false);
 let latestQueryRequestId = 0;
+const loadedReportListRevision = ref(reportListRevision.value);
+const reportListNeedsRefresh = computed(
+  () => loadedReportListRevision.value !== reportListRevision.value,
+);
+const submitAuditDisabled = computed(() => tableLoading.value || reportListNeedsRefresh.value);
 const submitAuditVisible = ref(false);
 const submitAuditLoading = ref(false);
 const submitAuditRow = ref<HistoryRow | null>(null);
@@ -347,6 +358,11 @@ const loadReportYearOptions = async () => {
 // 列表请求统一采用：组装参数 -> httpClient 请求 -> code 校验 -> 数据回填 -> 异常提示。
 const queryPage = async (pageNum = currentPage.value, size = pageSize.value) => {
   const requestId = ++latestQueryRequestId;
+  const revisionAtRequest = reportListRevision.value;
+  if (reportListNeedsRefresh.value) {
+    submitAuditVisible.value = false;
+    submitAuditRow.value = null;
+  }
   const [rangeStart = "", rangeEnd = ""] = queryModel.historyTime || [];
   const startDate = String(rangeStart).slice(0, 10);
   const endDate = String(rangeEnd).slice(0, 10);
@@ -382,6 +398,7 @@ const queryPage = async (pageNum = currentPage.value, size = pageSize.value) => 
     total.value = Number(response.total ?? response.data?.total ?? rows.length);
     currentPage.value = pageNum;
     pageSize.value = size;
+    loadedReportListRevision.value = revisionAtRequest;
   } catch (error) {
     if (requestId !== latestQueryRequestId) {
       return;
@@ -418,8 +435,12 @@ onMounted(async () => {
   await queryPage(1);
 });
 
+onActivated(() => {
+  if (reportListNeedsRefresh.value) void queryPage();
+});
+
 const openSubmitAudit = (row: HistoryRow) => {
-  if (row.sealed) {
+  if (row.sealed || submitAuditDisabled.value) {
     return;
   }
   submitAuditRow.value = row;
@@ -427,7 +448,7 @@ const openSubmitAudit = (row: HistoryRow) => {
 };
 
 const confirmSubmitAudit = async () => {
-  if (!submitAuditRow.value || submitAuditLoading.value) {
+  if (!submitAuditRow.value || submitAuditLoading.value || submitAuditDisabled.value) {
     return;
   }
   submitAuditLoading.value = true;

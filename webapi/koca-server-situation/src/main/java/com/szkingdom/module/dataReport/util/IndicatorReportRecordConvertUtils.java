@@ -14,11 +14,21 @@ import java.util.Set;
 
 import static com.szkingdom.module.dataReport.constant.DataReportCategoryConstants.*;
 
+/**
+ * 按一级分类编码在年度、实时报送记录与单表单数据之间转换。
+ */
 public final class IndicatorReportRecordConvertUtils {
 
+    /** 此工具类仅提供静态方法。 */
     private IndicatorReportRecordConvertUtils() {
     }
 
+    /**
+     * 按实时表单配置顺序提取非空白表单 JSON，并保留记录的机构、年度和版本。
+     *
+     * @param record 实时报送记录
+     * @return 已提取的表单数据，记录为空时返回空列表
+     */
     public static List<RecordFormData> extractRealtimeFormData(RealtimeIndicatorReportRecord record) {
         if (record == null) {
             return Collections.emptyList();
@@ -31,6 +41,13 @@ public final class IndicatorReportRecordConvertUtils {
         return formDataList;
     }
 
+    /**
+     * 提取指定年度表单的非空白 JSON，并保留记录的机构、年度和版本。
+     *
+     * @param record 年度报送记录
+     * @param formCodeList 一级分类编码列表，列表为空或各项均为空白时按默认年度表单配置提取
+     * @return 已提取的表单数据，记录为空时返回空列表
+     */
     public static List<RecordFormData> extractAnnualFormData(
             AnnualIndicatorReportRecord record,
             List<String> formCodeList
@@ -46,6 +63,12 @@ public final class IndicatorReportRecordConvertUtils {
         return formDataList;
     }
 
+    /**
+     * 将实时表单 JSON 写入新记录的对应字段，跳过空条目和未识别的分类编码。
+     *
+     * @param valueList 按一级分类提供的指标数据，指标值为表单 JSON 字符串
+     * @return 填充表单字段的实时报送记录，列表为空时返回新建的空记录
+     */
     public static RealtimeIndicatorReportRecord convertToRealtimeIndicator(List<IndicatorInfoVo> valueList) {
         RealtimeIndicatorReportRecord record = new RealtimeIndicatorReportRecord();
         if (CollectionUtils.isEmpty(valueList)) {
@@ -59,9 +82,6 @@ public final class IndicatorReportRecordConvertUtils {
 
             String value = item.getIndicatorValue();
             switch (item.getIndicatorCode()) {
-                case CATEGORY_ORG_BASIC:
-                    record.setOrgInfo(value);
-                    break;
                 case CATEGORY_IT_LEADER:
                     record.setItExecutive(value);
                     break;
@@ -87,6 +107,12 @@ public final class IndicatorReportRecordConvertUtils {
 
 
 
+    /**
+     * 将年度表单 JSON 写入新记录的对应字段，跳过空条目和未识别的分类编码。
+     *
+     * @param valueList 按一级分类提供的指标数据，指标值为表单 JSON 字符串
+     * @return 填充表单字段的年度报送记录，列表为空时返回新建的空记录
+     */
     public static AnnualIndicatorReportRecord convertToAnnualIndicator(List<IndicatorInfoVo> valueList) {
         AnnualIndicatorReportRecord record = new AnnualIndicatorReportRecord();
         if (CollectionUtils.isEmpty(valueList)) {
@@ -100,6 +126,9 @@ public final class IndicatorReportRecordConvertUtils {
 
             String value = item.getIndicatorValue();
             switch (item.getIndicatorCode()) {
+                case CATEGORY_ORG_BASIC:
+                    record.setOrgInfo(value);
+                    break;
                 case CATEGORY_STAFF_INPUT:
                     record.setStaffInput(value);
                     break;
@@ -159,6 +188,12 @@ public final class IndicatorReportRecordConvertUtils {
         return record;
     }
 
+    /**
+     * 去除编码首尾空白，按首次出现的顺序去重，再筛选年度表单编码。
+     *
+     * @param formCodeList 待筛选的一级分类编码列表
+     * @return 筛选后的编码列表；原列表为空或各项均为空白时返回默认年度表单编码列表
+     */
     private static List<String> resolveAnnualFormCodes(List<String> formCodeList) {
         if (CollectionUtils.isEmpty(formCodeList)) {
             return ANNUAL_FORM_CODES;
@@ -184,15 +219,19 @@ public final class IndicatorReportRecordConvertUtils {
         return annualFormCodes;
     }
 
+    /**
+     * 按分类编码读取实时报送记录的对应字段，字段非空白时追加到结果列表。
+     *
+     * @param formDataList 接收提取结果的列表
+     * @param record 实时报送记录
+     * @param categoryCode 实时表单的一级分类编码
+     */
     private static void addRealtimeFormData(
             List<RecordFormData> formDataList,
             RealtimeIndicatorReportRecord record,
             String categoryCode
     ) {
         switch (categoryCode) {
-            case CATEGORY_ORG_BASIC:
-                addIfNotBlank(formDataList, categoryCode, record.getOrgCode(), record.getReportYear(), record.getReportVersion(), record.getOrgInfo());
-                break;
             case CATEGORY_IT_LEADER:
                 addIfNotBlank(formDataList, categoryCode, record.getOrgCode(), record.getReportYear(), record.getReportVersion(), record.getItExecutive());
                 break;
@@ -213,12 +252,22 @@ public final class IndicatorReportRecordConvertUtils {
         }
     }
 
+    /**
+     * 按分类编码读取年度报送记录的对应字段，字段非空白时追加到结果列表。
+     *
+     * @param formDataList 接收提取结果的列表
+     * @param record 年度报送记录
+     * @param categoryCode 年度表单的一级分类编码
+     */
     private static void addAnnualFormData(
             List<RecordFormData> formDataList,
             AnnualIndicatorReportRecord record,
             String categoryCode
     ) {
         switch (categoryCode) {
+            case CATEGORY_ORG_BASIC:
+                addIfNotBlank(formDataList, categoryCode, record.getOrgCode(), record.getReportYear(), record.getReportVersion(), record.getOrgInfo());
+                break;
             case CATEGORY_STAFF_INPUT:
                 addIfNotBlank(formDataList, categoryCode, record.getOrgCode(), record.getReportYear(), record.getReportVersion(), record.getStaffInput());
                 break;
@@ -275,6 +324,16 @@ public final class IndicatorReportRecordConvertUtils {
         }
     }
 
+    /**
+     * 为非空白表单 JSON 附加记录信息并加入结果列表。
+     *
+     * @param formDataList 接收提取结果的列表
+     * @param categoryCode 一级分类编码
+     * @param orgCode 机构编码
+     * @param reportYear 报送年度
+     * @param reportVersion 报送版本
+     * @param value 表单 JSON 字符串
+     */
     private static void addIfNotBlank(
             List<RecordFormData> formDataList,
             String categoryCode,
@@ -289,6 +348,15 @@ public final class IndicatorReportRecordConvertUtils {
         formDataList.add(new RecordFormData(categoryCode, orgCode, reportYear, reportVersion, value));
     }
 
+    /**
+     * 从一条报送记录提取的单张表单及其来源信息。
+     *
+     * @param categoryCode 一级分类编码
+     * @param orgCode 机构编码
+     * @param reportYear 报送年度
+     * @param reportVersion 报送版本
+     * @param value 表单 JSON 字符串
+     */
     public record RecordFormData(String categoryCode, String orgCode, String reportYear, String reportVersion, String value) {
     }
 }

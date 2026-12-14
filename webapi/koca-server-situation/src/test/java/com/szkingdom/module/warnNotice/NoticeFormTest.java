@@ -76,8 +76,10 @@ class NoticeFormTest {
              var st = session.getConnection().createStatement()) {
             st.execute("create table TSGZ_WARN_NOTICE(notice_id varchar, notice_type varchar, notice_status varchar, custom_form varchar)");
             st.execute("create table TSGZ_WARN_RECEIPT(notice_id varchar, org_code varchar, feedback_status varchar)");
-            st.execute("insert into TSGZ_WARN_NOTICE values ('q','DATA_QUALITY','PUBLISHED',null),('t','TRADE_RISK','PUBLISHED',null),('m','MINISTRY_NOTICE','PUBLISHED',null),('done','OTHER','COMPLETED',null)");
-            st.execute("insert into TSGZ_WARN_RECEIPT values ('q','A','PENDING'),('t','A','PENDING'),('q','B','OVERDUE'),('t','A','SUBMITTED'),('t','A','FORM_REVIEW'),('m','A','FORM_RETURN'),('done','A','PENDING'),('t','B','PENDING')");
+            st.execute("insert into TSGZ_WARN_NOTICE values ('q','DATA_QUALITY','PUBLISHED',null),('t','TRADE_RISK','PUBLISHED',null),('m','MINISTRY_NOTICE','PUBLISHED',null),"
+                + "('v1','SOFTWARE_VULN','COMPLETED',null),('v2','SOFTWARE_VULN','COMPLETED',null),('v3','SOFTWARE_VULN','PUBLISHED',null),('draft','SOFTWARE_VULN','DRAFT',null)");
+            st.execute("insert into TSGZ_WARN_RECEIPT values ('q','A','PENDING'),('t','A','PENDING'),('q','B','OVERDUE'),('t','A','SUBMITTED'),('t','A','FORM_REVIEW'),('m','A','FORM_RETURN'),('t','B','PENDING'),"
+                + "('v1','A','SUBMITTED'),('v2','A','PENDING'),('v3','A','PENDING'),('draft','A','PENDING')");
             var dao = session.getMapper(WarnNoticeDao.class);
             var query = new com.szkingdom.module.warnNotice.dto.WarnNoticePageDto();
             query.setOrgCode("A");
@@ -85,9 +87,8 @@ class NoticeFormTest {
             for (boolean operations : List.of(false, true)) {
                 query.setDataQualityAllowed(operations);
                 var rows = dao.selectInstitutionTypeSummary(query);
-                assertEquals(Set.of("TRADE_RISK", "MINISTRY_NOTICE"), rows.stream()
-                    .map(row -> row.getNoticeType()).collect(java.util.stream.Collectors.toSet()));
-                assertTrue(rows.stream().allMatch(row -> row.getTypeCount() == 1));
+                assertEquals(Map.of("TRADE_RISK", 1, "MINISTRY_NOTICE", 1, "SOFTWARE_VULN", 2),
+                    rows.stream().collect(java.util.stream.Collectors.toMap(row -> row.getNoticeType(), row -> row.getTypeCount())));
             }
             query.setOrgCode("B");
             assertTrue(dao.selectInstitutionTypeSummary(query).isEmpty());

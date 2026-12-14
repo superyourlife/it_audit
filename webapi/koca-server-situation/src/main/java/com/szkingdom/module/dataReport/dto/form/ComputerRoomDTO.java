@@ -1,10 +1,10 @@
 package com.szkingdom.module.dataReport.dto.form;
 
-import com.szkingdom.koca.core.exception.BizException;
 import com.szkingdom.module.dataReport.annotation.IndicatorCode;
 import com.szkingdom.module.dataReport.dto.orgAsset.DictionaryLevel;
 import com.szkingdom.module.dataReport.util.RegexValidateUtils;
 import com.szkingdom.module.dataReport.validator.IndicatorValidatable;
+import com.szkingdom.module.dataReport.validator.ReportFieldValidation;
 import io.swagger.v3.oas.annotations.media.Schema;
 import lombok.Data;
 import org.apache.commons.collections4.CollectionUtils;
@@ -62,18 +62,18 @@ public class ComputerRoomDTO implements IndicatorValidatable {
 
     private void requirePresent(String value, String fieldName, String dataFormat) {
         if (StringUtils.isBlank(value)) {
-            throw new BizException("200001", fieldName + "不能为空");
+            ReportFieldValidation.reject(fieldName, fieldName + "不能为空");
         }
         validateFormatIfPresent(value, fieldName, dataFormat);
     }
 
     private void requirePresentDictionaryLevels(List<DictionaryLevel> values, String fieldName) {
         if (CollectionUtils.isEmpty(values)) {
-            throw new BizException("200001", fieldName + "不能为空");
+            ReportFieldValidation.reject(fieldName, fieldName + "不能为空");
         }
         for (DictionaryLevel value : values) {
             if (value == null || StringUtils.isBlank(value.getItemName())) {
-                throw new BizException("200001", fieldName + "不能为空");
+                ReportFieldValidation.reject(fieldName, fieldName + "不能为空");
             }
         }
     }
@@ -90,7 +90,7 @@ public class ComputerRoomDTO implements IndicatorValidatable {
 
     private void validateLengthIfPresent(String value, String fieldName) {
         if (StringUtils.isNotBlank(value) && value.length() > 500) {
-            throw new BizException("200001", fieldName + "长度不能超过500");
+            ReportFieldValidation.reject(fieldName, fieldName + "长度不能超过500");
         }
     }
 
@@ -112,7 +112,7 @@ public class ComputerRoomDTO implements IndicatorValidatable {
             return;
         }
         if (!RegexValidateUtils.validate(value, dataFormat)) {
-            throw new BizException("200001", fieldName + "格式不符合要求");
+            ReportFieldValidation.reject(fieldName, fieldName + "格式不符合要求");
         }
     }
 }

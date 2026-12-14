@@ -455,8 +455,6 @@ export const formFields: Record<Exclude<CategoryCode, "3010000">, FieldDefinitio
       name: "lastYearNetworkSecurityInvestmentRemark",
       label: "年度网络安全投入（万元）-备注",
       valueType: "string",
-      indicatorCode: "1030104",
-      dictionaryCode: "1030104",
       maxLength: 500,
       control: "textarea",
     },
@@ -501,6 +499,13 @@ export const formFields: Record<Exclude<CategoryCode, "3010000">, FieldDefinitio
       maxLength: 500,
     },
     {
+      name: "businessTypeValue",
+      label: "其他业务类别的具体内容",
+      valueType: "string",
+      maxLength: 500,
+      control: "textarea",
+    },
+    {
       name: "critical",
       label: "是否是关基",
       required: true,
@@ -534,7 +539,8 @@ export const formFields: Record<Exclude<CategoryCode, "3010000">, FieldDefinitio
       label: "关联的等级保护备案证书编号",
       valueType: "string",
       indicatorCode: "1060106",
-      dictionaryCode: "1060106",
+      association: "CERNO",
+      control: "select",
       maxLength: 500,
     },
     {
@@ -554,8 +560,8 @@ export const formFields: Record<Exclude<CategoryCode, "3010000">, FieldDefinitio
       valueType: "string",
       indicatorCode: "1060108",
       dictionaryCode: "DEV_MODE",
+      control: "select",
       maxLength: 500,
-      choices: ["自主研发", "联合开发", "外包开发", "外购"],
     },
     {
       name: "vendorName",
@@ -671,6 +677,13 @@ export const formFields: Record<Exclude<CategoryCode, "3010000">, FieldDefinitio
       dictionaryCode: "DATA_BACKUP_TYPE",
       multipleString: true,
       maxLength: 500,
+    },
+    {
+      name: "backupTypeValue",
+      label: "数据备份类型自定义的值",
+      valueType: "string",
+      maxLength: 500,
+      control: "textarea",
     },
     {
       name: "backupFrequency",
@@ -1225,6 +1238,13 @@ export const formFields: Record<Exclude<CategoryCode, "3010000">, FieldDefinitio
       maxLength: 500,
     },
     {
+      name: "vulnScanFrequencyValue",
+      label: "漏洞扫描频率自定义的值",
+      valueType: "string",
+      maxLength: 500,
+      control: "textarea",
+    },
+    {
       name: "pentestFrequency",
       label: "渗透测试频率",
       required: true,
@@ -1232,6 +1252,13 @@ export const formFields: Record<Exclude<CategoryCode, "3010000">, FieldDefinitio
       indicatorCode: "1060702",
       dictionaryCode: "SEC_CHECK_FREQ",
       maxLength: 500,
+    },
+    {
+      name: "pentestFrequencyValue",
+      label: "渗透测试频率自定义的值",
+      valueType: "string",
+      maxLength: 500,
+      control: "textarea",
     },
     {
       name: "emergencyDrill",
@@ -1285,8 +1312,8 @@ export const formFields: Record<Exclude<CategoryCode, "3010000">, FieldDefinitio
       valueType: "string",
       indicatorCode: "1080102",
       dictionaryCode: "DEV_MODE",
+      control: "select",
       maxLength: 500,
-      choices: ["自主研发", "整体外包", "部分外包"],
     },
     {
       name: "vendorName",
@@ -1299,7 +1326,6 @@ export const formFields: Record<Exclude<CategoryCode, "3010000">, FieldDefinitio
     {
       name: "vendorCode",
       label: "信息技术服务商统一社会信用代码",
-      required: true,
       valueType: "string",
       indicatorCode: "1080104",
       dictionaryCode: "1080104",
@@ -1352,8 +1378,8 @@ export const formFields: Record<Exclude<CategoryCode, "3010000">, FieldDefinitio
       valueType: "string",
       indicatorCode: "1090102",
       dictionaryCode: "BUILD_MODE",
+      control: "select",
       maxLength: 500,
-      choices: ["自研", "合作开发", "外购"],
     },
     {
       name: "isDomestic",
@@ -1373,10 +1399,10 @@ export const formFields: Record<Exclude<CategoryCode, "3010000">, FieldDefinitio
     {
       name: "vendorCode",
       label: "信息技术服务商统一社会信用代码",
-      required: true,
       valueType: "string",
       indicatorCode: "1090112",
       dictionaryCode: "1090112",
+      format: "USCC",
       maxLength: 500,
     },
     {
@@ -1541,6 +1567,13 @@ export const formFields: Record<Exclude<CategoryCode, "3010000">, FieldDefinitio
       indicatorCode: "1100101",
       dictionaryCode: "DATA_NAME_TYPE",
       maxLength: 500,
+    },
+    {
+      name: "nameValue",
+      label: "其他数据名称的具体内容",
+      valueType: "string",
+      maxLength: 500,
+      control: "textarea",
     },
     {
       name: "category",
@@ -1874,6 +1907,13 @@ export const formFields: Record<Exclude<CategoryCode, "3010000">, FieldDefinitio
       maxLength: 500,
     },
     {
+      name: "typeValue",
+      label: "网络设备类型自定义的值",
+      valueType: "string",
+      maxLength: 500,
+      control: "textarea",
+    },
+    {
       name: "vendor",
       label: "网络设备供应商名称",
       required: true,
@@ -1921,6 +1961,13 @@ export const formFields: Record<Exclude<CategoryCode, "3010000">, FieldDefinitio
           dictionaryCode: "NETWORK_SEC_DEVICE_TYPE",
           multipleString: true,
           maxLength: 500,
+        },
+        {
+          name: "networkSecurityTypeValue",
+          label: "其他产品类型的具体内容",
+          valueType: "string",
+          maxLength: 500,
+          control: "textarea",
         },
         {
           name: "networkSecurityVendor",
@@ -1972,6 +2019,13 @@ export const formFields: Record<Exclude<CategoryCode, "3010000">, FieldDefinitio
           maxLength: 500,
         },
         {
+          name: "endpointSecurityTypeValue",
+          label: "其他产品类型的具体内容",
+          valueType: "string",
+          maxLength: 500,
+          control: "textarea",
+        },
+        {
           name: "endpointSecurityVendor",
           label: "主机/终端安全产品供应商名称",
           required: true,
@@ -2019,6 +2073,13 @@ export const formFields: Record<Exclude<CategoryCode, "3010000">, FieldDefinitio
           dictionaryCode: "DATA_SEC_TYPE",
           multipleString: true,
           maxLength: 500,
+        },
+        {
+          name: "dataSecurityTypeValue",
+          label: "其他产品类型的具体内容",
+          valueType: "string",
+          maxLength: 500,
+          control: "textarea",
         },
         {
           name: "dataSecurityVendor",
@@ -2070,6 +2131,13 @@ export const formFields: Record<Exclude<CategoryCode, "3010000">, FieldDefinitio
           maxLength: 500,
         },
         {
+          name: "developmentSecurityTypeValue",
+          label: "其他产品类型的具体内容",
+          valueType: "string",
+          maxLength: 500,
+          control: "textarea",
+        },
+        {
           name: "developmentSecurityVendor",
           label: "开发安全产品供应商名称",
           required: true,
@@ -2117,6 +2185,13 @@ export const formFields: Record<Exclude<CategoryCode, "3010000">, FieldDefinitio
           dictionaryCode: "CLOUD_SEC_TYPE",
           multipleString: true,
           maxLength: 500,
+        },
+        {
+          name: "cloudSecurityTypeValue",
+          label: "其他产品类型的具体内容",
+          valueType: "string",
+          maxLength: 500,
+          control: "textarea",
         },
         {
           name: "cloudSecurityVendor",
@@ -2168,6 +2243,13 @@ export const formFields: Record<Exclude<CategoryCode, "3010000">, FieldDefinitio
           maxLength: 500,
         },
         {
+          name: "applicationSecurityTypeValue",
+          label: "其他产品类型的具体内容",
+          valueType: "string",
+          maxLength: 500,
+          control: "textarea",
+        },
+        {
           name: "applicationSecurityVendor",
           label: "应用安全产品供应商名称",
           required: true,
@@ -2217,6 +2299,13 @@ export const formFields: Record<Exclude<CategoryCode, "3010000">, FieldDefinitio
           maxLength: 500,
         },
         {
+          name: "securityManagementOperationTypeValue",
+          label: "其他产品类型的具体内容",
+          valueType: "string",
+          maxLength: 500,
+          control: "textarea",
+        },
+        {
           name: "securityManagementOperationVendor",
           label: "安全管理和运营产品供应商名称",
           required: true,
@@ -2264,6 +2353,13 @@ export const formFields: Record<Exclude<CategoryCode, "3010000">, FieldDefinitio
           dictionaryCode: "SEC_SER_TYPE",
           multipleString: true,
           maxLength: 500,
+        },
+        {
+          name: "securityServiceTypeValue",
+          label: "其他服务类型的具体内容",
+          valueType: "string",
+          maxLength: 500,
+          control: "textarea",
         },
         {
           name: "securityServiceVendor",
@@ -2595,6 +2691,13 @@ export const formFields: Record<Exclude<CategoryCode, "3010000">, FieldDefinitio
       maxLength: 500,
     },
     {
+      name: "typeValue",
+      label: "其他变更类型的具体内容",
+      valueType: "string",
+      maxLength: 500,
+      control: "textarea",
+    },
+    {
       name: "content",
       label: "变更内容",
       required: true,
@@ -2634,6 +2737,13 @@ export const formFields: Record<Exclude<CategoryCode, "3010000">, FieldDefinitio
       indicatorCode: "2020201",
       dictionaryCode: "SYS_CHANGE_TYPE",
       maxLength: 500,
+    },
+    {
+      name: "typeValue",
+      label: "其他重大变更类型的具体内容",
+      valueType: "string",
+      maxLength: 500,
+      control: "textarea",
     },
     {
       name: "name",

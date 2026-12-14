@@ -73,7 +73,7 @@ export interface OrgBasicInfoVo {
   orgShortName: string;
 }
 
-export type ReportDataQueryType = "ZJF" | "TCZB" | "DYZB" | "LEVEL3" | "CLOUD";
+export type ReportDataQueryType = "ZJF" | "TCZB" | "DYZB" | "LEVEL3" | "CLOUD" | "CERNO";
 
 export interface ReportDataQuery {
   queryType: ReportDataQueryType;
@@ -103,7 +103,9 @@ export function getRegionTree() {
 }
 
 export function getReportData(params: ReportDataQuery) {
-  const request: ReportDataQuery = { ...params, noticeId: params.noticeId ?? "" };
+  const { noticeId, ...query } = params;
+  const request =
+    query.queryType === "CERNO" && !noticeId ? query : { ...query, noticeId: noticeId ?? "" };
   return postFillData<string[]>(ApiList.reportData, request, "getReportData");
 }
 
@@ -157,4 +159,64 @@ export function getDataTypeByName(dataName: string) {
   return postFillData<string>(ApiList.dataTypeByName, { dataName }, "lookupDataType", () =>
     get<string>(`${ApiList.dataTypeByName}/${encodeURIComponent(dataName)}`),
   );
+}
+
+/** 已有任务传任务标识和类型，首次主动报送传任务标题和报送年度。 */
+export interface ImportTask {
+  noticeId?: string;
+  versionType?: string;
+  title?: string;
+  reportYear?: string;
+}
+
+/** 预检问题及可选的工作表、单元格和指标定位。 */
+export interface ImportProblem {
+  sheetName?: string;
+  row?: number;
+  column?: string;
+  indicatorCode?: string;
+  type: string;
+  message: string;
+}
+
+/** 预检确认前展示的替换、移除或清空影响。 */
+export interface ImportImpact {
+  categoryCode: string;
+  sheetName: string;
+  type: string;
+  record?: string;
+}
+
+/** 确认成功后用于重新加载编辑页的任务和草稿版本。 */
+export interface ImportDraft {
+  noticeId: string;
+  reportVersion: string;
+}
+
+/** 导入预检结果，生成待确认批次时携带 importId。 */
+export interface ImportPreview extends Partial<ImportDraft> {
+  importId?: string;
+  message?: string;
+  errors: ImportProblem[];
+  warnings?: ImportProblem[];
+  recordCounts: Record<string, number>;
+  impacts: ImportImpact[];
+  incompleteForms: ImportProblem[];
+}
+
+/** 以 multipart/form-data 上传单个工作簿和任务参数，取得预检结果。 */
+export function validateReportImport(file: File, task: ImportTask) {
+  const body = new FormData();
+  body.append("file", file);
+  Object.entries(task).forEach(([name, value]) => {
+    if (value) body.append(name, value);
+  });
+  return httpClient.post<ImportPreview>(ApiList.importValidate, body, {
+    headers: { contentType: false, processData: false },
+  });
+}
+
+/** 仅传递预检批次 ID，由服务端复核并保存新草稿。 */
+export function confirmReportImport(importId: string) {
+  return httpClient.post<ImportDraft>(ApiList.importConfirm, { importId });
 }

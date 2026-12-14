@@ -1,9 +1,10 @@
 package com.szkingdom.module.dataReport.dto.form;
 
-import com.szkingdom.koca.core.exception.BizException;
 import com.szkingdom.module.dataReport.annotation.IndicatorCode;
+import com.szkingdom.module.dataReport.util.DictionarySelection;
 import com.szkingdom.module.dataReport.util.RegexValidateUtils;
 import com.szkingdom.module.dataReport.validator.IndicatorValidatable;
+import com.szkingdom.module.dataReport.validator.ReportFieldValidation;
 import io.swagger.v3.oas.annotations.media.Schema;
 import lombok.Data;
 import org.apache.commons.lang3.StringUtils;
@@ -16,12 +17,15 @@ import org.apache.commons.lang3.StringUtils;
 public class NetDeviceInfo implements IndicatorValidatable {
 
     /** 网络设备类型 */
-    @IndicatorCode("1120401")
+    @IndicatorCode(value = "1120401", customValueWhenOther = true)
     @Schema(description = "网络设备类型")
     private String type;
 
+    @Schema(description = "网络设备类型自定义的值")
+    private String typeValue;
+
     /** 网络设备供应商名称 */
-    @IndicatorCode("1120402")
+    @IndicatorCode(value = "1120402", customValueWhenOther = true)
     @Schema(description = "网络设备供应商名称")
     private String vendor;
 
@@ -53,6 +57,9 @@ public class NetDeviceInfo implements IndicatorValidatable {
         }
 
         requirePresent(type, "网络设备类型");
+        if (DictionarySelection.hasOther(type)) {
+            requirePresent(typeValue, "网络设备类型自定义的值");
+        }
         requirePresent(vendor, "网络设备供应商名称");
         if (otherVendor) {
             requirePresent(vendorValue, "网络设备供应商名称自定义值");
@@ -63,6 +70,7 @@ public class NetDeviceInfo implements IndicatorValidatable {
 
     private void validateLengthFieldsIfPresent() {
         validateLengthIfPresent(type, "网络设备类型");
+        validateLengthIfPresent(typeValue, "网络设备类型自定义的值");
         validateLengthIfPresent(vendor, "网络设备供应商名称");
         validateLengthIfPresent(vendorValue, "网络设备供应商名称自定义值");
         validateLengthIfPresent(isDomestic, "是否国产");
@@ -70,13 +78,13 @@ public class NetDeviceInfo implements IndicatorValidatable {
 
     private void requirePresent(String value, String fieldName) {
         if (StringUtils.isBlank(value)) {
-            throw new BizException("200001", fieldName + "不能为空");
+            ReportFieldValidation.reject(fieldName, fieldName + "不能为空");
         }
     }
 
     private void validateLengthIfPresent(String value, String fieldName) {
         if (StringUtils.isNotBlank(value) && value.length() > 500) {
-            throw new BizException("200001", fieldName + "长度不能超过500");
+            ReportFieldValidation.reject(fieldName, fieldName + "长度不能超过500");
         }
     }
 
@@ -85,7 +93,7 @@ public class NetDeviceInfo implements IndicatorValidatable {
             return;
         }
         if (!RegexValidateUtils.validate(value, dataFormat)) {
-            throw new BizException("200001", fieldName + "格式不符合要求");
+            ReportFieldValidation.reject(fieldName, fieldName + "格式不符合要求");
         }
     }
 }

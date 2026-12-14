@@ -109,6 +109,32 @@
         from koca_user_org_info
         WHERE user_no = #{userNo}
     </select>
+    <select id="selectImportDictionaries" resultType="com.szkingdom.module.dataReport.vo.response.DictItemInfo">
+        SELECT DISTINCT t.dict_code AS dictCode, t.dict_item AS itemCode, t.dict_item_name AS itemName,
+               t.dict_ord AS ord, NULLIF(t.parent_dict_item, '-1') AS parentItemCode,
+               p.dict_item_name AS parentItemName
+        FROM koca_sys_dictionary_item t
+        LEFT JOIN koca_sys_dictionary_item p
+             ON p.dict_code = t.dict_code AND p.dict_item = NULLIF(t.parent_dict_item, '-1')
+        WHERE t.dict_code IN
+        <foreach collection="codes" item="code" separator="," open="(" close=")">#{code}</foreach>
+        AND (
+            (t.dict_code = 'SYS_CATEGORY' AND t.parent_dict_item = CASE WHEN EXISTS (
+                SELECT 1 FROM koca_org_info_base o
+                JOIN koca_sys_dictionary_item d ON d.dict_code = 'ORG_TYPE' AND d.dict_item = o.org_type
+                WHERE o.org_code = #{orgCode} AND d.parent_dict_item = 'JYJG'
+            ) THEN 'JYJG_SYS' ELSE 'HXJG_SYS' END)
+            OR (t.dict_code = 'SYS_BUSINESS_TYPE' AND t.parent_dict_item = 'TY')
+            OR (t.dict_code NOT IN ('SYS_BUSINESS_TYPE', 'SYS_CATEGORY') AND NOT EXISTS (
+                SELECT 1 FROM koca_org_info_base o WHERE o.org_type = t.parent_dict_item
+            ))
+            OR (t.dict_code != 'SYS_CATEGORY' AND EXISTS (
+                SELECT 1 FROM koca_org_info_base o
+                WHERE o.org_code = #{orgCode} AND o.org_type = t.parent_dict_item
+            ))
+        )
+        ORDER BY t.dict_ord
+    </select>
     <select id="selectDictByCategoryCode"
             resultType="com.szkingdom.module.dataReport.vo.response.DictItemInfo">
         SELECT t.dict_code AS dictCode,

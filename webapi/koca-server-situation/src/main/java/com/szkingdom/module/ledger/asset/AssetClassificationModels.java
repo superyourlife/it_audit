@@ -7,6 +7,7 @@ import java.util.ArrayList;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
 
 /** Asset read-model contracts. Query scope is always rebuilt by the server. */
 public final class AssetClassificationModels {
@@ -47,7 +48,16 @@ public final class AssetClassificationModels {
 
     @Data
     public static class Scope {
+        private final Set<String> aiOptionCodes = AssetClassificationCatalog.AI_OPTION_CODES;
         private Group group;
+        /** Single form-level answer shared by all detail rows of this assessment. */
+        public String getFormFieldCode() {
+            return switch (group.code()) {
+                case "2010100" -> "2010101";
+                case "2010400" -> "2010406";
+                default -> null;
+            };
+        }
         private String reportYear;
         private String regionName;
         private List<Filter> filters = new ArrayList<>();
@@ -102,6 +112,8 @@ public final class AssetClassificationModels {
         private String orgCode;
         private String reportYear;
         private String parentId;
+        @com.fasterxml.jackson.annotation.JsonInclude(com.fasterxml.jackson.annotation.JsonInclude.Include.NON_NULL)
+        private String rectificationFileId;
         private Map<String, List<String>> values = new LinkedHashMap<>();
         private Map<String, Object> details = new LinkedHashMap<>();
         private List<String> warnings = new ArrayList<>();

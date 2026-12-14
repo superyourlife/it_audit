@@ -135,7 +135,6 @@ public final class DataReportCategoryConstants {
      * 填报频率为：变更，表单代码
      */
     public static final List<String> REALTIME_FORM_CODES = List.of(
-            CATEGORY_ORG_BASIC,
             CATEGORY_IT_LEADER,
             CATEGORY_IT_DEPARTMENT,
             CATEGORY_INTERNET_RESOURCE,
@@ -147,6 +146,7 @@ public final class DataReportCategoryConstants {
      * 填报频率为：定期，表单代码
      */
     public static final List<String> ANNUAL_FORM_CODES = List.of(
+            CATEGORY_ORG_BASIC,
             CATEGORY_STAFF_INPUT,
             CATEGORY_IT_GOV_COMMITTEE,
             CATEGORY_CAPITAL_INVESTMENT,
@@ -199,42 +199,6 @@ public final class DataReportCategoryConstants {
             CATEGORY_INTERNET_RESOURCE,
             CATEGORY_CRITICAL_ASSESSMENT
     );
-    public static final String SUFFIX_VALUE  = "Value";
-    public static final String SUFFIX_REMARK = "Remark";
-    /**
-     * 有自定义值的指标代码
-     */
-    public static final Set<String> CUSTOM_VALUE_CODE = Set.of(
-            "1060401",
-            "1060403",
-            "1060405",
-            "1060407",
-            "1060409",
-            "1060410",
-            "1060802",
-            "1090104",
-            "1090105",
-            "2010502",
-            "1120203",
-            "1120402",
-            "1120502",
-            "1120505",
-            "1120508",
-            "1120511",
-            "1120514",
-            "1120517",
-            "1120520",
-            "1120523"
-    );/**
-     * 有备注的指标代码
-     */
-    public static final Set<String> CUSTOM_REMARK_CODE = Set.of(
-            "1020102",
-            "1020103",
-            "1030101",
-            "1030104"
-    );
-
     public static final List<String> CRITICAL_ASSESSMENT_CATEGORY_CODES = List.of(
             CATEGORY_CRYPTO_ASSESSMENT,
             CATEGORY_CRITICAL_ASSESSMENT
@@ -400,7 +364,7 @@ public final class DataReportCategoryConstants {
             Map.entry(CATEGORY_NETWORK_SECURITY, "表4.5.网络安全防护"),
             Map.entry(CATEGORY_LEVEL_PROTECTION, "表5.1网络安全等级保护"),
             Map.entry(CATEGORY_CRYPTO_ASSESSMENT, "表5.2.商用密码应用安全评估（等保三级以上的系统必填）"),
-            Map.entry(CATEGORY_CRITICAL_ASSESSMENT, "表5.3.关基保护评估情况（限关基单位填） "),
+            Map.entry(CATEGORY_CRITICAL_ASSESSMENT, "表5.3.关基保护评估情况（限关基单位填）"),
             Map.entry(CATEGORY_CYBER_DRILL, "表5.4.攻防演练情况"),
             Map.entry(CATEGORY_RISK_AUDIT, "表5.5.信息技术审计"),
             Map.entry("1060100", "表6.1.重要信息系统基本情况"),

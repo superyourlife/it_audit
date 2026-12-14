@@ -4,6 +4,7 @@ import com.szkingdom.koca.core.exception.BizException;
 import com.szkingdom.module.dataReport.annotation.IndicatorCode;
 import com.szkingdom.module.dataReport.util.RegexValidateUtils;
 import com.szkingdom.module.dataReport.validator.IndicatorValidatable;
+import com.szkingdom.module.dataReport.validator.ReportFieldValidation;
 import io.swagger.v3.oas.annotations.media.Schema;
 import lombok.Data;
 import org.apache.commons.lang3.StringUtils;
@@ -17,7 +18,7 @@ import org.apache.commons.lang3.StringUtils;
 public class CapitalInvestmentDTO implements IndicatorValidatable {
 
     /** 年度信息技术投入总金额（万元） */
-    @IndicatorCode("1030101")
+    @IndicatorCode(value = "1030101", remarkWhenZero = true)
     @Schema(description = "年度信息技术投入总金额（万元）")
     private String lastYearItInvestmentAmount;
 
@@ -36,12 +37,11 @@ public class CapitalInvestmentDTO implements IndicatorValidatable {
     private String lastYearOperatingIncome;
 
     /** 年度网络安全投入（万元） */
-    @IndicatorCode("1030104")
+    @IndicatorCode(value = "1030104", remarkWhenZero = true)
     @Schema(description = "年度网络安全投入（万元）")
     private String lastYearNetworkSecurityInvestment;
 
     /** 年度网络安全投入（万元）-备注 */
-    @IndicatorCode("1030104")
     @Schema(description = "年度网络安全投入（万元）-备注")
     private String lastYearNetworkSecurityInvestmentRemark;
 
@@ -78,7 +78,7 @@ public class CapitalInvestmentDTO implements IndicatorValidatable {
 
     private void requirePresent(String value, String fieldName, String dataFormat) {
         if (StringUtils.isBlank(value)) {
-            throw new BizException("200001", fieldName + "不能为空");
+            ReportFieldValidation.reject(fieldName, fieldName + "不能为空");
         }
         validateFormatIfPresent(value, fieldName, dataFormat);
     }
@@ -93,13 +93,13 @@ public class CapitalInvestmentDTO implements IndicatorValidatable {
 
     private void validateLengthIfPresent(String value, String fieldName) {
         if (StringUtils.isNotBlank(value) && value.length() > 500) {
-            throw new BizException("200001", fieldName + "长度不能超过500");
+            ReportFieldValidation.reject(fieldName, fieldName + "长度不能超过500");
         }
     }
 
     private void validateRemarkIfPresent(String amount, String remark, String fieldName) {
         if (remark != null && remark.length() > 500) {
-            throw new BizException("200001", fieldName + "长度不能超过500");
+            ReportFieldValidation.reject(fieldName, fieldName + "长度不能超过500");
         }
         if (StringUtils.isNotBlank(remark) && !"0.00".equals(amount)) {
             throw new BizException("200001", "只有对应金额为0.00时，" + fieldName + "才能有值");
@@ -111,7 +111,7 @@ public class CapitalInvestmentDTO implements IndicatorValidatable {
             return;
         }
         if (!RegexValidateUtils.validate(value, dataFormat)) {
-            throw new BizException("200001", fieldName + "格式不符合要求");
+            ReportFieldValidation.reject(fieldName, fieldName + "格式不符合要求");
         }
     }
 }

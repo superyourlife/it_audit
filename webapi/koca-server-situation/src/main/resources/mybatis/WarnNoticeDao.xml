@@ -226,7 +226,7 @@
         FROM TSGZ_WARN_RECEIPT r
         JOIN TSGZ_WARN_NOTICE n ON n.notice_id = r.notice_id
         WHERE r.org_code = #{formOwnerOrg} AND r.org_code = #{orgCode}
-          AND n.notice_status = 'PUBLISHED' AND n.notice_type != 'DATA_QUALITY'
+          AND n.notice_status IN ('PUBLISHED', 'COMPLETED') AND n.notice_type != 'DATA_QUALITY'
           AND r.feedback_status IN ('PENDING', 'OVERDUE', 'REJECT', 'FORM_RETURN', 'FORM_LATE')
         GROUP BY n.notice_type
         ORDER BY typeCount DESC, noticeType ASC

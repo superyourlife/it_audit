@@ -114,6 +114,7 @@
     changeField,
     emptyRecord,
     fieldsFor,
+    importantSystemCertificateReadOnly,
     isCiOrganization,
     normalizeCategoryData,
     prepareCategorySaveData,
@@ -307,6 +308,11 @@
     records.value = (Array.isArray(normalized)
       ? normalized
       : [normalized]) as unknown as FormRecord[];
+    if (props.category.categoryCode === "1060000" && props.viewMode === "edit") {
+      for (const record of records.value) {
+        if (importantSystemCertificateReadOnly(record.protectionLevel)) record.certificateNo = "无";
+      }
+    }
     records.value.forEach(syncMeetingCount);
     initializeRoomAddresses();
     if (props.category.categoryCode === "1010000") {
@@ -337,6 +343,26 @@
       records.value.forEach((record, index) => {
         const message = validateRoomAddress(roomAddressValue(record), regions.value);
         if (message) nextErrors[`data[${index}].address`] = message;
+      });
+    }
+    if (props.category.categoryCode === "1060000") {
+      const certificates = dictionaries.value["association:CERNO"];
+      records.value.forEach((record, index) => {
+        if (
+          !textValue(record.protectionLevel).trim() ||
+          importantSystemCertificateReadOnly(record.protectionLevel)
+        )
+          return;
+        const path = `data[${index}].certificateNo`;
+        const number = textValue(record.certificateNo).trim();
+        if (
+          certificates &&
+          number &&
+          !nextErrors[path] &&
+          !certificates.some((certificate) => certificate.itemName === number)
+        ) {
+          nextErrors[path] = "请选择网络安全等级保护表单中已有的备案证书编号";
+        }
       });
     }
     errors.value = nextErrors;

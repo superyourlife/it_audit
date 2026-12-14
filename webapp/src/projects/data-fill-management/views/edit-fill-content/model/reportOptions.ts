@@ -23,6 +23,7 @@ const associationLabels: Record<FieldAssociation, string> = {
   DYZB: "异地灾备机房名称",
   LEVEL3: "等保三级及以上系统名称",
   CLOUD: "云平台名称",
+  CERNO: "关联的等级保护备案证书编号",
 };
 
 /** 后端字典缺失时兜底的核心数据分类。 */
@@ -54,13 +55,16 @@ export function createReportOptions(sources: ReportOptionsSources, currentKey: (
   }));
   const optionsLoading = computed(() => dictionaryLoading.value || associationLoading.value);
   const associationWarning = computed(() => {
-    const manualTypes = failedTypes.value.filter((type) => type !== "CLOUD");
+    const manualTypes = failedTypes.value.filter((type) => type !== "CLOUD" && type !== "CERNO");
     return [
       manualTypes.length
         ? `${manualTypes.map((type) => associationLabels[type]).join("、")}选项暂不可用，可手工填写名称。`
         : "",
       failedTypes.value.includes("CLOUD")
         ? "云平台名称选项暂不可用，请重试后选择；已填值会保留。"
+        : "",
+      failedTypes.value.includes("CERNO")
+        ? "备案证书编号选项加载失败，请重新加载后选择。"
         : "",
     ]
       .filter(Boolean)

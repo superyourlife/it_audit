@@ -38,10 +38,6 @@ public class RealtimeIndicatorReportRecord {
     @Schema(description = "标题")
     private String title;
 
-    /** 机构基本信息，表单代码：1010000 */
-    @Schema(description = "机构基本信息")
-    private String orgInfo;
-
     /** 分管信息技术的公司领导，表单代码：1020300 */
     @Schema(description = "分管信息技术的公司领导")
     private String itExecutive;

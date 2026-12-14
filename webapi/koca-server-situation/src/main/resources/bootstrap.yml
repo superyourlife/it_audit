@@ -70,3 +70,9 @@ data-report:
   transport:
     enabled: ${FILL_TRANSPORT_ENABLED:false}
     sm2-private-key: ${FILL_TRANSPORT_SM2_PRIVATE_KEY:b6fe6f0f6d4296c5a1475436ef534afcacfb7f96567a0c8e117c82e5a501bd83}
+
+  import:
+    #数据填报：解析上传文件的过期时间
+    pending-minutes: 30
+    #数据填报：待确认的过期时间
+    confirmed-hours: 24

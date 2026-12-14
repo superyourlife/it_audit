@@ -1,0 +1,44 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.szkingdom.module.dataReport.dao.ReportImportDao">
+    <select id="lockOrganization" resultType="string">
+        SELECT org_code FROM koca_org_info_base WHERE org_code = #{orgCode} FOR UPDATE
+    </select>
+    <select id="lockNoticeTask" resultType="string">
+        SELECT notice_id FROM TSGZ_NOTICE_ORG_INFO
+        WHERE org_code = #{orgCode} AND notice_id = #{noticeId} FOR UPDATE
+    </select>
+    <select id="lockRealtimeTask" resultType="string">
+        SELECT notice_id FROM TSGZ_REALTIME_INDICATOR_REPORT_RECORD
+        WHERE org_code = #{orgCode} AND notice_id = #{noticeId} AND title IS NOT NULL
+        ORDER BY report_version DESC LIMIT 1 FOR UPDATE
+    </select>
+    <insert id="insertBatch">
+        INSERT INTO tsgz_data_report_import_batch
+            (import_id, org_code, version_type, notice_id, report_year, title, status, payload_json,
+             check_context_json, created_by, created_at, expires_at)
+        VALUES (#{importId}, #{orgCode}, #{versionType}, #{noticeId}, #{reportYear}, #{title}, 'PENDING',
+                #{payloadJson}, #{checkContextJson}, #{createdBy}, #{createdAt}, #{expiresAt})
+    </insert>
+    <select id="lockBatch" resultType="com.szkingdom.module.dataReport.model.ReportImportBatch">
+        SELECT import_id AS importId, org_code AS orgCode, version_type AS versionType, notice_id AS noticeId,
+               report_year AS reportYear, title, status, payload_json AS payloadJson,
+               check_context_json AS checkContextJson, report_version AS reportVersion, created_by AS createdBy,
+               created_at AS createdAt, confirmed_by AS confirmedBy, confirmed_at AS confirmedAt, expires_at AS expiresAt
+        FROM tsgz_data_report_import_batch
+        WHERE import_id = #{importId} AND org_code = #{orgCode} FOR UPDATE
+    </select>
+    <update id="confirmBatch">
+        UPDATE tsgz_data_report_import_batch
+        SET status = 'CONFIRMED', notice_id = #{noticeId}, report_version = #{reportVersion},
+            confirmed_by = #{confirmedBy}, confirmed_at = #{confirmedAt}, expires_at = #{expiresAt},
+            payload_json = NULL, check_context_json = NULL
+        WHERE import_id = #{importId} AND status = 'PENDING'
+    </update>
+    <insert id="insertConfirmation">
+        INSERT INTO tsgz_data_report_import_log
+            (import_id, operation_name, org_code, notice_id, report_version, confirmed_by, confirmed_at)
+        VALUES (#{importId}, 'Excel 导入确认', #{orgCode}, #{noticeId}, #{reportVersion}, #{confirmedBy}, #{confirmedAt})
+    </insert>
+</mapper>
+

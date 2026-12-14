@@ -274,6 +274,11 @@ describe("字典加载失败与重试", () => {
     expect(association).not.toHaveBeenCalled();
     await options.update(context, true);
     expect(association).toHaveBeenCalled();
+    expect(association).toHaveBeenCalledWith(
+      expect.objectContaining({ categoryCode: "1060000", queryType: "CERNO" }),
+    );
+    expect(options.dictionaries.value["association:CERNO"]).toEqual([]);
+    expect(options.associationWarning.value).toBe("");
     options.dispose();
   });
 

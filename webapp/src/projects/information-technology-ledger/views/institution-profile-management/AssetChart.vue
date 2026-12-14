@@ -12,7 +12,9 @@
     >
     <div :class="embedded ? 'chart-surface' : 'chart-wrap'">
       <div ref="container" class="chart-canvas" role="img" :aria-label="series.title"></div>
-      <p v-if="!series.data.length" class="chart-empty">当前筛选范围暂无统计数据</p>
+      <p v-if="!series.data.length && series.code !== '1060108'" class="chart-empty">
+        当前筛选范围暂无统计数据
+      </p>
     </div>
     <p v-if="error" class="chart-error">{{ error }}</p>
     <p

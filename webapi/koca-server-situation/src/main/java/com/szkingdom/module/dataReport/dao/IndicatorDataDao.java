@@ -22,6 +22,10 @@ public interface IndicatorDataDao {
 
     String selectOrgCodeByUserNo(@Param("userNo") String userNo);
 
+    /** 按机构适用范围批量查询导入涉及的字典项及父项信息。 */
+    List<DictItemInfo> selectImportDictionaries(@Param("orgCode") String orgCode,
+                                                   @Param("codes") java.util.Set<String> codes);
+
     List<DictItemInfo> selectDictByCategoryCode(@Param("userOrgCode") String userOrgCode, @Param("categoryCode") String categoryCode,
                                                 @Param("parentItem") String parentItem);
 

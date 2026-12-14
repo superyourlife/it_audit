@@ -39,11 +39,32 @@
         ) dict ON dict.dict_item = o.org_type
         WHERE o.org_tag != 'SYSTEM'
     </sql>
+    <!-- Resolve one option row to its application. Historical values already have the application as parent. -->
+    <sql id="AiApplicationValues">
+        SELECT v.ID, v.ORG_CODE, v.REPORT_YEAR, v.REPORT_PERIOD, v.REPORT_VERSION,
+               COALESCE(b.PARENT_ID, v.PARENT_ID) AS PARENT_ID, v.INDICATOR_CODE, v.INDICATOR_VALUE, v.REMARK
+        FROM TSGZ_INDICATOR_DATA v
+        LEFT JOIN TSGZ_INDICATOR_DATA b ON v.INDICATOR_CODE IN
+            <foreach collection="aiOptionCodes" item="code" open="(" separator="," close=")">#{code}</foreach>
+            AND b.INDICATOR_CODE = v.PARENT_ID AND b.INDICATOR_CODE LIKE CONCAT(v.INDICATOR_CODE, '%')
+            AND SUBSTRING(b.INDICATOR_CODE, 8) REGEXP '^[0-9]+$'
+            AND b.INDICATOR_VALUE IS NULL AND b.REMARK IS NULL
+            AND b.ORG_CODE = v.ORG_CODE AND b.REPORT_YEAR = v.REPORT_YEAR
+            AND COALESCE(b.REPORT_PERIOD, '') = COALESCE(v.REPORT_PERIOD, '')
+            AND COALESCE(b.REPORT_VERSION, '') = COALESCE(v.REPORT_VERSION, '')
+    </sql>
+    <sql id="FilterSource">
+        <choose>
+            <when test="aiOptionCodes.contains(filter.code)">(<include refid="AiApplicationValues"/>)</when>
+            <otherwise>TSGZ_INDICATOR_DATA</otherwise>
+        </choose>
+    </sql>
     <sql id="MeasureSource">
         <choose>
             <when test="measureCode == '1010101' or measureCode == '1010104' or measureCode == '1010107'">
                 (<include refid="CommonData"/>)
             </when>
+            <when test="aiOptionCodes.contains(measureCode)">(<include refid="AiApplicationValues"/>)</when>
             <otherwise>TSGZ_INDICATOR_DATA</otherwise>
         </choose>
     </sql>
@@ -112,6 +133,15 @@
                             WHERE i.ORG_CODE = o.org_code AND i.REPORT_YEAR = #{reportYear}
                               AND i.INDICATOR_CODE IN
                               <foreach collection="codes" item="code" open="(" separator="," close=")">#{code}</foreach>)
+                    </when>
+                    <when test="group.code == '2010400' and includeEmptyRows">
+                        AND (k.INDICATOR_CODE = #{group.anchor}
+                            OR (k.INDICATOR_CODE = #{formFieldCode} AND k.PARENT_ID = #{group.code}
+                                AND NOT EXISTS (SELECT 1 FROM TSGZ_INDICATOR_DATA activity
+                                    WHERE activity.ORG_CODE = k.ORG_CODE AND activity.REPORT_YEAR = k.REPORT_YEAR
+                                      AND COALESCE(activity.REPORT_PERIOD, '') = COALESCE(k.REPORT_PERIOD, '')
+                                      AND COALESCE(activity.REPORT_VERSION, '') = COALESCE(k.REPORT_VERSION, '')
+                                      AND activity.INDICATOR_CODE = #{group.anchor})))
                     </when>
                     <otherwise>AND k.INDICATOR_CODE = #{group.anchor}</otherwise>
                 </choose>
@@ -267,7 +297,7 @@
                       AND f.INDICATOR_CODE = '1090109'), '未填报') = #{filter.value}
             </when>
             <when test="filter.match == 'MISSING' or filter.match == 'FIELD_MISSING' or filter.match == 'HALF_YEAR' and filter.value == '未填报'">
-                AND NOT EXISTS (SELECT 1 FROM TSGZ_INDICATOR_DATA f WHERE <include refid="FieldIdentity"/>
+                AND NOT EXISTS (SELECT 1 FROM <include refid="FilterSource"/> f WHERE <include refid="FieldIdentity"/>
                     AND <choose><when test="filter.code == 'PRODUCT_NAME'">f.INDICATOR_CODE IN ('1060401','1060403','1060405','1060407')</when>
                         <otherwise>(f.INDICATOR_CODE = #{filter.code}
                         <if test="multiCodes.contains(filter.code)">OR (f.INDICATOR_CODE LIKE CONCAT(#{filter.code}, '%') AND SUBSTRING(f.INDICATOR_CODE, 8) REGEXP '^[0-9]+$')</if>)</otherwise></choose>
@@ -283,7 +313,7 @@
                     AND (f.INDICATOR_CODE = '1100204' OR (f.INDICATOR_CODE LIKE '1100204%' AND SUBSTRING(f.INDICATOR_CODE, 8) REGEXP '^[0-9]+$'))), '未填报') = #{filter.value}
             </when>
             <otherwise>
-            AND EXISTS (SELECT 1 FROM TSGZ_INDICATOR_DATA f
+            AND EXISTS (SELECT 1 FROM <include refid="FilterSource"/> f
                 WHERE <include refid="FieldIdentity"/>
                   AND <choose><when test="filter.code == 'PRODUCT_NAME'">f.INDICATOR_CODE IN ('1060401','1060403','1060405','1060407')</when>
                     <otherwise>(f.INDICATOR_CODE = #{filter.code}
@@ -350,7 +380,7 @@
                 AND COALESCE(f.REPORT_VERSION, '') = COALESCE(d.REPORT_VERSION, '')
                 AND COALESCE(f.REPORT_PERIOD, '') = COALESCE(d.REPORT_PERIOD, '')
                 <choose>
-                    <when test="group.code == '2010100' and filter.code == '2010101'">AND f.PARENT_ID = '2010100'</when>
+                    <when test="formFieldCode != null and filter.code == formFieldCode">AND f.PARENT_ID = #{group.code}</when>
                     <when test="relationPrefixes.containsKey(filter.code) or filter.code == 'PRODUCT_NAME'">
                         AND EXISTS (SELECT 1 FROM TSGZ_INDICATOR_DATA b WHERE <include refid="RelationLeafIdentity"/> AND b.PARENT_ID = d.PARENT_ID)
                     </when>
@@ -369,7 +399,7 @@
                 AND COALESCE(f.REPORT_VERSION, '') = COALESCE(d.REPORT_VERSION, '')
                 AND COALESCE(f.REPORT_PERIOD, '') = COALESCE(d.REPORT_PERIOD, '')
                 <choose>
-                    <when test="group.code == '2010100' and measureCode == '2010101'">AND f.PARENT_ID = '2010100'</when>
+                    <when test="formFieldCode != null and measureCode == formFieldCode">AND f.PARENT_ID = #{group.code}</when>
                     <when test="relationPrefixes.containsKey(measureCode)">
                         AND EXISTS (SELECT 1 FROM TSGZ_INDICATOR_DATA b WHERE <include refid="RelationLeafIdentity"/> AND b.PARENT_ID = d.PARENT_ID)
                     </when>
@@ -473,13 +503,13 @@
         SELECT d.* FROM <include refid="RootSource"/> d WHERE <include refid="RootScope"/>
         ORDER BY
         <if test="sortCode != null">
-            (SELECT MIN(<choose><when test="numericSort">CASE WHEN s.INDICATOR_VALUE REGEXP '^-?[0-9]+([.][0-9]+)?$' THEN CAST(s.INDICATOR_VALUE AS DECIMAL(38,8)) ELSE NULL END</when><otherwise>s.INDICATOR_VALUE</otherwise></choose>) FROM (<choose><when test="sortCode == '1010101' or sortCode == '1010104' or sortCode == '1010107'"><include refid="CommonData"/></when><otherwise>SELECT * FROM TSGZ_INDICATOR_DATA</otherwise></choose>) s
+            (SELECT MIN(<choose><when test="numericSort">CASE WHEN s.INDICATOR_VALUE REGEXP '^-?[0-9]+([.][0-9]+)?$' THEN CAST(s.INDICATOR_VALUE AS DECIMAL(38,8)) ELSE NULL END</when><otherwise>s.INDICATOR_VALUE</otherwise></choose>) FROM (<choose><when test="sortCode == '1010101' or sortCode == '1010104' or sortCode == '1010107'"><include refid="CommonData"/></when><when test="aiOptionCodes.contains(sortCode)"><include refid="AiApplicationValues"/></when><otherwise>SELECT * FROM TSGZ_INDICATOR_DATA</otherwise></choose>) s
              WHERE s.ORG_CODE = d.ORG_CODE AND s.REPORT_YEAR = d.REPORT_YEAR AND s.INDICATOR_CODE = #{sortCode}
              <if test="!sortCode.startsWith('101')">
                 AND COALESCE(s.REPORT_VERSION, '') = COALESCE(d.REPORT_VERSION, '')
                 AND COALESCE(s.REPORT_PERIOD, '') = COALESCE(d.REPORT_PERIOD, '')
                 <choose>
-                    <when test="group.code == '2010100' and sortCode == '2010101'">AND s.PARENT_ID = '2010100'</when>
+                    <when test="formFieldCode != null and sortCode == formFieldCode">AND s.PARENT_ID = #{group.code}</when>
                     <when test="!group.organizationGrain">AND COALESCE(s.PARENT_ID, '') = COALESCE(d.PARENT_ID, '')</when>
                 </choose>
              </if>) <choose><when test="descending">DESC</when><otherwise>ASC</otherwise></choose>,
@@ -489,7 +519,7 @@
     </select>
     <select id="values" resultMap="Value">
         SELECT f.*, CASE WHEN f.INDICATOR_CODE IN <include refid="RelationCodes"/> THEN b.PARENT_ID ELSE f.PARENT_ID END AS OWNER_PARENT_ID
-        FROM TSGZ_INDICATOR_DATA f
+        FROM <choose><when test="group.code == '1090000'">(<include refid="AiApplicationValues"/>)</when><otherwise>TSGZ_INDICATOR_DATA</otherwise></choose> f
         LEFT JOIN TSGZ_INDICATOR_DATA b ON f.INDICATOR_CODE IN <include refid="RelationCodes"/> AND <include refid="RelationLeafIdentity"/>
         WHERE f.REPORT_YEAR = #{reportYear}
         AND f.INDICATOR_CODE NOT IN ('1010101', '1010104', '1010107')
@@ -509,9 +539,9 @@
                         ((COALESCE(f.REPORT_VERSION, '') = COALESCE(#{root.reportVersion}, '')
                           AND COALESCE(f.REPORT_PERIOD, '') = COALESCE(#{root.reportPeriod}, '')
                           AND <choose>
-                              <when test="group.code == '2010100'">
-                                  ((f.INDICATOR_CODE = '2010101' AND f.PARENT_ID = '2010100')
-                                   OR (f.INDICATOR_CODE != '2010101' AND COALESCE(f.PARENT_ID, '') = COALESCE(#{root.parentId}, '')))
+                              <when test="formFieldCode != null">
+                                  ((f.INDICATOR_CODE = #{formFieldCode} AND f.PARENT_ID = #{group.code})
+                                   OR (f.INDICATOR_CODE != #{formFieldCode} AND COALESCE(f.PARENT_ID, '') = COALESCE(#{root.parentId}, '')))
                               </when>
                               <otherwise>((f.INDICATOR_CODE IN <include refid="RelationCodes"/> AND b.PARENT_ID = #{root.parentId})
                                   OR (f.INDICATOR_CODE NOT IN <include refid="RelationCodes"/> AND COALESCE(f.PARENT_ID, '') = COALESCE(#{root.parentId}, '')))</otherwise>

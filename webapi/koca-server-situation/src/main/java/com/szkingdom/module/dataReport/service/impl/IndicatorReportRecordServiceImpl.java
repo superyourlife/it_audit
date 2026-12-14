@@ -8,8 +8,10 @@ import com.fasterxml.jackson.databind.node.NullNode;
 import com.fasterxml.jackson.databind.node.ObjectNode;
 import com.szkingdom.koca.core.exception.BizException;
 import com.szkingdom.koca.idgenerator.IdGenerator;
+import com.szkingdom.module.dataReport.dao.IndicatorDataDao;
 import com.szkingdom.module.dataReport.dao.IndicatorDao;
 import com.szkingdom.module.dataReport.dao.IndicatorReportRecordDao;
+import com.szkingdom.module.dataReport.dao.ReportImportDao;
 import com.szkingdom.module.dataReport.dto.AnnualReportVersion;
 import com.szkingdom.module.dataReport.dto.form.*;
 import com.szkingdom.module.dataReport.model.AnnualIndicatorReportRecord;
@@ -20,13 +22,13 @@ import com.szkingdom.module.dataReport.util.DocUtil;
 import com.szkingdom.module.dataReport.util.IndicatorReportExportConfigUtil;
 import com.szkingdom.module.dataReport.util.IndicatorReportRecordConvertUtils;
 import com.szkingdom.module.dataReport.util.CryptoAssessmentFormData;
-import com.szkingdom.module.dataReport.util.InternetResourceFormData;
 import com.szkingdom.module.dataReport.util.LevelProtectionFormData;
 import com.szkingdom.module.dataReport.validator.IndicatorValidatable;
 import com.szkingdom.module.dataReport.vo.request.*;
 import com.szkingdom.module.dataReport.vo.response.IndicatorInfoVo;
 import com.szkingdom.module.dataReport.vo.response.ReportFormVo;
 import com.szkingdom.module.dataReport.vo.response.ReportVersionVo;
+import com.szkingdom.module.dataReport.vo.response.ReportImportPreview.Draft;
 import com.szkingdom.module.ledger.service.LedgerAccessScopeService;
 import com.szkingdom.module.warnNotice.dto.WarnNoticeAttachmentDto;
 import com.szkingdom.module.warnNotice.service.WarnNoticeService;
@@ -37,6 +39,7 @@ import lombok.extern.slf4j.Slf4j;
 import org.apache.commons.collections4.CollectionUtils;
 import org.apache.commons.lang3.StringUtils;
 import org.apache.poi.ss.usermodel.Cell;
+import org.apache.poi.ss.usermodel.CellType;
 import org.apache.poi.ss.usermodel.Row;
 import org.apache.poi.ss.usermodel.Sheet;
 import org.apache.poi.ss.usermodel.Workbook;
@@ -45,6 +48,7 @@ import org.apache.poi.xssf.usermodel.XSSFWorkbook;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.core.io.ClassPathResource;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Isolation;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.io.ByteArrayOutputStream;
@@ -54,6 +58,7 @@ import java.lang.reflect.Field;
 import java.time.LocalDateTime;
 import java.util.*;
 import java.util.stream.Collectors;
+import java.util.stream.Stream;
 
 import static com.szkingdom.module.dataReport.constant.DataReportCategoryConstants.*;
 
@@ -69,6 +74,7 @@ public class IndicatorReportRecordServiceImpl implements IndicatorReportRecordSe
 
     private static final String UPDATE_FREQUENCY_REALTIME = "变更";
     private static final String UPDATE_FREQUENCY_ANNUAL = "定期";
+    private static final Set<String> EDITABLE_REPORT_STATUSES = Set.of("NON_SUBMITTED", "REJECT", "OVERDUE");
     private static final String ONLY_READ_NO = "N";
     private static final String QUERY_TYPE_SAVE = "save";
     private static final String VALIDATE_TYPE_SAVE = "save";
@@ -94,11 +100,13 @@ public class IndicatorReportRecordServiceImpl implements IndicatorReportRecordSe
     @Autowired
     private IndicatorDao indicatorDao;
 
+    @Autowired
+    private IndicatorDataDao indicatorDataDao;
 
     private final IdGenerator idGenerator;
 
     @Autowired
-    private IndicatorReportRecordDownloadHelper downloadHelper;
+    private ReportImportDao reportImportDao;
 
     @Autowired
     private WarnNoticeService warnNoticeService;
@@ -107,34 +115,35 @@ public class IndicatorReportRecordServiceImpl implements IndicatorReportRecordSe
     private LedgerAccessScopeService ledgerAccessScopeService;
 
     @Override
-    @Transactional(rollbackFor = Exception.class)
+    @Transactional(rollbackFor = Exception.class, isolation = Isolation.READ_COMMITTED)
     public String save(SaveVo vo) throws JsonProcessingException {
         OrgBasicInfoDTO ownerOrg = indicatorDataService.getOwnerOrg(null);
         String userOrgCode = ownerOrg.getOrgCode();
         if (StringUtils.isBlank(userOrgCode)) {
             throw new BizException("200001", "当前用户未配置机构，无法填报数据，请联系管理员");
         }
-        if (vo.getData().isEmpty()) {
+        if (vo.getData() == null || vo.getData().isNull() || !vo.getData().isContainerNode()) {
             throw new BizException("200001", "表单数据不能为空");
         }
 
-        if (StringUtils.isNotBlank(vo.getReportYear()) && StringUtils.isNotBlank(vo.getTitle())) {
-            int duplicateTitleCount = indicatorReportRecordDao.countRealtimeTaskByTitle(
-                    userOrgCode, vo.getReportYear(), vo.getTitle());
-            if (duplicateTitleCount > 0) {
-                throw new BizException("200001", "同一年度下任务标题不能重复");
-            }
+        lockReportOrganization(userOrgCode);
+        ReportTask task = resolveReportTask(ownerOrg, vo.getNoticeId(), null, vo.getTitle(), vo.getReportYear(), true);
+        lockReportTask(task);
+        if (task.noticeId() != null) {
+            task = resolveReportTask(ownerOrg, task.noticeId(), task.versionType(), null, null, false);
         }
+        requireWritable(task);
 
         String categoryCode = vo.getCategoryCode();
-        if (CATEGORY_INTERNET_RESOURCE.equals(categoryCode)) {
-            vo.setData(InternetResourceFormData.normalize(vo.getData()));
-        } else if (CATEGORY_LEVEL_PROTECTION.equals(categoryCode)) {
+        if (CATEGORY_LEVEL_PROTECTION.equals(categoryCode)) {
+            // 按覆盖情况和定级级别清理不适用的未定级系统名称、备案证书编号及相关日期。
             vo.setData(LevelProtectionFormData.normalize(vo.getData()));
         } else if (CATEGORY_CRYPTO_ASSESSMENT.equals(categoryCode)) {
+            // 仅在评估状态要求填写明细时保留评估机构、结果和时间。
             vo.setData(CryptoAssessmentFormData.normalize(vo.getData()));
         } else if (CATEGORY_CYBER_DRILL.equals(categoryCode) && vo.getData() instanceof ObjectNode cyberDrill
                 && !CyberDrillDTO.requiresDrillDetails(cyberDrill.path("participated").textValue())) {
+            // 未选择参加攻防演习时，将明细置为空数组，避免保存切换选项前填写的数据。
             cyberDrill.putArray("drillDetails");
         }
         //转换为对应的对象，触发每个对象的校验逻辑
@@ -147,13 +156,16 @@ public class IndicatorReportRecordServiceImpl implements IndicatorReportRecordSe
         } else {
             data = vo.getData().toString();
         }
-        //版本号
-        String reportVersion = String.valueOf(System.currentTimeMillis());
-        if (!this.isAnnualCategory(categoryCode)) {
-            //实时更新报送记录表
-            this.saveRealtimeIndicator(vo.getCategoryCode(), userOrgCode, data, vo.getNoticeId(), reportVersion, vo.getReportYear(), vo.getTitle());
-        } else {
-            this.saveAnnualIndicator(vo.getCategoryCode(), userOrgCode, data, vo.getNoticeId(), reportVersion);
+        if (!task.forms().contains(categoryCode)) {
+            throw new BizException("200001", "当前任务无权编辑该表单");
+        }
+        List<WarnNoticeAttachmentDto> attachments = CATEGORY_CUSTOM_FORM.equals(categoryCode)
+                ? objectMapper.readValue(data, new TypeReference<List<WarnNoticeAttachmentDto>>() {
+        }) : null;
+        ReportBase base = loadReportBase(task);
+        writeDraft(task, base, Map.of(categoryCode, objectMapper.readTree(data)));
+        if (attachments != null) {
+            warnNoticeService.saveAttachments(task.noticeId(), "REPORT", attachments, LocalDateTime.now());
         }
 
         return "保存成功";
@@ -242,12 +254,20 @@ public class IndicatorReportRecordServiceImpl implements IndicatorReportRecordSe
         //判断当前通知是否为下发的通知
         int noticeCount = workNoticeDao.countNoticeById(noticeId);
         if (noticeCount == 0) {
-            return buildRealtimeReportFormList(indicatorList, ownerOrg);
+            List<ReportFormVo> forms = buildRealtimeReportFormList(indicatorList, ownerOrg);
+            var realtime = indicatorReportRecordDao.selectOwnedRealtimeTask(ownerOrg.getOrgCode(), noticeId);
+            if (realtime == null || !EDITABLE_REPORT_STATUSES.contains(StringUtils.defaultString(realtime.getAuditStatus()))) {
+                forms.forEach(form -> form.setOnlyRead("Y"));
+            }
+            return forms;
         }
 
         String auditStatus = workNoticeDao.getAuditStatus(noticeId, ownerOrg.getOrgCode());
         Set<String> editableCodes = getNoticeSelectedFormCodes(noticeId);
-        if ("SUBMITTED".equals(auditStatus) || "PASS".equals(auditStatus) || "SEALED".equals(auditStatus)) {
+        boolean waitingForRealtime = applicableForms(ownerOrg, editableCodes).stream().anyMatch(REALTIME_FORM_CODES::contains)
+                && indicatorReportRecordDao.getRealtimeSubmittedCount(ownerOrg.getOrgCode()) > 0;
+        if (!EDITABLE_REPORT_STATUSES.contains(StringUtils.defaultString(auditStatus))
+                || waitingForRealtime) {
             // 待审核、已通过、已封版时全部只读，无需查询通知选中的表单。
             return indicatorList.stream().map(indicator -> {
                 ReportFormVo reportFormVo = new ReportFormVo();
@@ -276,9 +296,11 @@ public class IndicatorReportRecordServiceImpl implements IndicatorReportRecordSe
         }
 
         // 实时表单查询实时记录表，年度表单查询年度记录表。
-        List<IndicatorInfoVo> realtimeIndicatorList = new ArrayList<>(
+        List<IndicatorInfoVo> indicatorList = new ArrayList<>(
                 CollectionUtils.emptyIfNull(indicatorReportRecordDao.selectRealtimeValue(orgCode, year)));
-        IndicatorInfoVo orgBasicIndicator = realtimeIndicatorList.stream()
+        List<IndicatorInfoVo> annualIndicatorList = new ArrayList<>(
+                CollectionUtils.emptyIfNull(indicatorReportRecordDao.selectAnnualValue(orgCode, year)));
+        IndicatorInfoVo orgBasicIndicator = annualIndicatorList.stream()
                 .filter(Objects::nonNull)
                 .filter(item -> CATEGORY_ORG_BASIC.equals(item.getIndicatorCode()))
                 .findFirst()
@@ -290,14 +312,12 @@ public class IndicatorReportRecordServiceImpl implements IndicatorReportRecordSe
                 if (orgBasicIndicator == null) {
                     orgBasicIndicator = new IndicatorInfoVo();
                     orgBasicIndicator.setIndicatorCode(CATEGORY_ORG_BASIC);
-                    realtimeIndicatorList.add(orgBasicIndicator);
+                    annualIndicatorList.add(0, orgBasicIndicator);
                 }
                 orgBasicIndicator.setIndicatorValue(orgBasicData);
             }
         }
-        List<IndicatorInfoVo> indicatorList = new ArrayList<>(realtimeIndicatorList);
-        indicatorList.addAll(CollectionUtils.emptyIfNull(
-                indicatorReportRecordDao.selectAnnualValue(orgCode, year)));
+        indicatorList.addAll(annualIndicatorList);
 
         List<String> formCodes = new ArrayList<>(REALTIME_FORM_CODES.size() + ANNUAL_FORM_CODES.size());
         formCodes.addAll(REALTIME_FORM_CODES);
@@ -390,7 +410,7 @@ public class IndicatorReportRecordServiceImpl implements IndicatorReportRecordSe
         String version = resolveCategoryRecordVersion(context, categoryCode, tableName);
         if (StringUtils.isNotBlank(version)) {
             // 单分类查询只读取当前分类对应的表单字段。
-            String formData = indicatorReportRecordDao.selectFormData(tableName, filedName, version);
+            String formData = indicatorReportRecordDao.selectFormData(tableName, filedName, version, context.orgCode());
             return buildCategoryDataNode(categoryCode, formData, context.ownerOrg());
         }
 
@@ -405,9 +425,6 @@ public class IndicatorReportRecordServiceImpl implements IndicatorReportRecordSe
         JsonNode jsonNode = StringUtils.isBlank(data)
                 ? NullNode.getInstance()
                 : objectMapper.readTree(data);
-        if (CATEGORY_INTERNET_RESOURCE.equals(categoryCode)) {
-            return InternetResourceFormData.normalize(jsonNode);
-        }
         if (!CATEGORY_ORG_BASIC.equals(categoryCode)) {
             return jsonNode;
         }
@@ -424,7 +441,7 @@ public class IndicatorReportRecordServiceImpl implements IndicatorReportRecordSe
      * 实时入口只下载实时表单，通知入口只下载选中的表单，LAST 下载全部可导出表单的最新数据。
      *
      * @param query 下载查询参数
-     * @return 填报数据 zip 文件
+     * @return 按全量模板生成的填报数据工作簿
      * @throws Exception JSON 解析或 Excel 生成失败时抛出异常
      */
     @Override
@@ -441,7 +458,8 @@ public class IndicatorReportRecordServiceImpl implements IndicatorReportRecordSe
                     formDataMap.put(indicator.getIndicatorCode(), indicator.getIndicatorValue());
                 }
             }
-            return downloadHelper.buildDownloadFile(formDataMap);
+            OrgBasicInfoDTO ownerOrg = indicatorDataService.getOwnerOrg(StringUtils.trimToNull(query.getOrgCode()));
+            return buildReportWorkbook(formDataMap, ownerOrg, StringUtils.trimToNull(query.getOrgCode()), query.getYear());
         }
 
         boolean useRealtimeFormCodes = StringUtils.isBlank(noticeId)
@@ -466,7 +484,35 @@ public class IndicatorReportRecordServiceImpl implements IndicatorReportRecordSe
                 formDataMap.put(categoryCode, formData.toString());
             }
         }
-        return downloadHelper.buildDownloadFile(formDataMap);
+        return buildReportWorkbook(formDataMap, context.ownerOrg(), context.orgCode(),
+                resolveDownloadReportYear(query, context, useRealtimeFormCodes));
+    }
+
+    /** 从通知或主动报送任务取得报告期，未指定任务时使用查询年度或所选实时版本的年度。 */
+    private String resolveDownloadReportYear(DownloadFormDataQuery query, FormDataRecordQueryContext context,
+                                             boolean realtime) {
+        if (!realtime) {
+            return StringUtils.defaultIfBlank(workNoticeDao.selectReportYearByNoticeId(context.noticeId()),
+                    query.getYear());
+        }
+        RealtimeIndicatorReportRecord record = null;
+        if (StringUtils.isNotBlank(context.noticeId())) {
+            record = indicatorReportRecordDao.selectOwnedRealtimeTask(context.orgCode(), context.noticeId());
+        } else if (StringUtils.isNotBlank(context.version())) {
+            record = indicatorReportRecordDao.getRealtimeIndicatorByVersion(context.orgCode(), context.version());
+        }
+        return record == null ? query.getYear() : StringUtils.defaultIfBlank(record.getReportYear(), query.getYear());
+    }
+
+    /** 批量加载目标机构适用的字典，并将已筛选的表单写入下载工作簿。 */
+    private DocUtil.DownloadFile buildReportWorkbook(Map<String, String> formData, OrgBasicInfoDTO ownerOrg,
+                                                     String orgCode, String year) throws IOException {
+        Set<String> codes = ReportImportSheets.dictionaryCodes(formData.keySet());
+        String ownerCode = ownerOrg == null ? orgCode : StringUtils.defaultIfBlank(ownerOrg.getOrgCode(), orgCode);
+        var dictionary = new ReportImportSheets.Dictionary(codes.isEmpty() ? List.of()
+                : CollectionUtils.emptyIfNull(indicatorDataDao.selectImportDictionaries(ownerCode, codes)));
+        return ReportRecordWorkbook.build(formData, ownerOrg == null ? null : ownerOrg.getOrgFullName(),
+                year, objectMapper, dictionary);
     }
 
     /**
@@ -631,13 +677,16 @@ public class IndicatorReportRecordServiceImpl implements IndicatorReportRecordSe
         }
 
         String queryType = query.getQueryType();
+        String userOrgCode = indicatorDataService.getOrgCodeByUserNo(null);
+        if ("CERNO".equals(queryType)) {
+            return getCertificateNumbers(userOrgCode);
+        }
         boolean isSystem = "SYSTEM".equals(queryType);
         ReportConfig config = buildReportConfig(queryType, isSystem);
-        String userOrgCode = indicatorDataService.getOrgCodeByUserNo(null);
         String version = resolveReportDataVersion(query, userOrgCode, config);
         // 无版本和无表单数据使用相同的兜底规则，避免重复判断。
         String formData = StringUtils.isBlank(version) ? null : indicatorReportRecordDao.selectFormData(
-                config.tableName(), INDICATOR_CODE_COLUMN_MAP.get(config.categoryCode()), version);
+                config.tableName(), INDICATOR_CODE_COLUMN_MAP.get(config.categoryCode()), version, userOrgCode);
         if (StringUtils.isBlank(formData)) {
             if ("LEVEL3".equals(queryType)) {
                 return Collections.emptyList();
@@ -652,12 +701,17 @@ public class IndicatorReportRecordServiceImpl implements IndicatorReportRecordSe
             return getCloudPlatformNames(formData);
         }
         if ("LEVEL3".equals(queryType)) {
-            return getSystemNamesLevel3(formData);
+            return getLevelProtectionSystemInfo(formData, queryType);
         }
 
         return isSystem
                 ? getImportantSystemNames(formData)
                 : getComputerRoomNames(formData, config.message(), queryType);
+    }
+
+    private List<String> getCertificateNumbers(String orgCode) {
+        String formData = indicatorReportRecordDao.selectLatestLevelProtectionData(orgCode, CATEGORY_LEVEL_PROTECTION);
+        return getLevelProtectionSystemInfo(formData, "CERNO");
     }
 
     /**
@@ -720,17 +774,35 @@ public class IndicatorReportRecordServiceImpl implements IndicatorReportRecordSe
 
 
     @Override
-    @Transactional
+    @Transactional(isolation = Isolation.READ_COMMITTED)
     public String orgSubmit(OrgSubmitVo vo) {
         OrgBasicInfoDTO ownerOrg = indicatorDataService.getOwnerOrg(null);
         String orgCode = ownerOrg.getOrgCode();
         String orgType = ownerOrg.getOrgType();
+        lockReportOrganization(orgCode);
         //不存在通知id和版本号都为空的数据
         String noticeId = vo.getNoticeId();
         int noticeCount = workNoticeDao.countNoticeById(noticeId);
+        String taskId = noticeId;
+        if (StringUtils.isBlank(taskId)) {
+            var realtimeTask = indicatorReportRecordDao.selectLatestRealtimeNoticeAndTitle(orgCode, null);
+            taskId = realtimeTask == null ? null : realtimeTask.getNoticeId();
+        }
+        lockReportTask(orgCode, taskId, noticeCount > 0);
+        if (StringUtils.isNotBlank(vo.getVersion())) {
+            String annualVersion = noticeCount > 0
+                    ? indicatorReportRecordDao.selectReportVersionByNoticeId(recordTableName(true), orgCode, taskId) : null;
+            String realtimeVersion = taskId == null ? null
+                    : indicatorReportRecordDao.selectReportVersionByNoticeId(recordTableName(false), orgCode, taskId);
+            String current = Stream.of(annualVersion, realtimeVersion).filter(Objects::nonNull)
+                    .max(Comparator.naturalOrder()).orElse(null);
+            if (!vo.getVersion().equals(current)) {
+                throw new BizException("200001", "草稿版本已变化，请重新加载后提交");
+            }
+        }
         // 仅实时更新或混合任务中包含实时表单时，才需要校验待审核记录。
         boolean containsRealtimeForm = noticeCount == 0
-                || getNoticeSelectedFormCodes(noticeId).stream().anyMatch(REALTIME_FORM_CODES::contains);
+                || applicableForms(ownerOrg, getNoticeSelectedFormCodes(noticeId)).stream().anyMatch(REALTIME_FORM_CODES::contains);
         if (containsRealtimeForm
                 && indicatorReportRecordDao.getRealtimeSubmittedCount(orgCode) >= 1) {
             throw new BizException("200001", "变更表单与通知下发的实时表单合计只能有一条待审核记录，请先完成审核后再提交");
@@ -741,18 +813,8 @@ public class IndicatorReportRecordServiceImpl implements IndicatorReportRecordSe
             //通知机构表更新审批状态
             workNoticeDao.updateAuditStatusByNoticeId(noticeId, orgCode);
             WorkNoticeInfo workNoticeInfo = workNoticeDao.selectNoticeById(noticeId);
-            List<String> formCodeList = splitFormCodes(Objects.isNull(workNoticeInfo) ? null : workNoticeInfo.getSelectedForm());
-            //重大变更计划-限核心机构填
-            //如果是经营机：证券公司、期货公司、基金公司，构移除重大变更计划的表单代码
-            if ("证券公司".equals(orgType)
-                    || "期货公司".equals(orgType)
-                    || "基金公司".equals(orgType)) {
-                formCodeList.remove(CATEGORY_CHANGE_PLAN);
-            }
-            if (!"Y".equals(ownerOrg.getIsCiUnit())) {
-                //非关基单位不用校验-关基保护评估情况
-                formCodeList.remove(CATEGORY_CRITICAL_ASSESSMENT);
-            }
+            List<String> formCodeList = new ArrayList<>(applicableForms(
+                    ownerOrg, getNoticeSelectedFormCodes(noticeId)));
             if (StringUtils.isBlank(vo.getVersion())) {
                 //表单的版本号为空，查询 已通过/已封版状态的版本，年度倒序、版本号倒序 当作提交数据 因为是已通过的数据就不用再审批了
                 String versionAnnual = indicatorReportRecordDao.selectMaxVersionByStatus(orgCode, recordTableName(true));
@@ -763,7 +825,7 @@ public class IndicatorReportRecordServiceImpl implements IndicatorReportRecordSe
                             .stream().map(ReportFormVo::getCategoryName).toList();
                     throw new BizException("200001", "请将表单项：" + formNames + "补充完整");
                 } else {
-                    String newVersion = String.valueOf(System.currentTimeMillis());
+                    String newVersion = nextReportVersion(orgCode);
                     if (StringUtils.isNotBlank(versionAnnual)) {
                         //保存快照数据到年度表单记录表
                         indicatorReportRecordDao.saveSnapshotAnnualIndicator
@@ -836,15 +898,16 @@ public class IndicatorReportRecordServiceImpl implements IndicatorReportRecordSe
     }
 
     /**
-     * 从等保表单中提取非空、去重的三级系统名称，保留首次出现顺序。
+     * 从等保表单中提取信息。
      *
-     * @param formData 等保表单 JSON 字符串
-     * @return 三级系统名称，无匹配数据时返回空列表
+     * @param formData  等保表单 JSON 字符串
+     * @param queryType CERNO-等级保护备案证书编号，LEVEL3-等保三级系统名称
+     * @return 证书编号或三级及以上系统名称，无匹配数据时返回空列表
      * @throws BizException 表单 JSON 解析失败时抛出异常
      */
-    private List<String> getSystemNamesLevel3(String formData) {
+    private List<String> getLevelProtectionSystemInfo(String formData, String queryType) {
         if (StringUtils.isBlank(formData)) {
-            return new ArrayList<>();
+            return List.of();
         }
 
         LevelProtectionDTO protection = parseFormDataObject(
@@ -853,17 +916,25 @@ public class IndicatorReportRecordServiceImpl implements IndicatorReportRecordSe
                 "网络安全等级保护数据解析失败"
         );
         if (protection == null) {
-            return new ArrayList<>();
+            return List.of();
         }
+        if ("LEVEL3".equals(queryType)) {
 
-        // 暂存数据可能包含空明细，筛选后按原有名称值去重。
+            // 暂存数据可能包含空明细，筛选后按原有名称值去重。
+            return CollectionUtils.emptyIfNull(protection.getLevelProtectionSystems()).stream()
+                    .filter(Objects::nonNull)
+                    .filter(system -> LEVEL3_LIST.contains(system.getClassificationLevel()))
+                    .map(LevelProtectionSystemInfo::getFiledSystemName)
+                    .filter(StringUtils::isNotBlank)
+                    .distinct()
+                    .collect(Collectors.toList());
+        }
         return CollectionUtils.emptyIfNull(protection.getLevelProtectionSystems()).stream()
                 .filter(Objects::nonNull)
-                .filter(system -> LEVEL3_LIST.contains(system.getClassificationLevel()))
-                .map(LevelProtectionSystemInfo::getFiledSystemName)
-                .filter(StringUtils::isNotBlank)
+                .map(system -> StringUtils.trimToEmpty(system.getFilingCertificateNo()))
+                .filter(number -> !number.isEmpty() && !"无".equals(number))
                 .distinct()
-                .collect(Collectors.toList());
+                .toList();
     }
 
     /**
@@ -873,17 +944,17 @@ public class IndicatorReportRecordServiceImpl implements IndicatorReportRecordSe
      * @return 系统名称
      */
     private List<String> getImportantSystemNames(String formData) {
-        // 数据库中取出的 formData 是 JSON 字符串，需要按 JSON 文本反序列化。
-        List<ImportantSystemInfo> list = parseFormDataList(
-                formData,
-                new TypeReference<List<ImportantSystemInfo>>() {
-                },
-                "重要信息系统数据解析失败"
-        );
-        return list.stream()
+        return parseImportantSystems(formData).stream()
                 .map(ImportantSystemInfo::getName)
                 .filter(StringUtils::isNotBlank)
                 .toList();
+    }
+
+    private List<ImportantSystemInfo> parseImportantSystems(String formData) {
+        List<ImportantSystemInfo> systems = parseFormDataList(
+                formData, new TypeReference<List<ImportantSystemInfo>>() {
+                }, "重要信息系统数据解析失败");
+        return systems == null ? List.of() : systems;
     }
 
     /**
@@ -931,39 +1002,14 @@ public class IndicatorReportRecordServiceImpl implements IndicatorReportRecordSe
     private List<ReportFormVo> buildRealtimeReportFormList(List<IndicatorInfoVo> indicatorList, OrgBasicInfoDTO ownerOrg) {
 
         int count = indicatorReportRecordDao.getRealtimeSubmittedCount(ownerOrg.getOrgCode());
-        String orgTypeParent = ownerOrg.getOrgTypeParent();
-        String readFlag = count == 0 ? "N" : "Y";
-        List<ReportFormVo> formVos = new ArrayList<>();
-        for (IndicatorInfoVo vo : indicatorList) {
-            ReportFormVo reportFormVo = new ReportFormVo();
-            reportFormVo.setCategoryCode(vo.getIndicatorCode());
-            reportFormVo.setCategoryName(vo.getIndicatorName());
-            reportFormVo.setOnlyRead(readFlag);
-            if (UPDATE_FREQUENCY_REALTIME.equals(vo.getUpdateFrequency())) {
-                reportFormVo.setIsShow("Y");
-            }
-            //重大变更计划（按年）、重大变更记录（实时）-限核心机构填
-            if ("核心机构".equals(orgTypeParent)){
-                if (CATEGORY_CHANGE_PLAN.equals(vo.getIndicatorCode()) || CATEGORY_CHANGE_RECORD.equals(vo.getIndicatorCode())){
-                    reportFormVo.setOnlyRead(ONLY_READ_NO);
-                }
-            }
-            //表单-关基保护评估情况-只限关基单位填
-            if (CATEGORY_CRITICAL_ASSESSMENT.equals(vo.getIndicatorCode())) {
-                if ("Y".equals(ownerOrg.getIsCiUnit())) {
-                    reportFormVo.setOnlyRead(ONLY_READ_NO);
-                }
-            }
-            formVos.add(reportFormVo);
-        }
-        return formVos;
+        List<ReportFormVo> forms = buildReportFormList(indicatorList, Set.copyOf(REALTIME_FORM_CODES), ownerOrg);
+        if (count > 0) forms.forEach(form -> form.setOnlyRead("Y"));
+        return forms;
     }
 
     /**
      * {@inheritDoc}
-     * 任一参数为空、任务类型为 REALTIME 或查不到下发表单时，返回模板 2。
-     * 未包含变更类表单时追加模板 1；包含重大变更计划时追加模板 3；包含重大变更记录时追加模板 2。
-     * 最终只有一个模板时直接下载，存在多个模板时打包下载。
+     * 根据实际选中的业务表单组合年度、重大变更计划与主动报送模板。
      */
     @Override
     public DocUtil.DownloadFile downloadReportTemplate(DownloadReportTemplateQuery query) {
@@ -972,17 +1018,14 @@ public class IndicatorReportRecordServiceImpl implements IndicatorReportRecordSe
         OrgBasicInfoDTO ownerOrg = indicatorDataService.getOwnerOrg(null);
         String reportYear = StringUtils.isBlank(noticeId)
                 ? null : workNoticeDao.selectReportYearByNoticeId(noticeId);
-        if (StringUtils.isBlank(noticeId) || StringUtils.isBlank(versionType) || "REALTIME".equals(versionType)) {
+        if (StringUtils.isBlank(noticeId) || "REALTIME".equals(versionType)) {
             return readReportTemplate(REALTIME_REPORT_TEMPLATE, ownerOrg, null);
         }
 
         Set<String> formCodes = getNoticeSelectedFormCodes(noticeId);
-        if (formCodes.isEmpty()) {
-            return readReportTemplate(REALTIME_REPORT_TEMPLATE, ownerOrg, null);
-        }
-
         List<String> templateFileNames = new ArrayList<>(3);
-        if (!formCodes.contains(CATEGORY_CHANGE_PLAN) && !formCodes.contains(CATEGORY_CHANGE_RECORD)) {
+        if (formCodes.stream().anyMatch(code -> !Set.of(CATEGORY_CHANGE_PLAN, CATEGORY_CHANGE_RECORD,
+                CATEGORY_CUSTOM_FORM).contains(code) && INDICATOR_CODE_COLUMN_MAP.containsKey(code))) {
             templateFileNames.add(ANNUAL_REPORT_TEMPLATE);
         }
         if (formCodes.contains(CATEGORY_CHANGE_PLAN)) {
@@ -992,6 +1035,9 @@ public class IndicatorReportRecordServiceImpl implements IndicatorReportRecordSe
             templateFileNames.add(REALTIME_REPORT_TEMPLATE);
         }
 
+        if (templateFileNames.isEmpty()) {
+            throw new BizException("200001", "当前任务无 Excel 填报模板");
+        }
         List<DocUtil.DownloadFile> templateFiles = templateFileNames.stream()
                 .map(fileName -> readReportTemplate(fileName, ownerOrg, reportYear))
                 .collect(Collectors.toList());
@@ -1016,11 +1062,31 @@ public class IndicatorReportRecordServiceImpl implements IndicatorReportRecordSe
              Workbook workbook = new XSSFWorkbook(inputStream);
              ByteArrayOutputStream outputStream = new ByteArrayOutputStream()) {
             fillReportTemplate(workbook, fileName, ownerOrg, reportYear);
+            prepareCryptoAssessmentTemplate(workbook);
+            ReportImportSheets.removeStorageLocationDefault(workbook);
             workbook.write(outputStream);
             return new DocUtil.DownloadFile(fileName, outputStream.toByteArray());
         } catch (IOException e) {
             log.error("读取或写入填报模板失败，文件名：{}", fileName, e);
             throw new BizException("200001", "读取填报模板失败");
+        }
+    }
+
+    /** 清理模板表 5.2 的按行关联公式，并提示填报人按表 5.1 中的系统名称填写。 */
+    private void prepareCryptoAssessmentTemplate(Workbook workbook) {
+        Sheet sheet = workbook.getSheet(ReportImportSheets.CRYPTO.name());
+        if (sheet == null) return;
+        for (Row row : sheet) {
+            Cell cell = row.getCell(0);
+            if (row.getRowNum() + 1 >= ReportImportSheets.CRYPTO.firstRow() && cell != null
+                    && cell.getCellTypeEnum() == CellType.FORMULA) {
+                cell.setCellType(CellType.BLANK);
+            }
+        }
+        Sheet instructions = workbook.getSheet("填报说明");
+        if (instructions != null) {
+            instructions.createRow(instructions.getLastRowNum() + 1).createCell(0).setCellValue(
+                    "表5.2 A列请逐项填写表5.1中全部三级及以上系统的实际备案名称，两表可分别排序。");
         }
     }
 
@@ -1099,28 +1165,9 @@ public class IndicatorReportRecordServiceImpl implements IndicatorReportRecordSe
             vo.setCategoryCode(indicator.getIndicatorCode());
             vo.setCategoryName(indicator.getIndicatorName());
 
-            //实时表单-关基保护评估情况-只限关基单位填
-            if (CATEGORY_CRITICAL_ASSESSMENT.equals(indicator.getIndicatorCode())) {
-                if ("Y".equals(ownerOrg.getIsCiUnit())) {
-                    vo.setOnlyRead(ONLY_READ_NO);
-                }
-            } else {
-                if (isEditable(indicator, editableCodes)) {
-                    vo.setOnlyRead(ONLY_READ_NO);
-                }
-            }
-            //重大变更计划（按年）、重大变更记录（实时）-限核心机构填
-            //如果是经营机：证券公司、期货公司、基金公司只读
-            if (CATEGORY_CHANGE_PLAN.equals(indicator.getIndicatorCode()) ||CATEGORY_CHANGE_RECORD.equals(indicator.getIndicatorCode())  ) {
-                String orgTypeParent = ownerOrg.getOrgTypeParent();
-                if ("核心机构".equals(orgTypeParent)) {
-                    if ("Y".equals(vo.getOnlyRead())) {
-                        vo.setOnlyRead(ONLY_READ_NO);
-                    }
-                }
-            }
             if (editableCodes.contains(indicator.getIndicatorCode())) {
                 vo.setIsShow("Y");
+                if (isApplicable(ownerOrg, indicator.getIndicatorCode())) vo.setOnlyRead(ONLY_READ_NO);
             }
 
             reportFormVoList.add(vo);
@@ -1128,306 +1175,217 @@ public class IndicatorReportRecordServiceImpl implements IndicatorReportRecordSe
         return reportFormVoList;
     }
 
-    private boolean isEditable(IndicatorInfoVo indicator, Set<String> editableCodes) {
-
-        return editableCodes.contains(indicator.getIndicatorCode());
+    /** 在线保存和导入确认共用的任务信息，包含编辑范围及是否需要写入实时快照。 */
+    record ReportTask(String orgCode, String noticeId, String versionType, String title, String year,
+                      String status, Set<String> forms, boolean realtimeSnapshot) {
+        /** 判断任务是否为年度下发任务，混合任务仍按年度任务处理。 */
+        boolean annual() {
+            return "NOTICE".equals(versionType);
+        }
     }
 
-    /**
-     * 保存到年度指标报送记录表，报送年度为通知id的报送年度
-     *
-     * @param categoryCode  一级分类代码
-     * @param orgCode       机构代码
-     * @param data          表单数据
-     * @param noticeId      关联的通知id
-     * @param reportVersion 报送版本号
-     */
-    @Transactional(rollbackFor = Exception.class)
-    public void saveAnnualIndicator(String categoryCode, String orgCode, String data, String noticeId, String reportVersion) throws JsonProcessingException {
-        List<WarnNoticeAttachmentDto> fileInfos = null;
-        if (CATEGORY_CUSTOM_FORM.equals(categoryCode)) {
-            fileInfos = objectMapper.readValue(
-                    data,
-                    new TypeReference<List<WarnNoticeAttachmentDto>>() {
-                    }
-            );
-            if (CollectionUtils.isEmpty(fileInfos)) {
-                throw new BizException("200001", "请选择要上传的文件");
-            }
+    /** 合并前的各表单内容及版本来源，供草稿写入和确认前复核。 */
+    record ReportBase(String annualVersion, String realtimeVersion, Map<String, JsonNode> forms,
+                      Map<String, String> sourceVersions) {
+        /** 取任务最新快照版本。混合任务的两张快照可能存在历史版本差异。 */
+        String currentVersion() {
+            if (annualVersion == null) return realtimeVersion;
+            if (realtimeVersion == null) return annualVersion;
+            return annualVersion.compareTo(realtimeVersion) >= 0 ? annualVersion : realtimeVersion;
         }
-        //查询对应的报送年度
-        String reportYear = workNoticeDao.selectReportYearByNoticeId(noticeId);
-        AnnualIndicatorReportRecord annualIndicator = indicatorReportRecordDao.getAnnualIndicatorMaxByNoticeId(orgCode, noticeId);
-        //数据为空说明是第一次编辑，需要查询实时更新表单的版本号,同一个通知下，用同一个实时更新表单的版本号
-        if (Objects.isNull(annualIndicator)) {
-            //查询已通过已封版的全量快照
-            List<IndicatorInfoVo> valueList = indicatorReportRecordDao.selectAnnualValue(orgCode, null);
-            annualIndicator = IndicatorReportRecordConvertUtils.convertToAnnualIndicator(valueList);
-            //查询实时表单的版本号的快照，已通过/已封版状态的版本号
-            String realTimeVersion = indicatorReportRecordDao.selectMaxVersion(orgCode, null, "realTime");
-            annualIndicator.setRealTimeVersion(realTimeVersion);
-        }
-        //防止数据为空，先将报送年份、通知id、机构代码、报送版本、审批状态赋值；创建时间、更新时间有默认值
-        annualIndicator.setReportYear(reportYear);
-        annualIndicator.setNoticeId(noticeId);
-        annualIndicator.setOrgCode(orgCode);
-        annualIndicator.setReportVersion(reportVersion);
-        annualIndicator.setAuditStatus("NON_SUBMITTED");
-
-
-        switch (categoryCode) {
-            case CATEGORY_STAFF_INPUT:
-                annualIndicator.setStaffInput(data);
-                break;
-            case CATEGORY_IT_GOV_COMMITTEE:
-                annualIndicator.setItGovCommittee(data);
-                break;
-            case CATEGORY_CAPITAL_INVESTMENT:
-                annualIndicator.setFundInvest(data);
-                break;
-            case CATEGORY_COMPUTER_ROOM:
-                annualIndicator.setMachineRoom(data);
-                break;
-            case CATEGORY_CLOUD_PLATFORM:
-                annualIndicator.setCloudPlatform(data);
-                break;
-            case CATEGORY_NETWORK_DEVICE:
-                annualIndicator.setNetworkDevice(data);
-                break;
-            case CATEGORY_NETWORK_SECURITY:
-                annualIndicator.setNetworkSecurity(data);
-                break;
-            case CATEGORY_LEVEL_PROTECTION:
-                annualIndicator.setLevelProtect(data);
-                break;
-            case CATEGORY_CRYPTO_ASSESSMENT:
-                annualIndicator.setCryptoAssess(data);
-                break;
-            case CATEGORY_CRITICAL_ASSESSMENT:
-                annualIndicator.setCiiProtect(data);
-                break;
-            case CATEGORY_CYBER_DRILL:
-                annualIndicator.setAttackDefense(data);
-                break;
-            case CATEGORY_RISK_AUDIT:
-                annualIndicator.setRiskAudit(data);
-                break;
-            case CATEGORY_IMPORTANT_SYSTEM:
-                annualIndicator.setImportantSystem(data);
-                break;
-            case CATEGORY_AI_MODEL:
-                annualIndicator.setAiModel(data);
-                break;
-            case CATEGORY_IMPORTANT_DATA:
-                annualIndicator.setImportantData(data);
-                break;
-            case CATEGORY_CHANGE_PLAN:
-                annualIndicator.setSystemChangePlan(data);
-                break;
-            case CATEGORY_CUSTOM_FORM:
-                annualIndicator.setOther(data);
-                break;
-            default:
-                break;
-        }
-        indicatorReportRecordDao.saveAnnualIndicator(annualIndicator);
-        if (CATEGORY_CUSTOM_FORM.equals(categoryCode)) {
-            //保存到附件表
-            warnNoticeService.saveAttachments(noticeId, "REPORT", fileInfos, LocalDateTime.now());
-        }
-
-        //同一个通知下，会存在实时的表单，需要给实时的表单打快照
-        //1、拿到这个个通知下所有的表单代码
-        Set<String> formCodes = getNoticeSelectedFormCodes(noticeId);
-        //如果存在不同填报频率的表单
-        boolean haveDiff = formCodes.stream().anyMatch(REALTIME_FORM_CODES::contains);
-        if (haveDiff) {
-            //保存到实时报送记录表
-
-            /*
-             * 该通知下的是否已存在报送版本号，
-             * 存在-快照需要在该通知下的范围取最新的的版本
-             * 不存在-全量范围下取最新的的版本
-             */
-            RealtimeIndicatorReportRecord realtimeIndicator;
-            String version = indicatorReportRecordDao.selectReportVersionByNoticeId(recordTableName(false), orgCode, noticeId);
-            if (StringUtils.isNotBlank(version)) {
-                //保存快照
-                realtimeIndicator = indicatorReportRecordDao.
-                        getRealtimeIndicatorByVersion(orgCode, version);
-            } else {
-                //按照表单寻找快照
-                //全量快照
-                List<IndicatorInfoVo> valueList = indicatorReportRecordDao.selectRealtimeValue(orgCode, null);
-                realtimeIndicator = IndicatorReportRecordConvertUtils.convertToRealtimeIndicator(valueList);
-            }
-
-            realtimeIndicator.setOrgCode(orgCode);
-            realtimeIndicator.setAnnualVersion(null);
-            realtimeIndicator.setNoticeId(noticeId);
-            realtimeIndicator.setTitle(null);
-            realtimeIndicator.setReportVersion(reportVersion);
-            realtimeIndicator.setReportYear(reportYear);
-            realtimeIndicator.setAuditStatus("NON_SUBMITTED");
-            indicatorReportRecordDao.saveRealtimeIndicator(realtimeIndicator);
-
-        }
-
     }
 
-    /**
-     * 保存到实时指标报送记录表，
-     * 报送年度通知id关联的年度，查不到再使用当前年度
-     *
-     * @param categoryCode  一级分类代码
-     * @param orgCode       机构代码
-     * @param data          表单数据
-     * @param noticeId      通知id
-     * @param reportVersion 报送版本号
-     * @param reportYear    新建任务的报送年度
-     * @param title         新建的任务标题
-     */
-    private void saveRealtimeIndicator(String categoryCode, String orgCode, String data, String noticeId,
-                                       String reportVersion, String reportYear, String title) throws JsonProcessingException {
-        boolean haveNoticeId = StringUtils.isNotBlank(noticeId);
-        //是否为主动报送，默认为否
-        boolean isRealTimeNotice = false;
-        //是否为新建任务
-        boolean isAddTask = false;
-        if (haveNoticeId) {
-            /*
-            如果是主动报送的任务需要去实时报送记录表，查询该通知对应的标题、年度
-             */
-            String yearNotice = workNoticeDao.selectReportYearByNoticeId(noticeId);
-            if (StringUtils.isBlank(yearNotice)) {
-                isRealTimeNotice = true;
-                RealtimeIndicatorReportRecord record = indicatorReportRecordDao.selectRealtimeTitleByNoticeId(noticeId);
-                title = record.getTitle();
-                reportYear = record.getReportYear();
+    /** 按登录机构解析年度任务、已有主动报送任务或待创建任务。首次主动报送同时校验标题与报送年度。 */
+    ReportTask resolveReportTask(OrgBasicInfoDTO org, String requestedId, String versionType,
+                                 String title, String year, boolean checkNewTask) {
+        String orgCode = org.getOrgCode();
+        if (StringUtils.isBlank(orgCode)) {
+            throw new BizException("200001", "当前用户未配置机构，无法填报数据，请联系管理员");
+        }
+        String noticeId = StringUtils.trimToNull(requestedId);
+        if ("LAST".equals(noticeId) || (noticeId == null && "NOTICE".equals(versionType))) {
+            throw new BizException("200001", "请选择可编辑的报送任务");
+        }
+
+        WorkNoticeInfo notice = noticeId == null ? null : workNoticeDao.selectNoticeById(noticeId);
+        if (notice != null) {
+            String status = workNoticeDao.getAuditStatus(noticeId, orgCode);
+            if (status == null || (versionType != null && !"NOTICE".equals(versionType))) {
+                throw new BizException("200001", "当前机构无权编辑该任务");
+            }
+            Set<String> selected = getNoticeSelectedFormCodes(noticeId);
+            Set<String> forms = applicableForms(org, selected);
+            return new ReportTask(orgCode, noticeId, "NOTICE", null, notice.getReportYear(), status,
+                    forms, forms.stream().anyMatch(REALTIME_FORM_CODES::contains));
+        }
+        if (versionType != null && !"REALTIME".equals(versionType)) {
+            throw new BizException("200001", "报送任务类型不正确");
+        }
+
+        Set<String> forms = applicableForms(org, REALTIME_FORM_CODES);
+        if (noticeId == null && needCreateRealtimeTask(orgCode)) {
+            title = StringUtils.trimToNull(title);
+            if (title == null || title.length() > 64 || year == null || !year.matches("[0-9]{4}")) {
+                throw new BizException("200001", "请填写任务标题（最多64字）和四位报送年度");
+            }
+            if (indicatorReportRecordDao.countRealtimeTaskByTitle(orgCode, year, title) > 0) {
+                throw new BizException("200001", "同一年度下任务标题不能重复");
+            }
+            return new ReportTask(orgCode, null, "REALTIME", title, year, "NON_SUBMITTED", forms, true);
+        }
+        if (noticeId == null) {
+            if (checkNewTask && (StringUtils.isNotBlank(title) || StringUtils.isNotBlank(year))) {
+                throw new BizException("200001", "主动报送任务已变化，请重新加载后操作");
+            }
+            RealtimeIndicatorReportRecord latest = indicatorReportRecordDao.selectLatestRealtimeNoticeAndTitle(orgCode, null);
+            noticeId = latest == null ? null : latest.getNoticeId();
+        }
+
+        RealtimeIndicatorReportRecord record = noticeId == null ? null : indicatorReportRecordDao.selectOwnedRealtimeTask(orgCode, noticeId);
+        if (record == null) {
+            throw new BizException("200001", "当前机构无权编辑该任务");
+        }
+        return new ReportTask(orgCode, noticeId, "REALTIME", record.getTitle(), record.getReportYear(),
+                record.getAuditStatus(), forms, true);
+    }
+
+    /** 从候选表单中筛选适用于当前机构的编码，并固定其顺序供批次复核。 */
+    private Set<String> applicableForms(OrgBasicInfoDTO org, Collection<String> codes) {
+        return codes.stream().filter(code -> isApplicable(org, code))
+                .collect(Collectors.toCollection(TreeSet::new));
+    }
+
+    /** 根据关基身份和机构类型判断业务表单是否适用。 */
+    private boolean isApplicable(OrgBasicInfoDTO org, String code) {
+        return switch (code) {
+            case CATEGORY_CHANGE_PLAN, CATEGORY_CHANGE_RECORD -> "核心机构".equals(org.getOrgTypeParent());
+            case CATEGORY_CRITICAL_ASSESSMENT -> "Y".equals(org.getIsCiUnit());
+            default -> INDICATOR_CODE_COLUMN_MAP.containsKey(code);
+        };
+    }
+
+    /** 检查任务是否允许编辑。涉及实时快照时同时检查机构是否已有待审核记录。 */
+    void requireWritable(ReportTask task) {
+        if (!EDITABLE_REPORT_STATUSES.contains(StringUtils.defaultString(task.status()))) {
+            throw new BizException("200001", "当前任务状态不允许编辑");
+        }
+        if (task.realtimeSnapshot() && indicatorReportRecordDao.getRealtimeSubmittedCount(task.orgCode()) > 0) {
+            throw new BizException("200001", "本机构已有实时表单待审核，请先完成审核");
+        }
+    }
+
+    /** 先获取机构行锁，串行处理实时任务状态变更和新建操作。 */
+    void lockReportOrganization(String orgCode) {
+        if (StringUtils.isBlank(orgCode) || reportImportDao.lockOrganization(orgCode) == null) {
+            throw new BizException("200001", "当前用户未配置机构，无法填报数据，请联系管理员");
+        }
+    }
+
+    /** 在已持有机构锁的事务内，锁定当前任务对应的记录。 */
+    void lockReportTask(ReportTask task) {
+        lockReportTask(task.orgCode(), task.noticeId(), task.annual());
+    }
+
+    /** 按任务类型锁定年度任务或已有主动报送任务。新建任务沿用机构锁。 */
+    private void lockReportTask(String orgCode, String noticeId, boolean annual) {
+        if (StringUtils.isBlank(noticeId)) return;
+        String locked = annual ? reportImportDao.lockNoticeTask(orgCode, noticeId)
+                : reportImportDao.lockRealtimeTask(orgCode, noticeId);
+        if (locked == null) {
+            throw new BizException("200001", "当前机构无权编辑该任务");
+        }
+    }
+
+    /** 读取当前任务的年度和实时快照。年度任务首次保存时，按表单从已审核历史中取底稿并保留来源版本。 */
+    ReportBase loadReportBase(ReportTask task) throws JsonProcessingException {
+        Map<String, JsonNode> forms = new LinkedHashMap<>();
+        Map<String, String> sources = new TreeMap<>();
+        String annualVersion = task.annual() ? indicatorReportRecordDao.selectReportVersionByNoticeId(
+                recordTableName(true), task.orgCode(), task.noticeId()) : null;
+        String realtimeVersion = task.noticeId() == null ? null : indicatorReportRecordDao.selectReportVersionByNoticeId(
+                recordTableName(false), task.orgCode(), task.noticeId());
+        if (task.annual()) {
+            if (annualVersion == null) {
+                readHistory(indicatorReportRecordDao.selectAnnualValue(task.orgCode(), null), forms, sources);
             } else {
-                //下发的任务，通知表的年度
-                reportYear = yearNotice;
-            }
-
-
-        } else {
-            /*编辑的是实时更新的表单
-             * 1、新建任务，生成新的noticeId
-             * 2、保存到已有任务下，已存在待审核通过的任务，找到这个任务对应的noticeId、title
-             */
-            isRealTimeNotice = true;
-            if (StringUtils.isNotBlank(reportYear) && StringUtils.isNotBlank(title)) {
-                isAddTask = true;
-                //新建任务
-                noticeId = nextId(ID_NOTICE);
-            } else {
-                //保存到已有任务下
-                RealtimeIndicatorReportRecord record = indicatorReportRecordDao.selectLatestRealtimeNoticeAndTitle(orgCode, null);
-                noticeId = record.getNoticeId();
-                title = record.getTitle();
-                reportYear = record.getReportYear();
-
+                var annual = indicatorReportRecordDao.getAnnualIndicatorByVersion(task.orgCode(), annualVersion);
+                readSnapshot(IndicatorReportRecordConvertUtils.extractAnnualFormData(annual, null), forms, sources);
             }
         }
-        RealtimeIndicatorReportRecord realtimeIndicator;
-        if (isRealTimeNotice) {
-            //主动报送任务
-            if (isAddTask) {
-                //新建任务的实时表单不需要打快照，只需页面填报的表单数据
-                realtimeIndicator = new RealtimeIndicatorReportRecord();
-            } else {
-                //更新主动报送的任务，实时报送记录表存在该通知id
-                realtimeIndicator = indicatorReportRecordDao.selectRealtimeByNoticeId(noticeId);
+        if (realtimeVersion != null) {
+            var realtime = indicatorReportRecordDao.getRealtimeIndicatorByVersion(task.orgCode(), realtimeVersion);
+            readSnapshot(IndicatorReportRecordConvertUtils.extractRealtimeFormData(realtime), forms, sources);
+        } else if (task.annual()) {
+            readHistory(indicatorReportRecordDao.selectRealtimeValue(task.orgCode(), null), forms, sources);
+        }
+        return new ReportBase(annualVersion, realtimeVersion, forms, sources);
+    }
+
+    /** 装载逐表选出的历史值和来源版本，显式保存的空清单也作为底稿。 */
+    private void readHistory(List<IndicatorInfoVo> history, Map<String, JsonNode> forms, Map<String, String> sources)
+            throws JsonProcessingException {
+        for (IndicatorInfoVo value : CollectionUtils.emptyIfNull(history)) {
+            forms.put(value.getIndicatorCode(), objectMapper.readTree(value.getIndicatorValue()));
+            if (value.getReportVersion() != null) sources.put(value.getIndicatorCode(), value.getReportVersion());
+        }
+    }
+
+    /** 将当前任务快照展开为按表单编码组织的数据，并记录对应版本。 */
+    private void readSnapshot(List<IndicatorReportRecordConvertUtils.RecordFormData> snapshot,
+                              Map<String, JsonNode> forms, Map<String, String> sources) throws JsonProcessingException {
+        for (var value : snapshot) {
+            forms.put(value.categoryCode(), objectMapper.readTree(value.value()));
+            sources.put(value.categoryCode(), value.reportVersion());
+        }
+    }
+
+    /** 以变更表单覆盖底稿并保存新草稿。混合年度任务的两张快照共用一个新版本。 */
+    Draft writeDraft(ReportTask task, ReportBase base, Map<String, JsonNode> changes) throws JsonProcessingException {
+        Map<String, JsonNode> data = new LinkedHashMap<>(base.forms());
+        data.putAll(changes);
+        List<IndicatorInfoVo> values = data.entrySet().stream().map(entry -> IndicatorInfoVo.builder()
+                .indicatorCode(entry.getKey()).indicatorValue(entry.getValue().toString()).build()).toList();
+        String noticeId = task.noticeId() == null ? nextId(ID_NOTICE) : task.noticeId();
+        String version = nextReportVersion(task.orgCode());
+        if (task.annual()) {
+            var annual = IndicatorReportRecordConvertUtils.convertToAnnualIndicator(values);
+            annual.setNoticeId(noticeId);
+            annual.setOrgCode(task.orgCode());
+            annual.setReportVersion(version);
+            annual.setReportYear(task.year());
+            annual.setAuditStatus("NON_SUBMITTED");
+            annual.setRealTimeVersion(task.realtimeSnapshot() ? version
+                    : indicatorReportRecordDao.selectMaxVersion(task.orgCode(), null, "realTime"));
+            indicatorReportRecordDao.saveAnnualIndicator(annual);
+        }
+        if (task.realtimeSnapshot()) {
+            var realtime = IndicatorReportRecordConvertUtils.convertToRealtimeIndicator(values);
+            realtime.setNoticeId(noticeId);
+            realtime.setTitle(task.title());
+            realtime.setOrgCode(task.orgCode());
+            realtime.setReportVersion(version);
+            realtime.setReportYear(task.year());
+            realtime.setAuditStatus("NON_SUBMITTED");
+            if (!task.annual()) {
+                List<AnnualReportVersion> annual = indicatorReportRecordDao.selectMergeVersion(task.orgCode(), null);
+                if (CollectionUtils.isNotEmpty(annual))
+                    realtime.setAnnualVersion(objectMapper.writeValueAsString(annual));
             }
-        } else {
-            //混合表单的任务快照
-            //如果查不到本年记录
-            realtimeIndicator = indicatorReportRecordDao.getRealtimeIndicatorByMaxVersion(orgCode, reportYear);
-            if (Objects.isNull(realtimeIndicator)) {
-                //全量快照
-                List<IndicatorInfoVo> valueList = indicatorReportRecordDao.selectRealtimeValue(orgCode, null);
-                realtimeIndicator = IndicatorReportRecordConvertUtils.convertToRealtimeIndicator(valueList);
+            indicatorReportRecordDao.saveRealtimeIndicator(realtime);
+        }
+        return new Draft(noticeId, version);
+    }
+
+    /** 在机构锁保护下生成高于已有快照的时间戳版本，避免同一毫秒内产生重复版本。 */
+    private String nextReportVersion(String orgCode) {
+        long version = System.currentTimeMillis();
+        for (boolean annual : List.of(true, false)) {
+            String current = indicatorReportRecordDao.selectReportVersionByNoticeId(recordTableName(annual), orgCode, null);
+            if (current != null && current.matches("[0-9]{1,16}")) {
+                version = Math.max(version, Long.parseLong(current) + 1);
             }
         }
-
-        //防止数据为空，先将报送年份、机构代码、报送版本、审批状态赋值；创建时间、更新时间有默认值
-        realtimeIndicator.setId(null);
-        realtimeIndicator.setNoticeId(StringUtils.isNotBlank(noticeId) ? noticeId : null);
-        realtimeIndicator.setTitle(StringUtils.isNotBlank(title) ? title : null);
-        realtimeIndicator.setReportYear(reportYear);
-        realtimeIndicator.setOrgCode(orgCode);
-        realtimeIndicator.setReportVersion(reportVersion);
-        realtimeIndicator.setAuditStatus("NON_SUBMITTED");
-
-        //查询年度更新表单的版本号的快照，已通过/已封版状态的版本号,7个年度表单的版本号，合并为一份完整的年度表单数据
-        String json = null;
-        List<AnnualReportVersion> annualReportVersionList = indicatorReportRecordDao.selectMergeVersion(orgCode, null);
-        if (CollectionUtils.isNotEmpty(annualReportVersionList)) {
-            json = objectMapper.writeValueAsString(annualReportVersionList);
-        }
-
-        realtimeIndicator.setAnnualVersion(json);
-
-        switch (categoryCode) {
-            case CATEGORY_ORG_BASIC:
-                realtimeIndicator.setOrgInfo(data);
-                break;
-            case CATEGORY_IT_LEADER:
-                realtimeIndicator.setItExecutive(data);
-                break;
-            case CATEGORY_IT_DEPARTMENT:
-                realtimeIndicator.setItDeptInfo(data);
-                break;
-            case CATEGORY_INTERNET_RESOURCE:
-                realtimeIndicator.setInternetRes(data);
-                break;
-            case CATEGORY_WEBSITE:
-                realtimeIndicator.setWebsite(data);
-                break;
-            case CATEGORY_CHANGE_RECORD:
-                realtimeIndicator.setSystemChange(data);
-                break;
-            default:
-                break;
-        }
-        indicatorReportRecordDao.saveRealtimeIndicator(realtimeIndicator);
-
-        if (!isRealTimeNotice) {
-            Set<String> formCodes = getNoticeSelectedFormCodes(noticeId);
-            //如果存在不同填报频率的表单
-            boolean haveDiff = formCodes.stream().anyMatch(REALTIME_FORM_CODES::contains);
-            if (haveDiff) {
-                //保存到年度报送记录表
-
-                /*
-                 * 该通知下的是否已存在报送版本号，
-                 * 存在-快照需要在该通知下的范围取最新的的版本
-                 * 不存在-全量范围下取最新的的版本
-                 */
-                AnnualIndicatorReportRecord annualRecord;
-                String version = indicatorReportRecordDao.selectReportVersionByNoticeId(recordTableName(true), orgCode, noticeId);
-                if (StringUtils.isNotBlank(version)) {
-                    //保存快照
-                    annualRecord = indicatorReportRecordDao.
-                            getAnnualIndicatorByVersion(orgCode, version);
-
-                } else {
-                    //查询已通过已封版的全量快照
-                    List<IndicatorInfoVo> valueList = indicatorReportRecordDao.selectAnnualValue(orgCode, null);
-                    annualRecord = IndicatorReportRecordConvertUtils.convertToAnnualIndicator(valueList);
-                }
-
-
-                annualRecord.setOrgCode(orgCode);
-                annualRecord.setRealTimeVersion(null);
-                annualRecord.setNoticeId(noticeId);
-                annualRecord.setReportVersion(reportVersion);
-                annualRecord.setReportYear(reportYear);
-                annualRecord.setAuditStatus("NON_SUBMITTED");
-                indicatorReportRecordDao.saveAnnualIndicator(annualRecord);
-            }
-
-        }
+        return Long.toString(version);
     }
 
     /**
@@ -1436,10 +1394,11 @@ public class IndicatorReportRecordServiceImpl implements IndicatorReportRecordSe
      * @param data     填报的机构基本信息表单数据
      * @param ownerOrg 当前登录用户所属机构信息
      */
-    private String fillOrgBasicInfoFromOwner(JsonNode data, OrgBasicInfoDTO ownerOrg) {
+    String fillOrgBasicInfoFromOwner(JsonNode data, OrgBasicInfoDTO ownerOrg) {
         //填报的表单数据只需要，是否有科技子公司、合并填报机构名称
         OrgBasicInfoDTO value = objectMapper.convertValue(data, OrgBasicInfoDTO.class);
         if (Objects.nonNull(value)) {
+            ownerOrg = objectMapper.convertValue(ownerOrg, OrgBasicInfoDTO.class);
             ownerOrg.setHaveSub(value.getHaveSub());
             ownerOrg.setCompanyName(value.getCompanyName());
         }
@@ -1622,6 +1581,7 @@ public class IndicatorReportRecordServiceImpl implements IndicatorReportRecordSe
         }
     }
 
+
     private void validateAnnualIndicatorSubmitData(
             AnnualIndicatorReportRecord annualIndicator,
             RealtimeIndicatorReportRecord realtimeIndicator,
@@ -1652,26 +1612,6 @@ public class IndicatorReportRecordServiceImpl implements IndicatorReportRecordSe
         }
     }
 
-    private List<String> splitFormCodes(String selectedForm) {
-        if (StringUtils.isBlank(selectedForm)) {
-            return Collections.emptyList();
-        }
-
-        String[] selectedForms = StringUtils.split(selectedForm, ';');
-        if (selectedForms == null || selectedForms.length == 0) {
-            return Collections.emptyList();
-        }
-
-        List<String> formCodeList = new ArrayList<>(selectedForms.length);
-        for (String selectedFormItem : selectedForms) {
-            String code = StringUtils.trimToNull(selectedFormItem);
-            if (code != null) {
-                formCodeList.add(code);
-            }
-        }
-        return formCodeList;
-    }
-
     private void validateRealtimeIndicatorSubmitData(
             RealtimeIndicatorReportRecord realtimeIndicator,
             String orgType
@@ -1680,7 +1620,6 @@ public class IndicatorReportRecordServiceImpl implements IndicatorReportRecordSe
             return;
         }
 
-        validateCategoryIfNotBlank(CATEGORY_ORG_BASIC, realtimeIndicator.getOrgInfo(), orgType);
         validateCategoryIfNotBlank(CATEGORY_IT_LEADER, realtimeIndicator.getItExecutive(), orgType);
         validateCategoryIfNotBlank(CATEGORY_IT_DEPARTMENT, realtimeIndicator.getItDeptInfo(), orgType);
         validateCategoryIfNotBlank(CATEGORY_INTERNET_RESOURCE, realtimeIndicator.getInternetRes(), orgType);
@@ -1699,13 +1638,26 @@ public class IndicatorReportRecordServiceImpl implements IndicatorReportRecordSe
         validateCategoryRecord(categoryCode, fieldValue, orgType);
     }
 
-    private void validateCategoryRecord(
+    /** 按表单类型执行提交校验，空表单跳过。机构基本信息仅按填报字段判定是否为空。 */
+    void validateCategoryRecord(
             String categoryCode,
             String fieldValue,
             String orgType
     ) {
         try {
+            JsonNode content = parseJsonNode(fieldValue);
+            if (CATEGORY_ORG_BASIC.equals(categoryCode)) {
+                if (content == null || (!hasBusinessValue(content.get("haveSub"))
+                        && !hasBusinessValue(content.get("companyName")))) return;
+            } else if (!hasBusinessValue(content)) {
+                return;
+            }
             switch (categoryCode) {
+                case CATEGORY_IMPORTANT_SYSTEM:
+                    List<ImportantSystemInfo> systems = parseImportantSystems(fieldValue);
+                    validateList(systems, VALIDATE_TYPE_SUBMIT, orgType);
+                    validateImportantSystemNameUnique(systems);
+                    break;
                 case CATEGORY_ORG_BASIC:
                     validateObject(parseOrgBasicInfo(fieldValue), VALIDATE_TYPE_SUBMIT, orgType);
                     break;
@@ -1725,12 +1677,6 @@ public class IndicatorReportRecordServiceImpl implements IndicatorReportRecordSe
                 case CATEGORY_CAPITAL_INVESTMENT:
                     validateObject(parseObject(fieldValue, CapitalInvestmentDTO.class), VALIDATE_TYPE_SUBMIT, orgType);
                     break;
-                case CATEGORY_IMPORTANT_SYSTEM:
-                    List<ImportantSystemInfo> importantSystems = parseList(fieldValue, new TypeReference<List<ImportantSystemInfo>>() {
-                    });
-                    validateList(importantSystems, VALIDATE_TYPE_SUBMIT, orgType);
-                    validateImportantSystemNameUnique(importantSystems);
-                    break;
                 case CATEGORY_COMPUTER_ROOM:
                     validateList(parseList(fieldValue, new TypeReference<List<ComputerRoomDTO>>() {
                     }), VALIDATE_TYPE_SUBMIT, orgType);
@@ -1740,8 +1686,7 @@ public class IndicatorReportRecordServiceImpl implements IndicatorReportRecordSe
                     }), VALIDATE_TYPE_SUBMIT, null);
                     break;
                 case CATEGORY_INTERNET_RESOURCE:
-                    JsonNode resources = InternetResourceFormData.normalize(parseJsonNode(fieldValue));
-                    validateObject(objectMapper.convertValue(resources, InternetResourceInfoDTO.class),
+                    validateObject(parseObject(fieldValue, InternetResourceInfoDTO.class),
                             VALIDATE_TYPE_SUBMIT, orgType);
                     break;
                 case CATEGORY_NETWORK_DEVICE:
@@ -1805,6 +1750,17 @@ public class IndicatorReportRecordServiceImpl implements IndicatorReportRecordSe
         } catch (Exception e) {
             throw new BizException("200001", "表单" + categoryCode + "校验失败");
         }
+    }
+
+    /** 递归判断 JSON 是否含填报内容，空容器和空白文本不算业务数据。 */
+    private boolean hasBusinessValue(JsonNode value) {
+        if (value == null || value.isNull()) return false;
+        if (value.isTextual()) return !value.textValue().isBlank();
+        if (!value.isContainerNode()) return true;
+        for (JsonNode child : value) {
+            if (hasBusinessValue(child)) return true;
+        }
+        return false;
     }
 
     private String readRecordFieldValue(Object record, String categoryCode) {

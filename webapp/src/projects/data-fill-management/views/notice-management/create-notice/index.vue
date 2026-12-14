@@ -108,6 +108,7 @@
                           <el-checkbox
                             size="small"
                             :model-value="formModel.categoryCodes.includes(group.code)"
+                            :disabled="requiredCodes.has(group.code)"
                             @change="toggleCodes([group.code], $event === true)"
                             >{{ group.label }}</el-checkbox
                           >
@@ -130,7 +131,7 @@
                             >{{ group.label }}</el-checkbox
                           >
                           <el-checkbox-group
-                            v-model="formModel.categoryCodes"
+                            v-model="checkedFormCodes"
                             class="group-children"
                             size="small"
                           >
@@ -139,6 +140,7 @@
                               :key="item.value"
                               :label="item.value"
                               :value="item.value"
+                              :disabled="requiredCodes.has(item.value)"
                               >{{ item.label }}</el-checkbox
                             >
                           </el-checkbox-group>
@@ -301,14 +303,14 @@
   );
   // 仅定义UI列位置；名称、可选子项仍来自目录，新增分组追加展示，不作为业务白名单。
   const preferredColumnCodes = [
-    ["1060000", "1090000", "1100000"],
+    ["1010000", "1060000", "1090000", "1100000"],
     ["1030000", OTHER_REPORT_FORM_CODE],
     ["1020000", "1120000"],
     ["2010000"],
     ["2020000"],
   ];
   const changeColumnCodes = [
-    ["1010000", "1080000"],
+    ["1080000"],
     ["1020000"],
     ["1120000"],
     ["2010000"],
@@ -337,10 +339,30 @@
   const groupIndeterminate = (code: string) =>
     !groupChecked(code) &&
     groupCodes(code).some((value) => formModel.categoryCodes.includes(value));
+  const dependencies = new Map<string, string[]>([
+    ["1060000", ["1120100", "1120200", "2010100"]], // 重要信息系统 → 机房、云平台、网络安全等级保护
+    ["2010200", ["2010100"]], // 商用密码应用安全评估 → 网络安全等级保护
+  ]);
+  const requiredFor = (codes: string[]) => new Set(codes.flatMap((code) => dependencies.get(code) || []));
+  const requiredCodes = computed(() => requiredFor(formModel.categoryCodes));
+  const checkedFormCodes = computed({
+    get: () => formModel.categoryCodes,
+    set: (codes: string[]) => {
+      const selected = new Set(codes);
+      for (const code of requiredFor(codes)) {
+        if (!reportFormOptions.value.some((item) => item.value === code)) {
+          ElMessage.warning("关联表单未在可选目录中，请检查表单配置");
+          return;
+        }
+        selected.add(code);
+      }
+      formModel.categoryCodes = [...selected];
+    },
+  });
   const toggleCodes = (codes: string[], checked: boolean) => {
     const selected = new Set(formModel.categoryCodes);
     codes.forEach((code) => (checked ? selected.add(code) : selected.delete(code)));
-    formModel.categoryCodes = [...selected];
+    checkedFormCodes.value = [...selected];
   };
   const toggleGroup = (code: string, checked: boolean) => toggleCodes(groupCodes(code), checked);
   const openOtherAttachments = () => {
@@ -462,6 +484,12 @@
       )
     ) {
       return "所选填报表单已失效，请刷新页面后重新选择";
+    }
+    for (const code of requiredCodes.value) {
+      if (!formModel.categoryCodes.includes(code)) {
+        const label = reportFormOptions.value.find((item) => item.value === code)?.label || code;
+        return `请同时勾选关联表单「${label}」`;
+      }
     }
     if (isOtherFormSelected.value && !formModel.customFormAttachments.length) {
       return "请上传自定义表单附件";

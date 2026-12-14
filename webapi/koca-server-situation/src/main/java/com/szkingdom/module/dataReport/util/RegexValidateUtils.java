@@ -11,7 +11,7 @@ import java.time.format.DateTimeParseException;
 import java.util.Map;
 import java.util.regex.Pattern;
 /**
- * 正则校验的工具类
+ * 按填报字段的校验类型匹配格式，并对部分日期和时间格式检查日历有效性及区间顺序。
  */
 public final class RegexValidateUtils {
 
@@ -307,11 +307,12 @@ public final class RegexValidateUtils {
     );
 
     /**
-     * 根据 type 校验字符串是否符合对应正则。
+     * 按指定类型校验字符串格式，并对时间戳、日期区间和年月区间执行额外校验。
      *
      * @param value 待校验字符串
-     * @param type  校验类型，可使用本类中 TYPE_ 开头的常量
-     * @return true 表示校验通过，false 表示校验失败
+     * @param type 校验类型，可使用本类中以 {@code TYPE_} 开头的常量
+     * @return 校验通过时返回 {@code true}，任一参数为空白或校验失败时返回 {@code false}
+     * @throws BizException 两个参数均非空白且校验类型不受支持时抛出
      */
     public static boolean validate(String value, String type) {
         if (StringUtils.isBlank(value) || StringUtils.isBlank(type)) {
@@ -346,6 +347,12 @@ public final class RegexValidateUtils {
         return true;
     }
 
+    /**
+     * 检查已匹配格式的监管端导出时间能否解析为有效的日期时间。
+     *
+     * @param value 格式为 {@code yyyy-MM-dd HH:mm:ss} 的时间字符串
+     * @return 日期和时间可解析时返回 {@code true}
+     */
     private static boolean validateRegulatorReportListExportTime(String value) {
         try {
             LocalDateTime.parse(value.replace(' ', 'T'));
@@ -355,6 +362,12 @@ public final class RegexValidateUtils {
         }
     }
 
+    /**
+     * 检查日期区间的起止日期均有效，且起始日期不晚于结束日期。
+     *
+     * @param value 格式为 {@code yyyy-MM-dd-yyyy-MM-dd} 的日期区间
+     * @return 两个日期均可解析且顺序正确时返回 {@code true}
+     */
     private static boolean validateDateRange(String value) {
         try {
             LocalDate startDate = LocalDate.parse(value.substring(0, 10));
@@ -365,6 +378,12 @@ public final class RegexValidateUtils {
         }
     }
 
+    /**
+     * 检查年月区间的起止月份均有效，且起始月份不晚于结束月份。
+     *
+     * @param value 格式为 {@code yyyy-MM—yyyy-MM} 的年月区间
+     * @return 两个月份均可解析且顺序正确时返回 {@code true}
+     */
     private static boolean validateYearMonthRange(String value) {
         try {
             YearMonth startMonth = YearMonth.parse(value.substring(0, 7));

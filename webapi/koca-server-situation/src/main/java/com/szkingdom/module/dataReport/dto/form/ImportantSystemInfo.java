@@ -4,8 +4,10 @@ import com.szkingdom.koca.core.exception.BizException;
 import com.szkingdom.module.dataReport.annotation.IndicatorCode;
 import com.szkingdom.module.dataReport.dto.form.LevelSon.ProductName;
 import com.szkingdom.module.dataReport.dto.form.LevelSon.ProductNameVersion;
+import com.szkingdom.module.dataReport.util.DictionarySelection;
 import com.szkingdom.module.dataReport.util.RegexValidateUtils;
 import com.szkingdom.module.dataReport.validator.IndicatorValidatable;
+import com.szkingdom.module.dataReport.validator.ReportFieldValidation;
 import io.swagger.v3.oas.annotations.media.Schema;
 import lombok.Data;
 import org.apache.commons.collections4.CollectionUtils;
@@ -32,9 +34,11 @@ public class ImportantSystemInfo implements IndicatorValidatable {
     private String category;
 
     /** 重要信息系统的业务类别 */
-    @IndicatorCode("1060111")
+    @IndicatorCode(value = "1060111", customValueWhenOther = true)
     @Schema(description = "重要信息系统的业务类别")
     private String businessType;
+
+    private String businessTypeValue;
 
     /** 是否是关基 */
     @IndicatorCode("1060103")
@@ -122,9 +126,12 @@ public class ImportantSystemInfo implements IndicatorValidatable {
     private String remoteDrCapacity;
 
     /** 数据备份类型 */
-    @IndicatorCode("1060306")
+    @IndicatorCode(value = "1060306", customValueWhenOther = true)
     @Schema(description = "数据备份类型")
     private String backupType;
+
+    @Schema(description = "数据备份类型自定义的值")
+    private String backupTypeValue;
 
     /** 数据备份频率 */
     @IndicatorCode("1060307")
@@ -357,14 +364,20 @@ public class ImportantSystemInfo implements IndicatorValidatable {
     private String dailyAccountOpenMax2StressTestResult;
 
     /** 漏洞扫描频率 */
-    @IndicatorCode("1060701")
+    @IndicatorCode(value = "1060701", customValueWhenOther = true)
     @Schema(description = "漏洞扫描频率")
     private String vulnScanFrequency;
 
+    @Schema(description = "漏洞扫描频率自定义的值")
+    private String vulnScanFrequencyValue;
+
     /** 渗透测试频率 */
-    @IndicatorCode("1060702")
+    @IndicatorCode(value = "1060702", customValueWhenOther = true)
     @Schema(description = "渗透测试频率")
     private String pentestFrequency;
+
+    @Schema(description = "渗透测试频率自定义的值")
+    private String pentestFrequencyValue;
 
     /** 重要信息系统应急演练 */
     @Schema(description = "重要信息系统应急演练")
@@ -395,7 +408,7 @@ public class ImportantSystemInfo implements IndicatorValidatable {
         requirePresent(critical, "是否是关基");
         requirePresent(realTimeSystem, "是否是实时信息系统");
         requirePresent(protectionLevel, "等级保护级别");
-        validateCertificateNoRequired();
+        validateCertificateNoForSubmit();
         requirePresent(onlineDate, "系统上线日期");
         requirePresent(devMode, "开发模式");
         validateVendorRequired();
@@ -406,6 +419,7 @@ public class ImportantSystemInfo implements IndicatorValidatable {
         requirePresent(mainRoom, "主机房名称");
         validateDisasterRecoveryRequired();
         requirePresent(backupType, "数据备份类型");
+        requireOtherValue(backupType, backupTypeValue, "数据备份类型自定义的值");
         requirePresent(backupFrequency, "数据备份频率");
         requirePresent(backupVerifyFrequency, "备份验证频率");
         requirePresent(backupLevel, "系统备份能力等级");
@@ -429,37 +443,51 @@ public class ImportantSystemInfo implements IndicatorValidatable {
         requirePresent(lastTestDate, "最近一次测试时间");
         validateOrgTypeRequired(orgType);
         requirePresent(vulnScanFrequency, "漏洞扫描频率");
+        requireOtherValue(vulnScanFrequency, vulnScanFrequencyValue, "漏洞扫描频率自定义的值");
         requirePresent(pentestFrequency, "渗透测试频率");
+        requireOtherValue(pentestFrequency, pentestFrequencyValue, "渗透测试频率自定义的值");
     }
 
-    private void validateCertificateNoRequired() {
-        if (isCertificateNoNotRequiredLevel()) {
-            if (StringUtils.isNotBlank(certificateNo)) {
-                throw new BizException("200001", "等级保护级别为一级、未定级时，关联的等级保护备案证书编号不能有值");
+    private void requireOtherValue(String selection, String value, String fieldName) {
+        if (DictionarySelection.hasOther(selection)) {
+            requirePresent(value, fieldName);
+        }
+    }
+
+    public void validateCertificateNoForSubmit() {
+        if (!requiresCertificateNo()) {
+            if (!"无".equals(certificateNo)) {
+                ReportFieldValidation.reject("关联的等级保护备案证书编号", "等级保护级别为一级或未定级时，关联的等级保护备案证书编号必须为“无”");
             }
             return;
         }
         requirePresent(certificateNo, "关联的等级保护备案证书编号");
+        if ("无".equals(StringUtils.trim(certificateNo))) {
+            ReportFieldValidation.reject("关联的等级保护备案证书编号", "请补齐等级保护备案证书编号后再提交");
+        }
     }
 
-    private boolean isCertificateNoNotRequiredLevel() {
-        return "一级".equals(protectionLevel)
-                || "未定级".equals(protectionLevel);
+    public boolean requiresCertificateNo() {
+        String level = StringUtils.trimToEmpty(protectionLevel);
+        return !"一级".equals(level) && !"未定级".equals(level);
     }
 
     private void validateVendorRequired() {
-        if ("联合开发".equals(devMode) || "外包开发".equals(devMode) || "外购".equals(devMode)) {
-            requirePresent(vendorName, "信息技术服务商名称");
+        if (requiresVendor()) {
+            requirePresent("无".equals(StringUtils.trim(vendorName)) ? null : vendorName, "信息技术服务商名称");
             requirePresent(vendorCode, "信息技术服务商统一社会信用代码");
+            return;
         }
-        if ("自主研发".equals(devMode)) {
-            if (!"无".equals(vendorName)) {
-                throw new BizException("200001", "开发模式为自主研发时，信息技术服务商名称只能填写无");
-            }
-            if ( !"无".equals(vendorCode)) {
-                throw new BizException("200001", "开发模式为自主研发时，信息技术服务商统一社会信用代码只能填写无");
-            }
+        if (StringUtils.isNotBlank(devMode) && !"无".equals(vendorName)) {
+            ReportFieldValidation.reject("信息技术服务商名称", "当前开发模式的信息技术服务商名称只能填写无");
         }
+        if (StringUtils.isNotBlank(devMode) && !"无".equals(vendorCode)) {
+            ReportFieldValidation.reject("信息技术服务商统一社会信用代码", "当前开发模式的信息技术服务商统一社会信用代码只能填写无");
+        }
+    }
+
+    private boolean requiresVendor() {
+        return List.of("联合开发", "外包开发", "外购").contains(StringUtils.trimToEmpty(devMode));
     }
 
     private void validateDisasterRecoveryRequired() {
@@ -578,6 +606,7 @@ public class ImportantSystemInfo implements IndicatorValidatable {
         validateLengthIfPresent(remoteDrRoom, "异地灾备机房名称");
         validateLengthIfPresent(remoteDrCapacity, "异地灾备处理能力");
         validateLengthIfPresent(backupType, "数据备份类型");
+        validateLengthIfPresent(backupTypeValue, "数据备份类型自定义的值");
         validateLengthIfPresent(backupFrequency, "数据备份频率");
         validateLengthIfPresent(backupVerifyFrequency, "备份验证频率");
         validateLengthIfPresent(backupLevel, "系统备份能力等级");
@@ -619,11 +648,13 @@ public class ImportantSystemInfo implements IndicatorValidatable {
         validateLengthIfPresent(dailyAccountOpenMax2, "日开户处理量历史最大值（期货市场监控中心-开户系统）");
         validateLengthIfPresent(dailyAccountOpenMax2StressTestResult, "日开户处理量历史最大值压力测试结果（期货市场监控中心-开户系统）");
         validateLengthIfPresent(vulnScanFrequency, "漏洞扫描频率");
+        validateLengthIfPresent(vulnScanFrequencyValue, "漏洞扫描频率自定义的值");
         validateLengthIfPresent(pentestFrequency, "渗透测试频率");
+        validateLengthIfPresent(pentestFrequencyValue, "渗透测试频率自定义的值");
     }
 
     private void validateFormatFieldsIfPresent() {
-        if (!"无".equals(vendorCode)){
+        if (requiresVendor() || !"无".equals(vendorCode)) {
             validateFormatIfPresent(vendorCode, "信息技术服务商统一社会信用代码", "USCC");
         }
         validateFormatIfPresent(onlineDate, "系统上线日期", "DATE_YYYY_MM");
@@ -647,19 +678,19 @@ public class ImportantSystemInfo implements IndicatorValidatable {
 
     private void requirePresent(String value, String fieldName) {
         if (StringUtils.isBlank(value)) {
-            throw new BizException("200001", fieldName + "不能为空");
+            ReportFieldValidation.reject(fieldName, fieldName + "不能为空");
         }
     }
 
     private void requirePresentList(List<String> values, String fieldName) {
         if (CollectionUtils.isEmpty(values)) {
-            throw new BizException("200001", fieldName + "不能为空");
+            ReportFieldValidation.reject(fieldName, fieldName + "不能为空");
         }
     }
 
     private void validateLengthIfPresent(String value, String fieldName) {
         if (StringUtils.isNotBlank(value) && value.length() > 500) {
-            throw new BizException("200001", fieldName + "长度不能超过500");
+            ReportFieldValidation.reject(fieldName, fieldName + "长度不能超过500");
         }
     }
 
@@ -668,7 +699,7 @@ public class ImportantSystemInfo implements IndicatorValidatable {
             return;
         }
         if (!RegexValidateUtils.validate(value, dataFormat)) {
-            throw new BizException("200001", fieldName + "格式不符合要求");
+            ReportFieldValidation.reject(fieldName, fieldName + "格式不符合要求");
         }
     }
 
@@ -691,7 +722,7 @@ public class ImportantSystemInfo implements IndicatorValidatable {
         }
         if (!value.matches("^\\d+\\.\\d{2}%$")
                 || !RegexValidateUtils.validate(value, RegexValidateUtils.TYPE_PERCENTAGE_TWO_DECIMAL_PLACES)) {
-            throw new BizException("200001", fieldName + "格式不符合要求");
+            ReportFieldValidation.reject(fieldName, fieldName + "格式不符合要求");
         }
     }
 

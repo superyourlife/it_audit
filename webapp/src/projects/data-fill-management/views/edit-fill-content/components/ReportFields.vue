@@ -231,7 +231,7 @@
               :id="fieldPath(field)"
               :aria-describedby="viewMode === 'edit' ? helpId(field) : undefined"
               :model-value="inputValue(field)"
-              :disabled="readonly || field.readonly"
+              :disabled="readonly || field.readonly || isLocked(field)"
               :aria-required="showRequired(field)"
               :aria-invalid="Boolean(errors[fieldPath(field)]) || durationPreview(field) === ''"
               :type="field.control === 'textarea' ? 'textarea' : 'text'"
@@ -256,6 +256,16 @@
             <p v-if="viewMode === 'detail' && formatHelp(field)" class="field-help">{{
               formatHelp(field)
             }}</p>
+            <p
+              v-if="
+                field.association === 'CERNO' &&
+                !readonly &&
+                !isLocked(field) &&
+                showRequired(field) &&
+                !options(field).length
+              "
+              class="field-help"
+            >暂无可选的备案证书编号，请先完善「网络安全等级保护」表单。</p>
           </template>
           <FillInstruction
             v-if="viewMode === 'edit' && fieldInstruction(field)"
@@ -297,9 +307,11 @@
     formatDurationPreview,
     formatHelp,
     formatMoney,
+    importantSystemCertificateReadOnly,
     normalizeRectificationAttachment,
     selectedValues,
     textValue,
+    vendorFieldReadOnly,
     type FieldChangePayload,
     type FormDictionaries,
     type FormRecord,
@@ -377,7 +389,13 @@
         : (field.dictionaryCode ?? field.indicatorCode ?? "")
     ] ?? [];
   const fieldOptions = (field: FieldDefinition): FieldOption[] => {
-    // DTO 已明确的枚举优先，避免旧字典重新引入接口不接受的开发模式。
+    if (
+      field.association === "CERNO" &&
+      importantSystemCertificateReadOnly(props.record.protectionLevel)
+    ) {
+      return [{ label: "无", value: "无" }];
+    }
+    // 显式配置的固定选项优先于字典。
     const values = field.choices ?? dictionary(field).map((item) => item.itemName);
     if (field.name === "interaction" && props.interactionDetails) {
       const otherInteractions = props.interactionDetails
@@ -408,8 +426,16 @@
   );
   const isSubsidiaryCompany = (field: FieldDefinition) =>
     props.categoryCode === "1010000" && field.name === "companyName";
+  const isAutomaticVendorField = (field: FieldDefinition) =>
+    props.viewMode === "edit" &&
+    !props.readonly &&
+    vendorFieldReadOnly(props.categoryCode, field.name, props.record);
   const lockedField = (field: FieldDefinition) =>
     props.lockedFields.includes(field.name) ||
+    isAutomaticVendorField(field) ||
+    (field.association === "CERNO" &&
+      (importantSystemCertificateReadOnly(props.record.protectionLevel) ||
+        !props.dictionaries["association:CERNO"])) ||
     (field.association === "CLOUD" && !props.dictionaries["association:CLOUD"]);
   const dateTypeOf = (field: FieldDefinition) =>
     field.format?.includes("RANGE")
@@ -532,6 +558,7 @@
     emit("field-change", { field, record: props.record, value });
   };
   const inputValue = (field: FieldDefinition) => {
+    if (isAutomaticVendorField(field)) return "无";
     const value = textValue(props.record[field.name]);
     return isDurationField(field) ? durationSecondsText(value) : value;
   };
@@ -563,12 +590,10 @@
     }
     if (props.viewMode === "edit" && props.categoryCode === "1060000") {
       if (field.indicatorCode === "1060110") {
-        if (!(props.record.devMode === "自主研发" && text === "无")) {
-          text = text
-            .toUpperCase()
-            .replace(/[^0-9A-HJ-NPQRTUWXY]/g, "")
-            .slice(0, 18);
-        }
+        text = text
+          .toUpperCase()
+          .replace(/[^0-9A-HJ-NPQRTUWXY]/g, "")
+          .slice(0, 18);
       } else if (["1060201", "1060202", "1060203", "1060204"].includes(field.indicatorCode ?? "")) {
         text = text.replace(/\D/g, "").replace(/^0+(?=\d)/, "");
       }

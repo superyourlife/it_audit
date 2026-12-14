@@ -22,9 +22,9 @@ import com.szkingdom.module.dataReport.model.IndicatorData;
 import com.szkingdom.module.dataReport.model.RealtimeIndicatorReportRecord;
 import com.szkingdom.module.dataReport.service.IndicatorDataService;
 import com.szkingdom.module.dataReport.util.DocUtil;
+import com.szkingdom.module.dataReport.util.IndicatorRemark;
 import com.szkingdom.module.dataReport.util.IndicatorReportRecordConvertUtils;
 import com.szkingdom.module.dataReport.util.CryptoAssessmentFormData;
-import com.szkingdom.module.dataReport.util.InternetResourceFormData;
 import com.szkingdom.module.dataReport.util.LevelProtectionFormData;
 import com.szkingdom.module.dataReport.util.RegexValidateUtils;
 import com.szkingdom.module.dataReport.validator.IndicatorValidatable;
@@ -227,32 +227,20 @@ public class IndicatorDataServiceImpl implements IndicatorDataService {
                 continue;
             }
 
-            String suffix = resolveSuffix(code);
-            String remark = StringUtils.isBlank(suffix) ? null : getCustomValue(dto, field, suffix);
             addIndicatorData(
                     indicatorDataList,
                     orgCode,
                     reportYear,
                     reportPeriod,
                     parentId,
-                    code,
+                    indicatorCode,
                     value,
-                    remark,
+                    getFieldRemark(dto, field, indicatorCode),
                     !collectionCodesWithoutIndex.contains(code)
             );
         }
 
         return indicatorDataList;
-    }
-
-    private String resolveSuffix(String code) {
-        if (CUSTOM_VALUE_CODE.contains(code)) {
-            return SUFFIX_VALUE;
-        }
-        if (CUSTOM_REMARK_CODE.contains(code)) {
-            return SUFFIX_REMARK;
-        }
-        return null;
     }
 
     @Override
@@ -337,11 +325,12 @@ public class IndicatorDataServiceImpl implements IndicatorDataService {
             String reportYear,
             String reportPeriod,
             String parentId,
-            String indicatorCode,
+            IndicatorCode indicator,
             Object value,
             String remark,
             boolean appendCollectionIndex
     ) {
+        String indicatorCode = indicator.value();
         if (value instanceof Collection<?> collection) {
             int index = 1;
             for (Object item : collection) {
@@ -354,14 +343,14 @@ public class IndicatorDataServiceImpl implements IndicatorDataService {
                         : indicatorCode;
                 indicatorDataList.add(buildIndicatorData(orgCode, reportYear, reportPeriod, parentId,
                         actualIndicatorCode, formatIndicatorValue(item),
-                        resolveIndicatorRemark(item, remark)));
+                        resolveIndicatorRemark(indicator, item, remark)));
                 index++;
             }
             return;
         }
 
         indicatorDataList.add(buildIndicatorData(orgCode, reportYear, reportPeriod, parentId, indicatorCode,
-                formatIndicatorValue(value), resolveIndicatorRemark(value, remark)));
+                formatIndicatorValue(value), resolveIndicatorRemark(indicator, value, remark)));
     }
 
     /**
@@ -399,12 +388,14 @@ public class IndicatorDataServiceImpl implements IndicatorDataService {
     /**
      * @param dto    DTO对象
      * @param field  指标字段
-     * @param suffix 后缀
-     * @return 自定义指标值
-     * @description: 按照“原字段名 + Value”的约定读取自定义指标值
+     * @param indicator 指标配置
+     * @return 配置的自定义值或备注
      */
-    private String getCustomValue(Object dto, Field field, String suffix) {
-        String customValueFieldName = field.getName() + suffix;
+    private String getFieldRemark(Object dto, Field field, IndicatorCode indicator) {
+        String customValueFieldName = IndicatorRemark.fieldName(field.getName(), indicator);
+        if (customValueFieldName == null) {
+            return null;
+        }
         try {
             Field customValueField = dto.getClass().getDeclaredField(customValueFieldName);
             Object customValue = getFieldValue(dto, customValueField);
@@ -444,11 +435,11 @@ public class IndicatorDataServiceImpl implements IndicatorDataService {
         return String.valueOf(value);
     }
 
-    private String resolveIndicatorRemark(Object value, String defaultRemark) {
+    private String resolveIndicatorRemark(IndicatorCode indicator, Object value, String remark) {
         if (value instanceof DictionaryLevel dictionaryLevel) {
             return dictionaryLevel.getItemName();
         }
-        return defaultRemark;
+        return IndicatorRemark.resolve(indicator, value, remark);
     }
 
     private boolean isEmptyIndicatorValue(Object value) {
@@ -1688,8 +1679,7 @@ public class IndicatorDataServiceImpl implements IndicatorDataService {
             case CATEGORY_CAPITAL_INVESTMENT:
                 return convertSingle(data, orgCode, reportYear, reportPeriod, CapitalInvestmentDTO.class, orgType, validate);
             case CATEGORY_INTERNET_RESOURCE: {
-                InternetResourceInfoDTO resources = objectMapper.convertValue(
-                        InternetResourceFormData.normalize(data), InternetResourceInfoDTO.class);
+                InternetResourceInfoDTO resources = objectMapper.convertValue(data, InternetResourceInfoDTO.class);
                 if (validate) {
                     resources.validate("save", orgType);
                 }
@@ -1757,9 +1747,6 @@ public class IndicatorDataServiceImpl implements IndicatorDataService {
                             dataList.add(buildRelationIndicatorData(
                                     orgCode, reportYear, reportPeriod, itemParentId, childParentId));
                             indicatorData.setParentId(childParentId);
-                            if (!AiModelInfo.isOtherOption(indicatorData.getIndicatorValue())) {
-                                indicatorData.setRemark(null);
-                            }
                         }
                         dataList.add(indicatorData);
                     }
@@ -1865,6 +1852,7 @@ public class IndicatorDataServiceImpl implements IndicatorDataService {
                         if (isEmptyIndicatorValue(value)) {
                             continue;
                         }
+                        String remark = getFieldRemark(system, field, annotation);
                         if ("1060602".equals(annotation.value()) && value instanceof Collection<?> categories) {
                             for (Object category : categories) {
                                 if (isEmptyIndicatorValue(category)) {
@@ -1874,11 +1862,11 @@ public class IndicatorDataServiceImpl implements IndicatorDataService {
                                 dataList.add(buildRelationIndicatorData(
                                         orgCode, reportYear, reportPeriod, parentId, itemParentId));
                                 addIndicatorData(dataList, orgCode, reportYear, reportPeriod,
-                                        itemParentId, annotation.value(), category, null, false);
+                                        itemParentId, annotation, category, remark, false);
                             }
                         } else {
                             addIndicatorData(dataList, orgCode, reportYear, reportPeriod,
-                                    parentId, annotation.value(), value, null, false);
+                                    parentId, annotation, value, remark, false);
                         }
                     }
 
@@ -1892,12 +1880,13 @@ public class IndicatorDataServiceImpl implements IndicatorDataService {
                     for (Map.Entry<String, List<?>> entry : productsByCode.entrySet()) {
                         for (Object product : CollectionUtils.emptyIfNull(entry.getValue())) {
                             String itemParentId = String.valueOf(productRelationCodes.get(entry.getKey()));
-                            List<IndicatorData> productData = new ArrayList<>();
+                            // 产品名称复用注解转换，实际指标编码由产品类别确定。
+                            List<IndicatorData> productData = toIndicatorDataList(
+                                    product, orgCode, reportYear, reportPeriod, itemParentId);
+                            for (IndicatorData name : productData) {
+                                name.setIndicatorCode(entry.getKey());
+                            }
                             if (product instanceof com.szkingdom.module.dataReport.dto.form.LevelSon.ProductNameVersion productVersion) {
-                                if (!isEmptyIndicatorValue(productVersion.getDictValue())) {
-                                    productData.add(buildIndicatorData(orgCode, reportYear, reportPeriod, itemParentId,
-                                            entry.getKey(), productVersion.getDictValue(), productVersion.getActualValue()));
-                                }
                                 if (!isEmptyIndicatorValue(productVersion.getVersion())) {
                                     productData.add(buildIndicatorData(orgCode, reportYear, reportPeriod, itemParentId,
                                             String.valueOf(Integer.parseInt(entry.getKey()) + 1), productVersion.getVersion(), null));
@@ -1907,10 +1896,6 @@ public class IndicatorDataServiceImpl implements IndicatorDataService {
                                             domesticCodeByProductCode.get(entry.getKey()), productVersion.getIsDomestic(), null));
                                 }
                             } else if (product instanceof com.szkingdom.module.dataReport.dto.form.LevelSon.ProductName productName) {
-                                if (!isEmptyIndicatorValue(productName.getDictValue())) {
-                                    productData.add(buildIndicatorData(orgCode, reportYear, reportPeriod, itemParentId,
-                                            entry.getKey(), productName.getDictValue(), productName.getActualValue()));
-                                }
                                 if (!isEmptyIndicatorValue(productName.getIsDomestic())) {
                                     productData.add(buildIndicatorData(orgCode, reportYear, reportPeriod, itemParentId,
                                             domesticCodeByProductCode.get(entry.getKey()), productName.getIsDomestic(), null));

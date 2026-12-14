@@ -52,7 +52,7 @@ public interface IndicatorReportRecordService {
      * 下载填报记录表单数据。
      *
      * @param query 下载查询参数
-     * @return zip 下载文件
+     * @return XLSX 下载文件
      * @throws Exception 下载文件生成失败时抛出异常
      */
     DocUtil.DownloadFile downloadFormData(DownloadFormDataQuery query) throws Exception;

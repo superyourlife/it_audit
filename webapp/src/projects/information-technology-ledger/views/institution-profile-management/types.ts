@@ -57,6 +57,7 @@ export interface AssetQuery {
   visibleCodes?: string[];
 }
 export interface AssetRow {
+  rectificationFileId?: string;
   recordId: number | null;
   orgCode: string;
   reportYear: string;

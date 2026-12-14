@@ -159,6 +159,8 @@ export interface InternetResourceInfoDTO {
 export interface NetDeviceInfo {
   /** 网络设备类型 */
   type: string;
+  /** 网络设备类型自定义的值 */
+  typeValue: string;
   /** 网络设备供应商名称 */
   vendor: string;
   /** 网络设备供应商名称自定义值 */
@@ -172,6 +174,7 @@ export interface NetDeviceInfo {
 export interface NetworkSecurityProductInfo {
   /** 网络安全产品类型 */
   networkSecurityType: string;
+  networkSecurityTypeValue?: string;
   /** 网络安全产品供应商名称 */
   networkSecurityVendor: string;
   /** 网络安全产品供应商名称自定义值 */
@@ -185,6 +188,7 @@ export interface NetworkSecurityProductInfo {
 export interface EndpointSecurityProductInfo {
   /** 主机/终端安全产品类型 */
   endpointSecurityType: string;
+  endpointSecurityTypeValue?: string;
   /** 主机/终端安全产品供应商名称 */
   endpointSecurityVendor: string;
   /** 主机/终端安全产品供应商名称自定义值 */
@@ -198,6 +202,7 @@ export interface EndpointSecurityProductInfo {
 export interface DataSecurityProductInfo {
   /** 数据安全产品类型 */
   dataSecurityType: string;
+  dataSecurityTypeValue?: string;
   /** 数据安全产品供应商名称 */
   dataSecurityVendor: string;
   /** 数据安全产品供应商名称自定义值 */
@@ -211,6 +216,7 @@ export interface DataSecurityProductInfo {
 export interface DevelopmentSecurityProductInfo {
   /** 开发安全产品类型 */
   developmentSecurityType: string;
+  developmentSecurityTypeValue?: string;
   /** 开发安全产品供应商名称 */
   developmentSecurityVendor: string;
   /** 开发安全产品供应商名称自定义值 */
@@ -224,6 +230,7 @@ export interface DevelopmentSecurityProductInfo {
 export interface CloudSecurityProductInfo {
   /** 云安全产品类型 */
   cloudSecurityType: string;
+  cloudSecurityTypeValue?: string;
   /** 云安全产品供应商名称 */
   cloudSecurityVendor: string;
   /** 云安全产品供应商名称自定义值 */
@@ -237,6 +244,7 @@ export interface CloudSecurityProductInfo {
 export interface ApplicationSecurityProductInfo {
   /** 应用安全产品类型 */
   applicationSecurityType: string;
+  applicationSecurityTypeValue?: string;
   /** 应用安全产品供应商名称 */
   applicationSecurityVendor: string;
   /** 应用安全产品供应商名称自定义值 */
@@ -250,6 +258,7 @@ export interface ApplicationSecurityProductInfo {
 export interface SecurityManagementOperationProductInfo {
   /** 安全管理和运营产品类型 */
   securityManagementOperationType: string;
+  securityManagementOperationTypeValue?: string;
   /** 安全管理和运营产品供应商名称 */
   securityManagementOperationVendor: string;
   /** 安全管理和运营产品供应商名称自定义值 */
@@ -263,6 +272,7 @@ export interface SecurityManagementOperationProductInfo {
 export interface SecurityServiceInfo {
   /** 安全服务类型 */
   securityServiceType: string;
+  securityServiceTypeValue?: string;
   /** 安全服务供应商名称 */
   securityServiceVendor: string;
   /** 安全服务供应商名称自定义值 */
@@ -328,6 +338,7 @@ export interface ImportantSystemInfo {
   category: string;
   /** 重要信息系统的业务类别 */
   businessType: string;
+  businessTypeValue?: string;
   /** 是否是关基 */
   critical: string;
   /** 是否是实时信息系统 */
@@ -364,6 +375,8 @@ export interface ImportantSystemInfo {
   remoteDrCapacity: string;
   /** 数据备份类型 */
   backupType: string;
+  /** 数据备份类型自定义的值 */
+  backupTypeValue: string;
   /** 数据备份频率 */
   backupFrequency: string;
   /** 备份验证频率 */
@@ -458,8 +471,12 @@ export interface ImportantSystemInfo {
   dailyAccountOpenMax2StressTestResult: string;
   /** 漏洞扫描频率 */
   vulnScanFrequency: string;
+  /** 漏洞扫描频率自定义的值 */
+  vulnScanFrequencyValue: string;
   /** 渗透测试频率 */
   pentestFrequency: string;
+  /** 渗透测试频率自定义的值 */
+  pentestFrequencyValue: string;
   /** 重要信息系统应急演练 */
   emergencyDrill: EmergencyDrillInfo[];
 }
@@ -545,6 +562,7 @@ export interface DataInteractionInfo {
 export interface ImportantDataInfo {
   /** 数据名称 */
   name: string;
+  nameValue?: string;
   /** 数据分类 */
   category: string;
   /** 数据总量（GB） */
@@ -661,6 +679,7 @@ export interface ChangePlanDTO {
   critical: string;
   /** 变更类型 */
   type: string;
+  typeValue?: string;
   /** 变更内容 */
   content: string;
   /** 计划变更时间 */
@@ -672,6 +691,7 @@ export interface ChangeRecordDTO {
   yearStartPlannedChange: string;
   /** 重大变更类型 */
   type: string;
+  typeValue?: string;
   /** 变更信息系统名称 */
   name: string;
   /** 重大变更原因及情况概述 */

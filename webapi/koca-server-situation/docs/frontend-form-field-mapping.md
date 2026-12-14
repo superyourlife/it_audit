@@ -1,6 +1,6 @@
 # 填报表单编码与字段映射
 
-更新日期为 2026-12-04。本文以基金公司为主要填报场景，并注明其他机构专属字段的适用范围。
+更新日期为 2026-12-08。本文以基金公司为主要填报场景，并注明其他机构专属字段的适用范围。
 
 本文件用于前端表单开发、保存参数组装和查询结果回显。
 以当前后端 `SaveVo`、`DataReportCategoryConstants`、表单 DTO 为字段依据，
@@ -38,7 +38,9 @@ interface SaveFormRequest<T> {
   categoryCode: string;
   categoryName: string;
   data: T;
-  noticeId: string | null;
+  noticeId?: string | null;
+  title?: string;
+  reportYear?: string;
 }
 ```
 
@@ -47,15 +49,27 @@ interface SaveFormRequest<T> {
 | `categoryCode` | 表单代码 | `string` | 后端 `@NotBlank`；取下方当前表单编码 |
 | `categoryName` | 一级分类名称 | `string` | 与当前表单对应；Schema 标记必填，但未加 `@NotBlank` |
 | `data` | 当前表单的指标数据 | 对象或数组 | 按表单映射组装原生 JSON，不要 `JSON.stringify(data)` |
-| `noticeId` | 通知ID | `string \| null` | 当前前端封装把 `null` 转成 `""`；实时更新通知ID为空 |
+| `noticeId` | 通知ID | `string \| null` | 主动报送时可省略或传空值，年度报送时必须传非空的通知ID |
+| `title` | 标题 | `string` | 首次主动报送必传，最长 64 个字符 |
+| `reportYear` | 报送年度 | `string` | 首次主动报送必传，格式为 `yyyy`，例如 `"2026"` |
 
-人员投入保存示例：
+主动报送保存时，如果 `noticeId` 为空，前端调用 `GET /api/data-report/data/needCreateRealtimeTask` 判断是否需要新建任务。
+
+| 保存场景 | 前端传参 | 后端处理 |
+| --- | --- | --- |
+| 首次主动报送（接口返回 `true`） | 省略 `noticeId` 或传空值，必须传 `title` 和 `reportYear` | 生成新的 `noticeId` |
+| 非首次主动报送 | 可传已有的 `noticeId`，可省略 `title` 和 `reportYear` | `noticeId` 为空时查询已有主动报送任务的 `noticeId` |
+| 年度报送 | 必须传当前任务的非空 `noticeId`，可省略 `title` 和 `reportYear` | 按传入的 `noticeId` 保存 |
+
+当前前端保存封装会将省略或为 `null` 的 `noticeId` 转成 `""`。
+
+以下是年度报送中的人员投入保存示例。
 
 ```json
 {
   "categoryCode": "1020100",
   "categoryName": "人员投入",
-  "noticeId": "",
+  "noticeId": "12345",
   "data": {
     "employees": "500",
     "itEmployees": "65",
@@ -70,8 +84,7 @@ interface SaveFormRequest<T> {
 
 注意：
 
-- 当前控制器保存参数是 `SaveVo`，不是仍留在工程中的旧 `SaveIndicatorVo`。
-  旧类的 `reportYear` 和旧表单编码说明不能直接套用到当前保存接口。
+- 保存接口的请求类型为 `SaveVo`。
 - `orgType = "基金公司"` 是后端校验使用的机构上下文，不需要给每个业务 DTO 添加 `orgType`。
   机构基本信息 DTO 自身的 `orgType` 字段除外。
 - “保存”与“提交审核”不同：保存执行格式、长度和部分联动校验，提交进一步检查必填。
@@ -165,7 +178,7 @@ data：`StaffInput`；单对象；DTO：[StaffInput.java](../src/main/java/com/s
 
 - `employees` 提交必填且为正整数字符串；`itEmployees`、`securityEmployees`、`outsourcingEmployees`、`trainingCount` 提交必填且为非负整数字符串。
 - `itEmployees = "0"` 时 `itEmployeesRemark` 必填；`securityEmployees = "0"` 时 `securityEmployeesRemark` 必填，保存时也会校验。
-- 备注字段无独立指标码，但属于 JSON 参数，不可省略其条件输入能力。
+- 备注字段是独立 JSON 属性。对应人数为 `"0"` 时，指标转换写入原指标 `1020102` 或 `1020103` 的 `remark`，Excel 在人数列后展示备注。
 
 <a id="form-1020200"></a>
 
@@ -243,14 +256,14 @@ data：`CapitalInvestmentDTO`；单对象；DTO：[CapitalInvestmentDTO.java](..
 | `data.lastYearNetProfit` | 年度净利润（万元） | `string` | `1030102` | - | - |
 | `data.lastYearOperatingIncome` | 年度营业收入（万元） | `string` | `1030103` | - | - |
 | `data.lastYearNetworkSecurityInvestment` | 年度网络安全投入（万元） | `string` | `1030104` | - | - |
-| `data.lastYearNetworkSecurityInvestmentRemark` | 年度网络安全投入（万元）-备注 | `string` | `1030104` | - | - |
+| `data.lastYearNetworkSecurityInvestmentRemark` | 年度网络安全投入（万元）-备注 | `string` | - | - | - |
 | `data.itAssetTotalValue` | IT资产总值（万元） | `string` | `1030105` | - | - |
 
 **提交与格式要点**
 
 - 五个金额字段提交必填；金额均为恰好两位小数的字符串，净利润允许负数，其他金额不允许负数。
 - 两个备注字段只有对应金额为 `"0.00"` 时才能有值；非零金额时必须为空。
-- 资金单位为万元。网络安全投入备注与金额的重复指标码见待确认项，不影响 JSON 字段必须分开。
+- 资金单位为万元。对应金额为 `"0.00"` 时，指标转换写入原指标 `1030101` 或 `1030104` 的 `remark`，Excel 在金额列后展示备注。
 
 <a id="form-1120100"></a>
 
@@ -312,7 +325,6 @@ data：`InternetResourceInfoDTO`；单对象；DTO：[InternetResourceInfoDTO.ja
 
 - 两组明细分别维护，允许条数不同，空列表提交为 `[]`。每个地址、地址备注和域名长度最多 500 字。
 - 地址备注填报说明为「如有互联网出口地址备注信息，请填写」。
-- 历史记录回显和下载时按原顺序拆分为两个列表，原字符串域名作为一个完整条目读取。
 - 下载生成同一工作簿内的「互联网出口地址」和「互联网主域名」两个工作表。
 
 ```json
@@ -336,6 +348,7 @@ data：`List<NetDeviceInfo>`；数组；DTO：[NetDeviceInfo.java](../src/main/j
 | 字段路径 | 字段名称 | TypeScript 类型 | 指标编码 | 字典代码 | 字典代码有无父级 |
 | --- | --- | --- | --- | --- | --- |
 | `data[].type` | 网络设备类型 | `string` | `1120401` | `NETWORK_DEVICE_TYPE` | 无 |
+| `data[].typeValue` | 网络设备类型自定义的值 | `string` | - | - | - |
 | `data[].vendor` | 网络设备供应商名称 | `string` | `1120402` | `NETWORK_DEV_VENDOR` | 无 |
 | `data[].vendorValue` | 网络设备供应商名称自定义值 | `string` | - | - | - |
 | `data[].creditCode` | 网络设备供应商统一社会信用代码 | `string` | `1120403` | - | - |
@@ -344,6 +357,7 @@ data：`List<NetDeviceInfo>`；数组；DTO：[NetDeviceInfo.java](../src/main/j
 **提交与格式要点**
 
 - 每条 `type`、`vendor` 提交必填。
+- 网络设备类型选择“其他”时显示 `typeValue`，自定义值最多 500 字，提交必填。取消选择会清空自定义值，指标转换将有效值写入 `1120401` 的 `remark`，Excel 在网络设备类型后追加一列。
 - `vendor = "其他"` 时显示 `creditCode`，`vendorValue`、`creditCode` 和 `isDomestic` 提交必填。信用代码有值时按 18 位 USCC 字符集校验，切换供应商时清空当前行的信用代码和 `isDomestic`。
 
 <a id="form-1120500"></a>
@@ -438,6 +452,7 @@ data：`List<ImportantSystemInfo>`；数组；DTO：[ImportantSystemInfo.java](.
 | `data[].remoteDrRoom` | 异地灾备机房名称 | `string` | `1060304` | - | - |
 | `data[].remoteDrCapacity` | 异地灾备处理能力 | `string` | `1060305` | - | - |
 | `data[].backupType` | 数据备份类型 | `string` | `1060306` | `DATA_BACKUP_TYPE` | 无 |
+| `data[].backupTypeValue` | 数据备份类型自定义的值 | `string` | - | - | - |
 | `data[].backupFrequency` | 数据备份频率 | `string` | `1060307` | `BACKUP_FREQ` | 无 |
 | `data[].backupVerifyFrequency` | 备份验证频率 | `string` | `1060308` | `BACKUP_FREQ` | 无 |
 | `data[].backupLevel` | 系统备份能力等级 | `string` | `1060309` | `SYS_BACKUP_CAP_LEVEL` | 无 |
@@ -504,7 +519,9 @@ data：`List<ImportantSystemInfo>`；数组；DTO：[ImportantSystemInfo.java](.
 | `data[].dailyAccountOpenMax2` | 日开户处理量历史最大值-（期货市场监控中心-开户系统） | `string` | `1060627` | - | - |
 | `data[].dailyAccountOpenMax2StressTestResult` | 日开户处理量历史最大值压力测试结果-（期货市场监控中心-开户系统） | `string` | `1060628` | - | - |
 | `data[].vulnScanFrequency` | 漏洞扫描频率 | `string` | `1060701` | `SEC_CHECK_FREQ` | 无 |
+| `data[].vulnScanFrequencyValue` | 漏洞扫描频率自定义的值 | `string` | - | - | - |
 | `data[].pentestFrequency` | 渗透测试频率 | `string` | `1060702` | `SEC_CHECK_FREQ` | 无 |
+| `data[].pentestFrequencyValue` | 渗透测试频率自定义的值 | `string` | - | - | - |
 | `data[].emergencyDrill` | 重要信息系统应急演练 | `EmergencyDrillInfo[]` | - | - | - |
 | `data[].emergencyDrill[].drillDate` | 应急演练时间 | `string` | `1060801` | - | - |
 | `data[].emergencyDrill[].drillScope` | 应急演练场景范围 | `string` | `1060802` | `EMER_DRILL_SCENE` | 无 |
@@ -513,10 +530,13 @@ data：`List<ImportantSystemInfo>`；数组；DTO：[ImportantSystemInfo.java](.
 **提交与格式要点**
 
 - 基金公司提交时主要必填：`name`、`category`、`businessType`、`critical`、`realTimeSystem`、`protectionLevel`、`onlineDate`、`devMode`、四个变更次数、`mainRoom`、备份类型/频率/验证频率/等级、六个RTO/RPO、`cloudVendor`、两类日志留存、`tradingSettlement`、`stressTestCount`、`lastTestDate`、两类安全检查频率。
+- 数据备份类型为多选，提交逗号分隔的字典项名称字符串，例如 `"全量,其他"`。指标转换将该字符串写入一条 `1060306` 记录。
+- 数据备份类型包含“其他”，或任一安全检查频率选择“其他”时，显示对应的 `Value` 字段。自定义值最多 500 字，提交必填，取消选择时清空。指标转换将有效值写入对应指标的 `remark`，Excel 在各原指标列后追加自定义值列。
 - `tradingSettlement` 为“是”时，`systemCategories` 提交必填且不能为空数组；为其他值时不强制。
 - `businessType` 为重要信息系统的业务类别，最多500字符，与系统类别 `category` 分别填报。
-- `protectionLevel` 为“一级”或“未定级”时 `certificateNo` 必须空，其他级别提交必填。
-- 联合开发、外包开发、外购时服务商名称及代码提交必填；自主研发规则存在冲突，见待确认项。
+- `protectionLevel` 为“一级”或“未定级”时，`certificateNo` 自动填“无”并只读。二级至五级须从备案证书编号候选中选择一项才能提交。
+- 开发模式 `1060108` 取 `DEV_MODE` 字典，字典值为「完全自主开发」「核心自主开发」「引进后自主开发」「联合开发」「外包开发」「外购」。
+- 选择「联合开发」「外包开发」或「外购」时，服务商名称（`1060109`）和统一社会信用代码（`1060110`）提交必填，信用代码按 USCC 校验。选择其他模式时，前端将两项自动填为「无」，后端提交校验要求两项均为「无」。
 - 日期 `onlineDate`、`lastTestDate` 为 `yyyy-MM`，次数为非负整数。
 - 业务日志和系统日志留存时间以月为单位，永久留存填 `-1` 并原样保存。非负月数最多可填两位小数，前端保存时补足两位。
 - 填写同城/异地灾备机房时，对应处理能力提交必填；能力使用 `"80.00%"` 这样的两位百分数字符串，允许 `"无"`。
@@ -530,10 +550,11 @@ data：`List<ImportantSystemInfo>`；数组；DTO：[ImportantSystemInfo.java](.
 
 **关联查询**
 
-通过 `IndicatorDataController.getReportData` 调用 `POST /api/data-report/data/getReportData`。请求的 `categoryCode` 为当前表单 `1060000`，同时传当前 `noticeId`（实时入口为空字符串）及页面 `orgCode`。前端取返回的名称列表作为候选项。
+通过 `IndicatorDataController.getReportData` 调用 `POST /it-situation/api/data-report/data/getReportData`。请求的 `categoryCode` 为当前表单 `1060000`。证书编号查询仅在有通知时传 `noticeId`，优先从当前机构包含等保表单的通知中读取最新编号。无有效编号时返回空列表，页面提示先完善等保表单。
 
 | 指标编码 | 填报字段 | `queryType` | 来源表单和字段 |
 | --- | --- | --- | --- |
+| `1060106` | 关联的等级保护备案证书编号 `certificateNo` | `CERNO` | [网络安全等级保护 `2010100`](#form-2010100)的 `data.levelProtectionSystems[].filingCertificateNo` |
 | `1060301` | 主机房名称 `mainRoom` | `ZJF` | [机房 `1120100`](#form-1120100)的机房名称 `data[].roomName` |
 | `1060302` | 同城灾备机房名称 `localDrRoom` | `TCZB` | [机房 `1120100`](#form-1120100)的机房名称 `data[].roomName` |
 | `1060304` | 异地灾备机房名称 `remoteDrRoom` | `DYZB` | [机房 `1120100`](#form-1120100)的机房名称 `data[].roomName` |
@@ -559,7 +580,8 @@ data：`List<WebsiteDTO>`；数组；DTO：[WebsiteDTO.java](../src/main/java/co
 **提交与格式要点**
 
 - `url`、`devMode`、`tamperProofVendorName`、`tamperProofVendorCode` 提交必填。
-- 开发模式为整体外包、部分外包时服务商名称、代码必填；自主研发时名称只能空或“无”，代码只能“无”。
+- 开发模式 `1080102` 取与重要信息系统相同的 `DEV_MODE` 字典。选择「联合开发」「外包开发」或「外购」时，服务商名称（`1080103`）和统一社会信用代码（`1080104`）提交必填，信用代码按 USCC 校验。选择其他模式时，前端将两项自动填为「无」，后端提交校验要求两项均为「无」。
+- 已保存的门户网站记录使用旧值「整体外包」或「部分外包」时，仍按外包模式校验服务商信息。新填报的可选项取自字典。
 - 防篡改供应商代码为“自建”或“无”时跳过 USCC 校验，其他非空代码按 USCC 校验。
 - 当前 DTO 没有 URL 格式校验；前端仍应按真实网址需求提供适当输入约束。
 
@@ -601,7 +623,7 @@ data：`List<AiModelInfo>`；数组；DTO：[AiModelInfo.java](../src/main/java/
 - `securityAssessmentDone` 提交必填。选择“是”时，评估机构名称（`evaluationOrg`）、评估时间（`evaluationDate`）和评估结论（`evaluationResult`）提交必填。
 - 评估机构统一社会信用代码（`evaluationOrgCode`）选填，填写后按 USCC 格式校验。
 - 建设模式为“合作开发”或“外购”时，`isDomestic`（是否国产）提交必填。
-- 自研时服务商名称只能空或“无”，代码为“无”；合作开发、外购时名称提交必填且代码按 USCC 校验。
+- 建设模式 `1090102` 取 `BUILD_MODE` 字典。选择「自研」时，前端将服务商名称（`1090103`）和统一社会信用代码（`1090112`）自动填为「无」。后端允许自研时名称为空或「无」，信用代码要求为「无」。选择「合作开发」或「外购」时，名称提交必填，信用代码按 USCC 校验。
 - 主要功能或应用场景包含“其他”时，对应的 `mainFunctionValue` 或 `scenarioValue` 提交必填。
 - `tradingExecution = "是"` 时 `customerCount` 提交必填且为正整数字符串；否则该字段必须空。
 - `filed = "是"` 时 `filingNo`、`filingDate` 必填；否则二者必须空。
@@ -694,7 +716,7 @@ data：`List<CryptoAssessmentDTO>`；数组；DTO：[CryptoAssessmentDTO.java](.
 - 编辑表单时通过 `IndicatorDataController.getReportData` 调用 `POST /api/data-report/data/getReportData`，传 `queryType: "LEVEL3"`、`categoryCode: "2010200"` 及当前 `noticeId`、`orgCode`。接口筛选 `data.levelProtectionSystems[].classificationLevel`，返回去重后的非空 `filedSystemName` 列表。名单为空时无需填报。
 - 前端按名单生成评估行并回显同名系统已有的评估内容。`systemName` 由名单带入并只读，每行提交必填、最多500字符。
 - `assessmentDone` 使用 `CRYPTO_ASSESSMENT` 字典单选，保存字典项名称，提交必填，最多500字符。
-- 评估机构、结果、时间默认隐藏。选择「测评机构出具针对系统的商用密码应用安全性评估报告」或「将评估报告报密码局备案」时显示，提交时三项必填。切换评估情况时清空本行三项明细。
+- 评估机构、结果、时间默认隐藏。选择「完成系统商用密码评估，测评机构出具针对系统的商用密码应用安全性评估报告」或「将评估报告报密码局备案」时显示，提交时三项必填。切换评估情况时清空本行三项明细。
 - 其他状态的三项明细不保存，Excel 对应列留空，指标转换省略 `2010203` 至 `2010205`。
 - 评估机构、日期最多500字符，结果最多100字符；填写日期时，保存和提交均使用 `yyyy-MM`。
 
@@ -879,7 +901,8 @@ data：`List<WarnNoticeAttachmentDto>`；数组；DTO：[WarnNoticeAttachmentDto
 | 重要系统 | `drillDate`、`drillScope` 等平铺字段 | 当前为 `emergencyDrill[]`，包含 `drillScopeValue` |
 | 重要系统 | 未提供 `systemCategories` | 当前为 `string[]`；`tradingSettlement` 为“是”时提交非空；它与基本信息中的 `category` 不是同一字段 |
 | 重要系统 | 最近测试日期仅在次数大于0时必填 | 当前 DTO 提交时无条件要求 `lastTestDate`；应与后端统一口径，不能只按旧前端规则隐藏 |
-| 重要系统 | 开发模式仍用整体外包、部分外包 | 当前 `validateVendorRequired()` 判断联合开发、外包开发、外购、自主研发，与旧前端选项不一致 |
+| 重要系统、门户网站 | 开发模式使用各表单写死的选项 | `1060108`、`1080102` 共用 `DEV_MODE` 字典，并按开发模式联动校验服务商信息 |
+| 人工智能模型 | 建设模式使用前端写死的选项 | `1090102` 使用 `BUILD_MODE` 字典，选择「自研」时服务商名称和信用代码自动填「无」 |
 | 人工智能模型 | 安全评估提供是否开展、评估机构、时间和结论 | 选择开展安全评估时，机构、时间和结论提交必填，评估机构统一社会信用代码（`1090205`）选填 |
 | 商用密码应用安全评估 | 旧版仅有是否开展、机构、结果、时间四个字段 | `systemName`（`2010201`）取等保三级及以上的非空系统名称，有系统名单时才填报。评估情况（`2010202`）使用 `CRYPTO_ASSESSMENT` 字典，选择出具报告或报密码局备案时显示机构、结果、时间并要求提交 |
 | 重要及核心数据 | 平铺 `systemName`、`protectionLevel` | 当前为 `storageSystems[]`；新增 `riskAssessmentOrgCode` |
@@ -891,15 +914,10 @@ data：`List<WarnNoticeAttachmentDto>`；数组；DTO：[WarnNoticeAttachmentDto
 
 以下为当前源码中仍需确认的事项。
 
-1. **重要系统自主研发的供应商代码规则冲突。** 提交分支要求 `vendorCode = "无"`，
-   但通用格式校验仍无条件按 `USCC` 检查非空 `vendorCode`；
-   当前自研提交场景不能仅靠填数据满足两者，应与后端确认。
-2. **资金备注与金额共用指标码。** `lastYearNetworkSecurityInvestmentRemark` 和金额字段
-   都标注 `1030104`。本文保留源码原值；JSON 属性仍必须分开，禁止用指标码作为唯一字段键去重。
-3. **机构类型校验同名参数。** `OrgBasicInfoDTO.validate(String type, String orgType)`
+1. **机构类型校验同名参数。** `OrgBasicInfoDTO.validate(String type, String orgType)`
    内的 `requirePresent(orgType, ...)` 使用传入参数，而非显式 `this.orgType`；
    不应把它误读为已经对 JSON 中的同名字段做了完整校验。
-4. **历史兼容路径仍在。** 后端常量/部分转换逻辑保留 `1020000`、`1110000`、`2080000`，
+2. **历史兼容路径仍在。** 后端常量/部分转换逻辑保留 `1020000`、`1110000`、`2080000`，
    前端也保留多处旧映射；本文的新映射不代表兼容转换链已经逐项联调通过。
 
 ## 8. 联调与来源
@@ -907,13 +925,42 @@ data：`List<WarnNoticeAttachmentDto>`；数组；DTO：[WarnNoticeAttachmentDto
 - 后端字典按当前 `categoryCode` 查询。涉及机构专属字典时携带实际 `orgCode`。
 - 标注为前端固定“是”或“否”的字段直接使用前端 `choices` 中的两个字符串，选项无需查询后端字典。
 - `DictionaryLevel` 传 `itemName`、`parentItemName` 对象，不只传名称字符串。
-- `其他` 选项对应的补充输入必须写入该 DTO 的实际自定义字段；
-  不统一猜测为 `${field}Value`，例如产品明细使用的是 `actualValue`。
+- “其他”选项的补充输入写入 DTO 的自定义值字段，例如产品明细的 `actualValue`。
+  标注 `customValueWhenOther = true` 的字段在选中“其他”时把自定义值写入指标 `remark` 并展示在 Excel。
+  多选按选项拆行时，只有“其他”所在的指标行写入自定义值。
 - 关基保护评估是否适用由实际机构状态决定，不能根据“基金公司”三个字直接推断必须填或不填。
 - 已有 [19类测试数据索引](../test-data/fund-company/README.md)、
   [完整样例](../test-data/fund-company/samples.md)、
   [按表单编码汇总JSON](../test-data/fund-company/all-by-category.json) 可用于字段组装参考。
   使用样例中的 `2020100` 数据时，按[年度重大变更计划](#form-2020100)的单月格式填写 `period`。
+
+### 全量导入模板的「是／否」列
+
+全量模板使用 `D_037` 作为 Excel 下拉列表名称。下表的直接映射字段在线上表单使用固定选项 `choices: ["是", "否"]`，保存值为字符串「是」或「否」。字段明细中的后端字典代码保持 `-`。
+
+| Sheet | 列 | 填报项 | 指标编码 | 保存字段 |
+| --- | --- | --- | --- | --- |
+| 表 1 | H | 是否有科技子公司 | `1010108` | `data.haveSub` |
+| 表 1 | J | 网络安全等级保护是否覆盖公司所有信息系统 | `2010101` | `data.coversAllInformationSystems` |
+| 表 1 | L | 报告期内是否参加攻防演习 | `2010406` | `data.participated` |
+| 表 6.1 | F | 是否是关基 | `1060103` | `data[].critical` |
+| 表 6.1 | G | 是否是实时信息系统 | `1060104` | `data[].realTimeSystem` |
+| 表 6.6 | B | 是否属于交易结算类系统 | `1060601` | `data[].tradingSettlement` |
+| 表 8 | M | 是否涉及交易执行 | `1090108` | `data[].tradingExecution` |
+| 表 8 | P | 是否开展安全评估 | `1090201` | `data[].securityAssessmentDone` |
+| 表 8 | U | 是否已向监管部门备案 | `1090301` | `data[].filed` |
+| 表 9 | J | 是否对外提供给其他数据处理者 | `1100205`（派生） | `data[].interactionDetails[].interaction` |
+| 表 9 | L | 是否委托其他数据处理者处理 | `1100205`（派生） | `data[].interactionDetails[].interaction` |
+| 表 9 | N | 是否与其他数据处理者共同处理 | `1100205`（派生） | `data[].interactionDetails[].interaction` |
+| 表 9 | P | 是否涉及数据出境 | `1100301` | `data[].exportSecurityAssessmentFiled` |
+| 表 9 | R | 是否开展数据安全风险评估 | `1100401` | `data[].riskAssessmentDone` |
+| 表 10.1 | B | 是否为关键信息基础设施 | `2020102` | `data[].critical` |
+| 表 10.2 | A | 是否是年初计划变更事项 | `2020208` | `data[].yearStartPlannedChange` |
+| 表 10.2 | G | 是否紧急变更 | `2020205` | `data[].emergency` |
+
+表 9 的 J、L、N 是模板用于组装 `interactionDetails` 的三个开关，共用指标 `1100205`。每个值为「是」的开关生成一条对应交互类型的明细，`interaction` 取 `DATA_PROC_INTERACT` 的条目名称，`otherDataProcessor`（`1100206`）分别取相邻的 K、M、O 列。三项均明确为「否」时，组装一条「无交互」明细，其他数据处理者留空。
+
+「是否国产」在线上也使用固定选项「是」「否」。模板中的对应属地列使用 `D_051`，填「国内」或「国外」，具体转换见[导入字典值校验](data-report-import-sheet-ranges.md#字典值校验)。
 
 主要源码：
 
