@@ -29,6 +29,8 @@ public class SecurityOrgAiModelRatioMetricHandler extends AbstractSecurityOrgTre
     static final String MODEL_NAME_CODE = "1090101";
     /** 1090108 是否涉及交易执行（是 / 否）。 */
     static final String TRADING_EXECUTION_CODE = "1090108";
+    /** 1090105 应用场景（多选，第 5 版按选项拆成子实例）。 */
+    static final String SCENE_CODE = "1090105";
     static final String ASSESSMENT_GROUP = "1090200";
     static final String ASSESSED_CODE = "1090201";
 
@@ -59,7 +61,7 @@ public class SecurityOrgAiModelRatioMetricHandler extends AbstractSecurityOrgTre
     @Override
     protected List<String> sourceCodes() {
         // 1090200 用来取回“模型 → 安全评估子实例”的关联行（如果填报端是这么存的）。
-        return List.of(MODEL_NAME_CODE, TRADING_EXECUTION_CODE, "1090105", ASSESSED_CODE, ASSESSMENT_GROUP);
+        return List.of(MODEL_NAME_CODE, TRADING_EXECUTION_CODE, SCENE_CODE, ASSESSED_CODE, ASSESSMENT_GROUP);
     }
 
     /** {@inheritDoc} */
@@ -75,8 +77,21 @@ public class SecurityOrgAiModelRatioMetricHandler extends AbstractSecurityOrgTre
             : Outcome.of(outcome.getRawValue(), outcome.getDescription(), matched);
     }
 
+    /**
+     * 交易执行标志为是，或应用场景包含“交易执行”。
+     *
+     * <p>1090105 应用场景是多选：第 5 版填报每个选项一条关联行（如 109010501）挂在模型下，选项值记在该子实例上；
+     * 旧数据直接把逗号分隔的值写在模型实例上。两种存储都读。</p>
+     */
     public static boolean isHighRisk(SecurityOrgInstanceTree.Instance model) {
-        return isYes(model.value(TRADING_EXECUTION_CODE)) || tokens(model.value("1090105")).contains("交易执行");
+        return isYes(model.value(TRADING_EXECUTION_CODE)) || scenes(model).contains("交易执行");
+    }
+
+    /** 模型的全部应用场景选项：模型上的旧值 + 1090105 子实例上的值。 */
+    static List<String> scenes(SecurityOrgInstanceTree.Instance model) {
+        List<String> scenes = new java.util.ArrayList<>(tokens(model.value(SCENE_CODE)));
+        model.children(SCENE_CODE).forEach(child -> scenes.addAll(tokens(child.value(SCENE_CODE))));
+        return scenes;
     }
 
     private static boolean isAssessed(SecurityOrgInstanceTree.Instance model) {

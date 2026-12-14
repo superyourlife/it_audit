@@ -73,6 +73,32 @@ class SecurityOrgDetailPhase2MetricHandlerTest {
         assertNull(value(handler, "ORG2", SecurityOrgAiModelRatioMetricHandler.HIGH_RISK_TARGET));
     }
 
+    /** 第 5 版 1090105 多选按选项拆成子实例（109010501 挂在模型下），子实例上的“交易执行”也算高风险。 */
+    @Test
+    void aiHighRiskReadsSceneSubInstances() {
+        SecurityOrgAiModelRatioMetricHandler handler = new SecurityOrgAiModelRatioMetricHandler(realtime(
+            row("ORG1", "1090101", "109000001", "模型A"), row("ORG1", "1090108", "109000001", "否"),
+            link("ORG1", "109000001", "109010501"), row("ORG1", "1090105", "109010501", "合规管理"),
+            link("ORG1", "109000001", "109010502"), row("ORG1", "1090105", "109010502", "交易执行"),
+            row("ORG1", "1090101", "109000002", "模型B"), row("ORG1", "1090108", "109000002", "否"),
+            link("ORG1", "109000002", "109010503"), row("ORG1", "1090105", "109010503", "客户营销")));
+
+        assertEquals("50", value(handler, "ORG1", SecurityOrgAiModelRatioMetricHandler.HIGH_RISK_TARGET));
+    }
+
+    /** 第 5 版 2010202 为进度字典：两个完成进度算已评估，其余进度不算；旧“是”仍算。 */
+    @Test
+    void cryptoRatioAcceptsDoneProgress() {
+        SecurityOrgInstanceRatioMetricHandler handler = new SecurityOrgInstanceRatioMetricHandler(realtime(
+            row("ORG1", "2010201", "201020001", "系统A"),
+            row("ORG1", "2010202", "201020001", "完成系统商用密码评估，测评机构出具针对系统的商用密码应用安全性评估报告"),
+            row("ORG1", "2010201", "201020002", "系统B"), row("ORG1", "2010202", "201020002", "将评估报告报密码局备案"),
+            row("ORG1", "2010201", "201020003", "系统C"), row("ORG1", "2010202", "201020003", "开展商密改造"),
+            row("ORG1", "2010201", "201020004", "系统D"), row("ORG1", "2010202", "201020004", "是")));
+
+        assertEquals("75", value(handler, "ORG1", SecurityOrgInstanceRatioMetricHandler.CRYPTO_TARGET));
+    }
+
     /** 46、57：按实例计数“是”的占比；分母为 0 为空值。 */
     @Test
     void instanceRatiosCountYes() {
