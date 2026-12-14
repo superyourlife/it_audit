@@ -35,8 +35,10 @@ import java.util.stream.Collectors;
  *   <li>8 号 {@code OV_SYS_STRESS_TEST_RATIO}：1060603 本年压力测试次数 &gt; 0 的系统 ÷ 系统数（决策 B8）；</li>
  *   <li>9 号 {@code OV_SYS_DR_RATIO}：1060302 同城或 1060304 异地灾备 不为空、不为“无” 的系统 ÷ 系统数（决策 B9，按系统计，不按机房）；</li>
  *   <li>20–24 号 {@code OV_DB / OV_MW / OV_CPU / OV_SERVER / OV_CLOUD _GC_RATIO}：国产化率，机构内去重后相加（决策 B16）：
- *       数据库、中间件、CPU 按“名称 + 版本”，服务器按厂商（1060410），云平台按名称（1060409，排除“无”）；
- *       国产认定复用 {@link SecurityOrgDomesticSupplyChainMetricHandler#isDomesticProduct}（名单优先、“其他”读配对的是否国产、云平台只看 1060415）。
+ *       数据库、中间件、CPU 按“名称 + 版本”，服务器按厂商（1060410）；国产认定复用
+ *       {@link SecurityOrgDomesticSupplyChainMetricHandler#isDomesticProduct}（名单优先、“其他”读配对的是否国产）。
+ *       云平台（第 5 版，12-14）改按云平台表 1120200：名称 1120201 去重（排除“无”），服务商 1120203 命中国产名单为国产，
+ *       选“其他”读 1120205，复用 {@link SecurityOrgDomesticSupplyChainMetricHandler#cloudPlatforms}。
  *       同一产品在本机构有任一实例认定为国产即算国产。</li>
  * </ul>
  * <p>重要信息系统按实例 {@code 1060000NN} 且填了 1060101 系统名称计（不按名称去重）。没有系统或分母为 0 时为空值。
@@ -72,8 +74,8 @@ public class OverallAnnualRatioStatHandler extends AbstractSecurityOrgTreeStatHa
     static final String LOCAL_DR = "1060302";
     static final String REMOTE_DR = "1060304";
     static final String STRESS_TEST_COUNT = "1060603";
-    static final String CLOUD_NAME = "1060409";
-    static final String CLOUD_DOMESTIC = "1060415";
+    /** 云平台表 1120200 的名称、服务商、是否国产（服务商选“其他”时填）。 */
+    static final List<String> CLOUD_PLATFORM_CODES = List.of("1120201", "1120203", "1120205");
     static final String OUTSOURCED = "外购";
 
     /** 国产化率产品：目标编码 → 名称字段、版本字段（可空）、是否国产字段。 */
@@ -114,7 +116,8 @@ public class OverallAnnualRatioStatHandler extends AbstractSecurityOrgTreeStatHa
     protected List<String> sourceCodes() {
         List<String> codes = new ArrayList<>(List.of(STAFF_TOTAL, IT_STAFF_TOTAL, SEC_STAFF, OUTSOURCE_STAFF,
             IT_INVESTMENT, REVENUE, SEC_INVESTMENT, SYSTEM_NAME, DEVELOPMENT_MODE, LOCAL_DR, REMOTE_DR,
-            STRESS_TEST_COUNT, CLOUD_NAME, CLOUD_DOMESTIC));
+            STRESS_TEST_COUNT));
+        codes.addAll(CLOUD_PLATFORM_CODES);
         for (Product product : PRODUCTS.values()) {
             codes.add(product.nameCode);
             if (product.versionCode != null) {
@@ -217,18 +220,9 @@ public class OverallAnnualRatioStatHandler extends AbstractSecurityOrgTreeStatHa
         return ratio(target, domesticCount, products.size(), product.description);
     }
 
-    /** 云平台：系统上的 1060409 按名称去重（排除“无”），国产只看同一系统的 1060415。 */
+    /** 云平台：云平台表 1120200 按名称去重（排除“无”），服务商名单优先，“其他”读 1120205。 */
     private TechRiskStatMeasure cloudRatio(Target target, SecurityOrgInstanceTree tree) {
-        Map<String, Boolean> clouds = new LinkedHashMap<>();
-        for (SecurityOrgInstanceTree.Instance system : tree.instances(SYSTEM_GROUP)) {
-            String name = system.value(CLOUD_NAME);
-            if (!isPresent(name)) {
-                continue;
-            }
-            boolean domestic = SecurityOrgDomesticSupplyChainMetricHandler.isDomesticProduct(CLOUD_NAME, name,
-                system.value(CLOUD_DOMESTIC));
-            clouds.merge(name, domestic, Boolean::logicalOr);
-        }
+        Map<String, Boolean> clouds = SecurityOrgDomesticSupplyChainMetricHandler.cloudPlatforms(tree);
         long domesticCount = clouds.values().stream().filter(Boolean::booleanValue).count();
         return ratio(target, domesticCount, clouds.size(), "云平台");
     }

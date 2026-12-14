@@ -21,6 +21,7 @@ import com.szkingdom.audit.module.techrisk.handler.stat.securityorg.annual.Annua
 import com.szkingdom.audit.module.techrisk.handler.stat.securityorg.annual.AnnualSelfDevelopedSystemCountStatHandler;
 import com.szkingdom.audit.module.techrisk.handler.stat.securityorg.TechRiskSecurityOrgStatHandlerUtils;
 import com.szkingdom.audit.module.techrisk.handler.stat.securityorg.realtime.RealtimeCriticalAssessmentOrgStatHandler;
+import com.szkingdom.audit.module.techrisk.handler.stat.securityorg.annual.AnnualTradingExecutionModelCountStatHandler;
 import com.szkingdom.audit.module.techrisk.handler.stat.securityorg.realtime.RealtimeCryptoAssessmentOrgStatHandler;
 import com.szkingdom.audit.module.techrisk.handler.stat.securityorg.realtime.RealtimeIndustryDrillOrgStatHandler;
 import com.szkingdom.audit.module.techrisk.handler.stat.securityorg.realtime.RealtimeLevelThreeSystemCountStatHandler;
@@ -293,6 +294,37 @@ class TechRiskInitialStatMetricHandlerTest {
         assertEquals(BigDecimal.ZERO, crypto.getNumericValue());
         assertEquals(BigDecimal.ONE, critical.getNumericValue());
         assertEquals(BigDecimal.ZERO, drill.getNumericValue());
+    }
+
+    /** 第 5 版 2010202 为进度字典：只有完成进度的实例，其评估时间才计入“一年内通过密评”。 */
+    @Test
+    void cryptoStatRequiresDoneProgress() {
+        TechRiskStatMeasure notDone = load(new RealtimeCryptoAssessmentOrgStatHandler(realtimeRows(
+            row("ORG1", "2010202", "201020001", "开展商密改造"),
+            row("ORG1", "2010205", "201020001", "2026-05"))),
+            "2010205_ORG_COUNT_ONEYARE", oneYearWindow());
+        TechRiskStatMeasure done = load(new RealtimeCryptoAssessmentOrgStatHandler(realtimeRows(
+            row("ORG1", "2010202", "201020001", "开展商密改造"),
+            row("ORG1", "2010205", "201020001", "2026-05"),
+            row("ORG1", "2010202", "201020002", "将评估报告报密码局备案"),
+            row("ORG1", "2010205", "201020002", "2026-06"))),
+            "2010205_ORG_COUNT_ONEYARE", oneYearWindow());
+
+        assertEquals(BigDecimal.ZERO, notDone.getNumericValue());
+        assertEquals(BigDecimal.ONE, done.getNumericValue());
+    }
+
+    /** 第 5 版 1090105 多选拆成子实例后，交易执行模型数仍能识别。 */
+    @Test
+    void tradingExecutionCountReadsSceneSubInstances() {
+        TechRiskStatMeasure measure = load(new AnnualTradingExecutionModelCountStatHandler(realtimeRows(
+            row("ORG1", "1090101", "109000001", "模型A"), row("ORG1", "1090108", "109000001", "否"),
+            row("ORG1", "109010501", "109000001", null), row("ORG1", "1090105", "109010501", "交易执行"),
+            row("ORG1", "1090101", "109000002", "模型B"), row("ORG1", "1090108", "109000002", "否"),
+            row("ORG1", "109010502", "109000002", null), row("ORG1", "1090105", "109010502", "客户营销"))),
+            "1090108_IS_JYZX_SUM");
+
+        assertEquals(BigDecimal.ONE, measure.getNumericValue());
     }
 
     /** 日期阈值按真实日期比较：年月按月精度，非日期文本和次数不再按字符串大小误判。 */

@@ -25,21 +25,23 @@ class SecurityOrgDomesticSupplyChainMetricHandlerTest {
     void countsDomesticNamesForEachOrganizationAndTargetMetric() {
         TechRiskSecurityOrgDao dao = mock(TechRiskSecurityOrgDao.class);
         when(dao.selectValues(List.of("ORG-1", "ORG-2"), "2025",
-            List.of("1060403", "1060405", "1060407", "1060409", "1060410",
-                "1060412", "1060413", "1060414", "1060415", "1060416")))
+            List.of("1060403", "1060405", "1060407", "1060410",
+                "1060412", "1060413", "1060414", "1060416", "1120201", "1120203", "1120205")))
             .thenReturn(List.of(
                 row("ORG-1", "P1", "1060403", "达梦数据库"),
                 row("ORG-1", "P1", "1060403", "KingbaseES"),
                 row("ORG-1", "P2", "1060403", "达梦数据库"),
                 row("ORG-1", "P1", "1060405", "Apache Tomcat"),
                 row("ORG-1", "P1", "1060407", "龙芯中科"),
-                row("ORG-1", "P1", "1060409", "Amazon"),
+                row("ORG-1", "112020001", "1120201", "海外公有云"),
+                row("ORG-1", "112020001", "1120203", "亚马逊云科技"),
                 row("ORG-1", "P1", "1060410", "中科曙光"),
                 row("ORG-1", "P2", "1060403", "Oracle Database"),
                 row("ORG-2", "P3", "1060403", "人大金仓"),
                 row("ORG-2", "P3", "1060405", "东方通中间件(TongWeb/TongHTTP)"),
                 row("ORG-2", "P3", "1060407", "Intel"),
-                row("ORG-2", "P3", "1060409", "华为"),
+                row("ORG-2", "112020001", "1120201", "私有云"),
+                row("ORG-2", "112020001", "1120203", "华为云"),
                 row("ORG-2", "P3", "1060410", "新华三 H3C")));
 
         SecurityOrgDomesticSupplyChainMetricHandler handler =
@@ -68,12 +70,12 @@ class SecurityOrgDomesticSupplyChainMetricHandlerTest {
         assertEquals("1", values.get("OBJECT-ORG-2:DB_DOMESTIC").getRawValue());
         assertEquals("1", values.get("OBJECT-ORG-2:MIDDLEWARE_DOMESTIC").getRawValue());
         assertEquals("0", values.get("OBJECT-ORG-2:CPU_DOMESTIC").getRawValue());
-        // 云平台是自由文本、不走名单（决策23），没有配对的1060415“是否国产”时不算国产。
-        assertEquals("0", values.get("OBJECT-ORG-2:CLOUD_DOMESTIC").getRawValue());
+        // 云平台按云平台表 1120200 的服务商判断（第 5 版，12-14）：华为云在国产云服务商名单里。
+        assertEquals("1", values.get("OBJECT-ORG-2:CLOUD_DOMESTIC").getRawValue());
         assertEquals("1", values.get("OBJECT-ORG-2:SERVER_DOMESTIC").getRawValue());
         verify(dao).selectValues(List.of("ORG-1", "ORG-2"), "2025",
-            List.of("1060403", "1060405", "1060407", "1060409", "1060410",
-                "1060412", "1060413", "1060414", "1060415", "1060416"));
+            List.of("1060403", "1060405", "1060407", "1060410",
+                "1060412", "1060413", "1060414", "1060416", "1120201", "1120203", "1120205"));
     }
 
     /** 新版填报字典中的国产选项标签必须识别为国产，境外选项和“其他”不计入。 */
@@ -116,9 +118,10 @@ class SecurityOrgDomesticSupplyChainMetricHandlerTest {
     @Test
     void readsLatestAnnualValuesAndDoesNotQueryUnrequestedSourceFields() {
         TechRiskSecurityOrgDao dao = mock(TechRiskSecurityOrgDao.class);
-        when(dao.selectLatestAnnualValues(List.of("ORG-1"), List.of("1060409", "1060415")))
-            .thenReturn(List.of(row("ORG-1", "P1", "1060409", "腾讯"),
-                row("ORG-1", "P1", "1060415", "是")));
+        when(dao.selectLatestAnnualValues(List.of("ORG-1"), List.of("1120201", "1120203", "1120205")))
+            .thenReturn(List.of(row("ORG-1", "112020001", "1120201", "行业云"),
+                row("ORG-1", "112020001", "1120203", "其他"),
+                row("ORG-1", "112020001", "1120205", "是")));
 
         SecurityOrgDomesticSupplyChainMetricHandler handler =
             new SecurityOrgDomesticSupplyChainMetricHandler(dao);
@@ -129,7 +132,7 @@ class SecurityOrgDomesticSupplyChainMetricHandlerTest {
                 TechRiskTimeRangeVo.latestReport())).get(0);
 
         assertEquals("1", value.getRawValue());
-        verify(dao).selectLatestAnnualValues(List.of("ORG-1"), List.of("1060409", "1060415"));
+        verify(dao).selectLatestAnnualValues(List.of("ORG-1"), List.of("1120201", "1120203", "1120205"));
     }
 
     @Test
@@ -204,18 +207,23 @@ class SecurityOrgDomesticSupplyChainMetricHandlerTest {
         assertEquals(List.of("浪潮"), value.getRawValues());
     }
 
-    /** 云平台：“无”不计入分母和分子；只看1060415。形态取自11-10仿真数据（4个系统，2个为“无”）。 */
+    /**
+     * 云平台（第 5 版）：按云平台表 1120200 统计，名称为“无”不计入；服务商命中国产名单为国产，选“其他”读 1120205；
+     * 同名云平台只算一次，任一实例为国产即算国产。
+     */
     @Test
-    void cloudPlatformCountsOnlyRealPlatformsAndReadsFlagOnly() {
+    void cloudPlatformReadsPlatformTableVendorThenFlag() {
         TechRiskSecurityOrgDao dao = mock(TechRiskSecurityOrgDao.class);
-        when(dao.selectValues(List.of("ORG-1"), "2026", List.of("1060409", "1060415")))
+        when(dao.selectValues(List.of("ORG-1"), "2026", List.of("1120201", "1120203", "1120205")))
             .thenReturn(List.of(
-                row("ORG-1", "106000001", "1060409", "投研弹性计算私有云"),
-                row("ORG-1", "106000001", "1060415", "是"),
-                row("ORG-1", "106000002", "1060409", "渠道申赎协作混合云"),
-                row("ORG-1", "106000002", "1060415", "否"),
-                row("ORG-1", "106000003", "1060409", "无"),
-                row("ORG-1", "106000004", "1060409", "无")));
+                row("ORG-1", "112020001", "1120201", "交易私有云"),
+                row("ORG-1", "112020001", "1120203", "华为云"),
+                row("ORG-1", "112020002", "1120201", "数据混合云"),
+                row("ORG-1", "112020002", "1120203", "其他"),
+                row("ORG-1", "112020002", "1120205", "否"),
+                row("ORG-1", "112020003", "1120201", "无"),
+                row("ORG-1", "112020004", "1120201", "交易私有云"),
+                row("ORG-1", "112020004", "1120203", "Amazon Web Services")));
         SecurityOrgDomesticSupplyChainMetricHandler handler =
             new SecurityOrgDomesticSupplyChainMetricHandler(dao);
 
@@ -229,6 +237,15 @@ class SecurityOrgDomesticSupplyChainMetricHandlerTest {
 
         assertEquals("1", values.get("1060409_GC_COUNT").getRawValue());
         assertEquals("2", values.get("1060409_YX_COUNT").getRawValue());
+    }
+
+    /** 网络安全产品供应商：名单优先，“其他”读是否国产。 */
+    @Test
+    void securityVendorUsesListThenFlag() {
+        assertEquals(true, SecurityOrgDomesticSupplyChainMetricHandler.isDomesticSecurityVendor("奇安信", null));
+        assertEquals(false, SecurityOrgDomesticSupplyChainMetricHandler.isDomesticSecurityVendor("Palo Alto Networks", "是"));
+        assertEquals(true, SecurityOrgDomesticSupplyChainMetricHandler.isDomesticSecurityVendor("其他", "是"));
+        assertEquals(false, SecurityOrgDomesticSupplyChainMetricHandler.isDomesticSecurityVendor("其他", null));
     }
 
     private TechRiskMetricValueVo load(TechRiskSecurityOrgDao dao, String year, TechRiskMetric metric) {

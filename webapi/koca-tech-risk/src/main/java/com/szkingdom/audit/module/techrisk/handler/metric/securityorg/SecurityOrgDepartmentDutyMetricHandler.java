@@ -14,7 +14,7 @@ import java.util.stream.Collectors;
  * 按逗号、顿号、分号拆分后，任一项严格等于目标字典值即为 true。没有任何 1020402 填报时返回空值。</p>
  * <ul>
  *   <li>{@code SEC_DUTY_DEPT_DESIGNATED}：职责类型 = 安全；</li>
- *   <li>{@code DATA_DUTY_DEPT_DESIGNATED}：职责类型 = 数据治理（决策 P；10-12 版字典写的“数据管理”不认）。</li>
+ *   <li>{@code DATA_DUTY_DEPT_DESIGNATED}：职责类型 = 数据管理（与填报字典一致；12-14 用户确认，推翻决策 P 的“数据治理”）。</li>
  * </ul>
  */
 @Component("securityOrgDepartmentDutyMetricHandler")
@@ -59,7 +59,7 @@ public class SecurityOrgDepartmentDutyMetricHandler extends AbstractSecurityOrgT
     /** {@inheritDoc} */
     @Override
     protected Outcome evaluate(String targetCode, SecurityOrgInstanceTree tree) {
-        String expected = SECURITY_TARGET.equals(targetCode) ? "安全" : "数据治理";
+        String expected = SECURITY_TARGET.equals(targetCode) ? "安全" : "数据管理";
         List<String> duties = tree.instances("").stream()
             .map(instance -> instance.value(DUTY_CODE))
             .flatMap(value -> tokens(value).stream())

@@ -12,11 +12,14 @@ import java.util.stream.Collectors;
  *
  * <ul>
  *   <li>{@code CRYPTO_ASSESSED_RATIO}（46）：等保三级及以上系统里开展商用密码应用安全评估的比例。
- *       分母是填了 2010201（等保三级及以上系统名称）的密评实例数，分子是其中 2010202 = 是 的数量；</li>
+ *       分母是填了 2010201（等保三级及以上系统名称）的密评实例数，分子是其中已完成密评的数量。第 5 版 2010202
+ *       改为进度字典，只有“完成系统商用密码评估…出具…评估报告”和“将评估报告报密码局备案”两个进度算已完成；
+ *       旧数据的“是”继续算已完成；</li>
  *   <li>{@code SEC_PRODUCT_GC_RATIO}（57）：网络安全产品国产化率。网络安全产品分 8 类，每类是独立的实例组：
  *       类型字段 1120501、1120504 … 1120522（步长 3），对应的“是否国产”字段 1120525 … 1120532。
- *       分母是 8 类里填了产品类型的实例数合计，分子是其中“是否国产”= 是 的数量；直接读“是否国产”，
- *       不走名单（决策 K，11-12 扩为 8 类合计）。</li>
+ *       分母是 8 类里填了产品类型的实例数合计。第 5 版“是否国产”只在供应商选“其他”时填写，
+ *       12-14 用户确认改为：供应商（类型字段 + 1，即 1120502、1120505 … 1120523）命中国产供应商名单即为国产，
+ *       选“其他”时读“是否国产”（推翻决策 K 的“只读是否国产”）。</li>
  * </ul>
  * <p>分母为 0 时返回空值（决策 I）。</p>
  */
@@ -30,6 +33,10 @@ public class SecurityOrgInstanceRatioMetricHandler extends AbstractSecurityOrgTr
     static final String CRYPTO_GROUP = "2010200";
     static final String CRYPTO_SYSTEM_CODE = "2010201";
     static final String CRYPTO_ASSESSED_CODE = "2010202";
+    /** 2010202 进度字典中算“已完成密评”的取值（第 5 版填报数据，CRYPTO_ASSESSMENT 字典）。 */
+    static final Set<String> CRYPTO_DONE_PROGRESS = Set.of(
+        "完成系统商用密码评估，测评机构出具针对系统的商用密码应用安全性评估报告",
+        "将评估报告报密码局备案");
     /** 8 类网络安全产品的“产品类型字段 → 是否国产字段”。类型字段同时是该类实例 ID 的前缀。 */
     static final java.util.Map<String, String> SEC_PRODUCT_GROUPS = securityProductGroups();
 
@@ -62,6 +69,7 @@ public class SecurityOrgInstanceRatioMetricHandler extends AbstractSecurityOrgTr
         List<String> codes = new java.util.ArrayList<>(List.of(CRYPTO_SYSTEM_CODE, CRYPTO_ASSESSED_CODE));
         SEC_PRODUCT_GROUPS.forEach((type, domestic) -> {
             codes.add(type);
+            codes.add(String.valueOf(Integer.parseInt(type) + 1));
             codes.add(domestic);
         });
         return codes;
@@ -74,7 +82,7 @@ public class SecurityOrgInstanceRatioMetricHandler extends AbstractSecurityOrgTr
             List<SecurityOrgInstanceTree.Instance> systems = tree.instances(CRYPTO_GROUP).stream()
                 .filter(item -> item.hasValue(CRYPTO_SYSTEM_CODE)).collect(Collectors.toList());
             long assessed = systems.stream()
-                .filter(item -> isYes(item.value(CRYPTO_ASSESSED_CODE))).count();
+                .filter(item -> isCryptoAssessed(item.value(CRYPTO_ASSESSED_CODE))).count();
             return ratio(assessed, systems.size(), "等保三级及以上系统");
         }
         long total = 0;
@@ -83,9 +91,22 @@ public class SecurityOrgInstanceRatioMetricHandler extends AbstractSecurityOrgTr
             List<SecurityOrgInstanceTree.Instance> products = tree.instances(group.getKey()).stream()
                 .filter(item -> item.hasValue(group.getKey())).collect(Collectors.toList());
             total += products.size();
-            domestic += products.stream().filter(item -> isYes(item.value(group.getValue()))).count();
+            String vendorCode = String.valueOf(Integer.parseInt(group.getKey()) + 1);
+            domestic += products.stream().filter(item -> SecurityOrgDomesticSupplyChainMetricHandler
+                .isDomesticSecurityVendor(item.value(vendorCode), item.value(group.getValue()))).count();
         }
         return ratio(domestic, total, "网络安全产品");
+    }
+
+    /**
+     * 2010202 是否算已完成密评：两个完成进度之一，或旧版的“是”。
+     *
+     * @param progress 2010202 填报值
+     * @return 是否已完成
+     */
+    public static boolean isCryptoAssessed(String progress) {
+        String value = progress == null ? null : progress.trim();
+        return isYes(value) || (value != null && CRYPTO_DONE_PROGRESS.contains(value));
     }
 
     /** 1120501/1120525、1120504/1120526 … 1120522/1120532。 */

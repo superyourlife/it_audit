@@ -1,6 +1,8 @@
 package com.szkingdom.audit.module.techrisk.handler.stat.securityorg.realtime;
 
 import com.szkingdom.audit.module.techrisk.dao.securityorg.TechRiskSecurityOrgDao;
+import com.szkingdom.audit.module.techrisk.handler.metric.securityorg.SecurityOrgInstanceRatioMetricHandler;
+import com.szkingdom.audit.module.techrisk.handler.metric.securityorg.SecurityOrgInstanceTree;
 import com.szkingdom.audit.module.techrisk.handler.stat.TechRiskStatMeasure;
 import com.szkingdom.audit.module.techrisk.handler.stat.TechRiskStatMeasureType;
 import com.szkingdom.audit.module.techrisk.handler.stat.TechRiskStatMetricLoadContext;
@@ -23,6 +25,8 @@ public class RealtimeCryptoAssessmentOrgStatHandler
      * <p>旧版使用2020103，新版该编码已改为“年度重大变更计划-变更类型”，不能再读取。</p>
      */
     static final String ASSESSMENT_TIME_CODE = "2010205";
+    /** 2010202 开展商用密码应用安全评估情况：第 5 版为进度字典，只有完成进度的评估时间才算数。 */
+    static final String PROGRESS_CODE = "2010202";
 
     /** 创建密码应用安全性评估统计处理器。 */
     public RealtimeCryptoAssessmentOrgStatHandler(TechRiskSecurityOrgDao securityOrgDao) {
@@ -50,7 +54,7 @@ public class RealtimeCryptoAssessmentOrgStatHandler
     /** {@inheritDoc} */
     @Override
     protected List<String> sourceCodes() {
-        return List.of(ASSESSMENT_TIME_CODE);
+        return List.of(PROGRESS_CODE, ASSESSMENT_TIME_CODE);
     }
 
     /** {@inheritDoc} */
@@ -60,10 +64,15 @@ public class RealtimeCryptoAssessmentOrgStatHandler
         TechRiskStatMetricLoadContext context) {
         // 第一步：判断统计窗口内是否存在密评记录。
         String threshold = TechRiskSecurityOrgStatHandlerUtils.oneYearAgoDate(context);
-        boolean matched = TechRiskSecurityOrgStatHandlerUtils.nonBlank(rows, ASSESSMENT_TIME_CODE).stream()
-            .filter(row -> TechRiskSecurityOrgStatHandlerUtils.onOrAfter(
-                row.getIndicatorValue(), threshold))
-            .findAny().isPresent();
+        // 同一密评实例需同时满足：2010202 为完成进度（或旧版“是”；旧数据没填进度时只看时间），2010205 在窗口内。
+        boolean matched = SecurityOrgInstanceTree.build(rows).values().stream()
+            .flatMap(tree -> java.util.stream.Stream.concat(
+                java.util.stream.Stream.of(tree.root()), tree.instances("").stream()))
+            .filter(item -> item.hasValue(ASSESSMENT_TIME_CODE))
+            .filter(item -> !item.hasValue(PROGRESS_CODE)
+                || SecurityOrgInstanceRatioMetricHandler.isCryptoAssessed(item.value(PROGRESS_CODE)))
+            .anyMatch(item -> TechRiskSecurityOrgStatHandlerUtils.onOrAfter(
+                item.value(ASSESSMENT_TIME_CODE), threshold));
         // 第二步：机构命中返回1，未命中返回0，由汇总层使用SUM统计机构数。
         long count = matched ? 1L : 0L;
         return TechRiskSecurityOrgStatHandlerUtils.number(objectId, metric.getMetricCode(),

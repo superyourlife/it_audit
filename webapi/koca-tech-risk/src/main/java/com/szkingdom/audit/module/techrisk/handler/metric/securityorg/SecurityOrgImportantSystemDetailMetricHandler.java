@@ -139,9 +139,7 @@ public class SecurityOrgImportantSystemDetailMetricHandler extends AbstractSecur
     protected Outcome evaluate(String targetCode, SecurityOrgInstanceTree tree, OrgContext org) {
         boolean ci = targetCode.startsWith(CI_PREFIX);
         String base = ci ? targetCode.substring(CI_PREFIX.length()) : targetCode;
-        List<SecurityOrgInstanceTree.Instance> systems = tree.instances(SYSTEM_GROUP).stream()
-            .filter(item -> ci ? isYes(item.value("1060103")) : item.hasValue(SYSTEM_NAME))
-            .collect(Collectors.toList());
+        List<SecurityOrgInstanceTree.Instance> systems = sampleSystems(tree, ci);
         if (ci && systems.isEmpty()) {
             return Outcome.empty("没有关基重要信息系统");
         }
@@ -180,6 +178,19 @@ public class SecurityOrgImportantSystemDetailMetricHandler extends AbstractSecur
             default:
                 throw new IllegalArgumentException("不支持的重要信息系统详情指标：" + targetCode);
         }
+    }
+
+    /**
+     * 样本系统：普通版取填了 1060101 系统名称的系统实例；关基版取 1060103＝是 的系统实例。
+     *
+     * @param tree 机构实例树
+     * @param ci 是否关基版
+     * @return 样本系统，按实例 ID 排序
+     */
+    static List<SecurityOrgInstanceTree.Instance> sampleSystems(SecurityOrgInstanceTree tree, boolean ci) {
+        return tree.instances(SYSTEM_GROUP).stream()
+            .filter(item -> ci ? isYes(item.value("1060103")) : item.hasValue(SYSTEM_NAME))
+            .collect(Collectors.toList());
     }
 
     private static Outcome backupFrequency(List<SecurityOrgInstanceTree.Instance> systems, String code) {

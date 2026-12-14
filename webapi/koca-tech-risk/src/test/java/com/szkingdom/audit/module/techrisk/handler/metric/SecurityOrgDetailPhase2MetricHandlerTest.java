@@ -39,9 +39,9 @@ class SecurityOrgDetailPhase2MetricHandlerTest {
         SecurityOrgDepartmentDutyMetricHandler handler = new SecurityOrgDepartmentDutyMetricHandler(dao);
 
         assertEquals("true", value(handler, "ORG1", SecurityOrgDepartmentDutyMetricHandler.SECURITY_TARGET));
-        // 决策 P：只认“数据治理”，10-12 版字典里的“数据管理”不算。
-        assertEquals("false", value(handler, "ORG1", SecurityOrgDepartmentDutyMetricHandler.DATA_TARGET));
-        assertEquals("true", value(handler, "ORG2", SecurityOrgDepartmentDutyMetricHandler.DATA_TARGET));
+        // 12-14 用户确认：按填报字典的“数据管理”匹配（推翻决策 P），“数据治理”不再算。
+        assertEquals("true", value(handler, "ORG1", SecurityOrgDepartmentDutyMetricHandler.DATA_TARGET));
+        assertEquals("false", value(handler, "ORG2", SecurityOrgDepartmentDutyMetricHandler.DATA_TARGET));
         assertEquals("false", value(handler, "ORG2", SecurityOrgDepartmentDutyMetricHandler.SECURITY_TARGET));
         assertNull(value(handler, "ORG3", SecurityOrgDepartmentDutyMetricHandler.SECURITY_TARGET));
     }
@@ -71,6 +71,46 @@ class SecurityOrgDetailPhase2MetricHandlerTest {
         assertEquals("66.67", value(handler, "ORG1", SecurityOrgAiModelRatioMetricHandler.HIGH_RISK_TARGET));
         assertEquals("66.67", value(handler, "ORG1", SecurityOrgAiModelRatioMetricHandler.ASSESSED_TARGET));
         assertNull(value(handler, "ORG2", SecurityOrgAiModelRatioMetricHandler.HIGH_RISK_TARGET));
+    }
+
+    /** 第 5 版 1090105 多选按选项拆成子实例（109010501 挂在模型下），子实例上的“交易执行”也算高风险。 */
+    @Test
+    void aiHighRiskReadsSceneSubInstances() {
+        SecurityOrgAiModelRatioMetricHandler handler = new SecurityOrgAiModelRatioMetricHandler(realtime(
+            row("ORG1", "1090101", "109000001", "模型A"), row("ORG1", "1090108", "109000001", "否"),
+            link("ORG1", "109000001", "109010501"), row("ORG1", "1090105", "109010501", "合规管理"),
+            link("ORG1", "109000001", "109010502"), row("ORG1", "1090105", "109010502", "交易执行"),
+            row("ORG1", "1090101", "109000002", "模型B"), row("ORG1", "1090108", "109000002", "否"),
+            link("ORG1", "109000002", "109010503"), row("ORG1", "1090105", "109010503", "客户营销")));
+
+        assertEquals("50", value(handler, "ORG1", SecurityOrgAiModelRatioMetricHandler.HIGH_RISK_TARGET));
+    }
+
+    /** 第 5 版 2010202 为进度字典：两个完成进度算已评估，其余进度不算；旧“是”仍算。 */
+    @Test
+    void cryptoRatioAcceptsDoneProgress() {
+        SecurityOrgInstanceRatioMetricHandler handler = new SecurityOrgInstanceRatioMetricHandler(realtime(
+            row("ORG1", "2010201", "201020001", "系统A"),
+            row("ORG1", "2010202", "201020001", "完成系统商用密码评估，测评机构出具针对系统的商用密码应用安全性评估报告"),
+            row("ORG1", "2010201", "201020002", "系统B"), row("ORG1", "2010202", "201020002", "将评估报告报密码局备案"),
+            row("ORG1", "2010201", "201020003", "系统C"), row("ORG1", "2010202", "201020003", "开展商密改造"),
+            row("ORG1", "2010201", "201020004", "系统D"), row("ORG1", "2010202", "201020004", "是")));
+
+        assertEquals("75", value(handler, "ORG1", SecurityOrgInstanceRatioMetricHandler.CRYPTO_TARGET));
+    }
+
+    /** 57（第 5 版）：供应商命中国产名单即国产；选“其他”读是否国产；名单外供应商不算。 */
+    @Test
+    void securityProductRatioUsesVendorListThenFlag() {
+        SecurityOrgInstanceRatioMetricHandler handler = new SecurityOrgInstanceRatioMetricHandler(realtime(
+            row("ORG1", "1120501", "112050101", "防火墙"), row("ORG1", "1120502", "112050101", "奇安信"),
+            row("ORG1", "1120501", "112050102", "WAF"), row("ORG1", "1120502", "112050102", "其他"),
+            row("ORG1", "1120525", "112050102", "是"),
+            row("ORG1", "1120501", "112050103", "IDS"), row("ORG1", "1120502", "112050103", "其他"),
+            row("ORG1", "1120525", "112050103", "否"),
+            row("ORG1", "1120504", "112050401", "终端防病毒"), row("ORG1", "1120505", "112050401", "Trend Micro")));
+
+        assertEquals("50", value(handler, "ORG1", SecurityOrgInstanceRatioMetricHandler.SEC_PRODUCT_TARGET));
     }
 
     /** 46、57：按实例计数“是”的占比；分母为 0 为空值。 */
