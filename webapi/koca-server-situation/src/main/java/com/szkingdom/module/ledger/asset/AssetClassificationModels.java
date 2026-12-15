@@ -59,6 +59,7 @@ public final class AssetClassificationModels {
             };
         }
         private String reportYear;
+        public String getPreviousYear() { return String.valueOf(Integer.parseInt(reportYear) - 1); }
         private String regionName;
         private List<Filter> filters = new ArrayList<>();
         private List<String> codes = new ArrayList<>();

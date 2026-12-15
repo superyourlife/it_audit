@@ -71,6 +71,10 @@
         <if test="noticeStatus != null and noticeStatus != ''">
             and n.notice_status = #{noticeStatus}
         </if>
+        <if test="noticeStatuses != null and noticeStatuses.size() > 0">
+            and n.notice_status in
+            <foreach collection="noticeStatuses" item="status" open="(" separator="," close=")">#{status}</foreach>
+        </if>
         <if test="noticeType != null and noticeType != ''">
             and n.notice_type = #{noticeType}
         </if>

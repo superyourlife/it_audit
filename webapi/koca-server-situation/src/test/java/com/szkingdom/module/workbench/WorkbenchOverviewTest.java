@@ -108,6 +108,18 @@ class WorkbenchOverviewTest {
         assertEquals(0, result.getCategories().stream().filter(c -> "MINISTRY_NOTICE".equals(c.getNoticeType()))
             .findFirst().orElseThrow().getCount());
         assertTrue(result.getCategories().stream().allMatch(c -> c.getTotal() == 0));
+        assertEquals(List.of("PUBLISHED"), result.getCategoryStatuses());
+
+        var role = AuthContextHolder.getPrincipal().getAuthRoles().iterator().next();
+        when(role.getRoleName()).thenReturn("科技司");
+        execute("insert into TSGZ_WARN_NOTICE values ('N4','已发布','MINISTRY_NOTICE','PUBLISHED',null,null,null,now()),"
+            + "('N5','已完成','MINISTRY_NOTICE','COMPLETED',null,null,null,now()),"
+            + "('N6','数据质量待审核','DATA_QUALITY','PENDING_AUDIT',null,null,null,now())");
+        var tech = service.warnings();
+        assertEquals(List.of("PUBLISHED", "PENDING_AUDIT"), tech.getCategoryStatuses());
+        assertEquals(2, tech.getCategories().stream().filter(c -> "MINISTRY_NOTICE".equals(c.getNoticeType()))
+            .findFirst().orElseThrow().getCount());
+        assertTrue(tech.getCategories().stream().allMatch(c -> c.getTotal() == 2));
     }
 
     @Test

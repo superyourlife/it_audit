@@ -239,9 +239,7 @@
                         AND CAST(f.INDICATOR_VALUE AS DECIMAL(38,8)) &gt; 0
                     </when>
                     <when test="filter.match == 'HALF_YEAR'">
-                        AND f.INDICATOR_VALUE LIKE CONCAT(SUBSTRING(#{filter.value}, 1, 4), '-%')
-                        AND SUBSTRING(f.INDICATOR_VALUE, 6, 2)
-                            <choose><when test="filter.value.endsWith('上半年')">BETWEEN '01' AND '06'</when><otherwise>BETWEEN '07' AND '12'</otherwise></choose>
+                        AND (<include refid="LaunchTimeBucket"/>) = #{filter.value}
                     </when>
                     <when test="filter.match == 'LIKE'">
                         AND (f.INDICATOR_VALUE LIKE CONCAT('%', #{filter.value}, '%')
@@ -569,13 +567,21 @@
                  ELSE '100万人以上' END
             ELSE '未填报' END
     </sql>
+    <sql id="LaunchTimeBucket">
+        CASE WHEN f.INDICATOR_VALUE REGEXP '^[0-9]{4}-(0[1-9]|1[0-2])$'
+                  AND SUBSTRING(f.INDICATOR_VALUE, 1, 4) BETWEEN '0001' AND #{reportYear}
+             THEN CASE WHEN SUBSTRING(f.INDICATOR_VALUE, 1, 4) &lt; #{previousYear}
+                       THEN CONCAT(#{previousYear}, '年以前')
+                       ELSE CONCAT(SUBSTRING(f.INDICATOR_VALUE, 1, 4),
+                            CASE WHEN SUBSTRING(f.INDICATOR_VALUE, 6, 2) &lt;= '06' THEN '上半年' ELSE '下半年' END)
+                  END
+        END
+    </sql>
     <sql id="MeasureValue">
         <choose>
             <when test="metricKind == 'TRADING'"><include refid="TradingCustomerBand"/></when>
             <when test="metricKind == 'HALF_YEAR'">
-                CASE WHEN f.INDICATOR_VALUE REGEXP '^[0-9]{4}-(0[1-9]|1[0-2])$'
-                     THEN CONCAT(SUBSTRING(f.INDICATOR_VALUE, 1, 4), CASE WHEN SUBSTRING(f.INDICATOR_VALUE, 6, 2) &lt;= '06' THEN '上半年' ELSE '下半年' END)
-                     ELSE '未填报' END
+                <include refid="LaunchTimeBucket"/>
             </when>
             <when test="group.code == '1080100' and measureCode == '1080105'">
                 <include refid="TamperDeploymentValue"/>
@@ -615,6 +621,7 @@
     <select id="directDistribution" resultMap="Bucket">
         SELECT <include refid="MeasureValue"/> AS BUCKET_NAME,
         <choose>
+            <when test="metricKind == 'HALF_YEAR'">COUNT(DISTINCT d.ID)</when>
             <when test="metricKind == 'ORG_COUNT' or metricKind == 'MAP' and group.code != '1120100'">COUNT(DISTINCT d.ORG_CODE)</when>
             <otherwise><choose><when test="group.code == '1010000'">COUNT(*)</when><otherwise>COUNT(d.INDICATOR_CODE)</otherwise></choose></otherwise>
         </choose> AS BUCKET_VALUE

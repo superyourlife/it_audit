@@ -196,7 +196,13 @@
   const isUrgeRestrictedRole = computed(() => isTechDept.value || isCsrcRegionUser());
   const noticeTypeFilterOptions = [{ label: "全部", value: "" }, ...noticeTypeOptions];
   const urgencyFilterOptions = [{ label: "全部", value: "" }, ...urgencyOptions];
-  const statusFilterOptions = [{ label: "全部", value: "" }, ...noticeStatusOptions];
+  const pendingAndPublished = "PUBLISHED,PENDING_AUDIT";
+  const statusFilterOptions = computed(() => [
+    { label: "全部", value: "" },
+    ...(isTechDept.value || queryModel.noticeStatus === pendingAndPublished
+      ? [{ label: "已发布或待科技司审核", value: pendingAndPublished }] : []),
+    ...noticeStatusOptions,
+  ]);
 
   let reloadTimer: ReturnType<typeof window.setTimeout> | undefined;
   const scheduleReload = (pageNum = currentPage.value) => {
@@ -214,6 +220,10 @@
 
   const buildQueryParams = (params: any = {}) => {
     const queryParams = { ...params };
+    if (queryParams.noticeStatus === pendingAndPublished) {
+      queryParams.noticeStatuses = pendingAndPublished.split(",");
+      delete queryParams.noticeStatus;
+    }
     const range = queryParams.publishRange || queryModel.publishRange;
     const startDate = String(range?.[0] || "").slice(0, 10);
     const endDate = String(range?.[1] || "").slice(0, 10);
@@ -244,17 +254,21 @@
     loadTable(1);
   };
 
-  const resetQuery = () => {
+  const clearFilters = (noticeType = "") => {
     Object.assign(queryModel, {
       noticeNo: "",
       title: "",
       noticeStatus: "",
-      noticeType: "",
+      noticeType,
       urgencyLevel: "",
       publishRange: [],
       startTime: undefined,
       endTime: undefined,
     });
+  };
+
+  const resetQuery = () => {
+    clearFilters();
     queryPage();
   };
 
@@ -398,11 +412,19 @@
   });
   onActivated(reload);
   watch(() => route.query.refresh, () => reload());
-  watch(() => [route.query.noticeType, route.query.noticeStatus], ([type, status]) => {
-    queryModel.noticeType = String(type || "");
-    queryModel.noticeStatus = String(status || "");
-    queryPage();
-  });
+  watch(
+    () => [route.path, route.query.noticeType, route.query.noticeStatus] as const,
+    ([path, type, status], [previousPath]) => {
+      if (path !== "/warning-notice/regulator/List") return;
+      if (type && !status && previousPath.startsWith("/workbench/")) {
+        clearFilters(String(type));
+      } else {
+        queryModel.noticeType = String(type || "");
+        queryModel.noticeStatus = String(status || "");
+      }
+      scheduleReload(1);
+    },
+  );
   onBeforeUnmount(() => {
     window.removeEventListener(REGULATOR_LIST_REFRESH_EVENT, handleDetailBack);
     if (reloadTimer !== undefined) {

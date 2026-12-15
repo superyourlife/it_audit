@@ -364,7 +364,7 @@
   }
 
   function openCategory(noticeType: string) {
-    void router.push({ path: workbenchLinks.notices, query: { noticeType, noticeStatus: "PUBLISHED" } });
+    void router.push({ path: workbenchLinks.notices, query: { noticeType } });
   }
 
   function openWarning(noticeId: string) {

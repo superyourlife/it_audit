@@ -153,6 +153,7 @@ public class AssetClassificationService {
                 });
                 buckets = dao.distribution(scope);
             }
+            if (metric.kind().equals("HALF_YEAR")) buckets = launchTimeBuckets(scope, buckets);
             if (metric.code().equals("1060603") || metric.code().equals("DRILL_COUNT")) buckets = frequencyBuckets(buckets);
             if (metric.kind().startsWith("MAP")) buckets = provinceBuckets(buckets);
             if (metric.kind().equals("SUM_FIELDS")) {
@@ -232,7 +233,7 @@ public class AssetClassificationService {
             if (match.equals("COUNT_BUCKET") && (!Set.of("1060603", "DRILL_COUNT").contains(filter.code()) || !Set.of("0", "1", "2", "3及以上").contains(filter.value()))) throw invalid("次数分桶筛选无效");
             if (match.equals("GT_ZERO") && !Set.of("1060603", "DRILL_COUNT").contains(filter.code())) throw invalid("不支持此数值筛选");
             if (match.equals("RECOVERY") && (!filter.code().equals("1060302") || !Set.of("同城+异地", "同城", "异地", "无").contains(filter.value()))) throw invalid("灾备分组无效");
-            if (match.equals("HALF_YEAR") && (!filter.code().equals("1090110") || !filter.value().matches("[0-9]{4}(上|下)半年|未填报"))) throw invalid("半年度筛选无效");
+            if (match.equals("HALF_YEAR") && (!filter.code().equals("1090110") || !(filter.value().equals(scope.getPreviousYear() + "年以前") || filter.value().matches("[0-9]{4}(上|下)半年|未填报")))) throw invalid("半年度筛选无效");
             if (match.equals("TAMPER_STATE") && (!filter.code().equals("1080105") || !Set.of("有", "无", "部署厂商产品", "自建", "无防篡改").contains(filter.value()))) throw invalid("防篡改状态无效");
             if (match.equals("STORAGE_LOCATION") && (!filter.code().equals("1100204") || !Set.of("境内", "境外", "境内外混合", "未填报").contains(filter.value()))) throw invalid("存储位置无效");
             if (match.equals("TRADING")) {
@@ -528,6 +529,21 @@ public class AssetClassificationService {
         if (value == null || !value.matches("[0-9]+")) return null;
         BigDecimal count = new BigDecimal(value);
         return count.compareTo(BigDecimal.valueOf(3)) >= 0 ? "3及以上" : count.toPlainString();
+    }
+
+    private List<Bucket> launchTimeBuckets(Scope scope, List<Bucket> reported) {
+        String year = scope.getReportYear(), previous = scope.getPreviousYear();
+        Map<String, BigDecimal> counts = new HashMap<>();
+        for (Bucket bucket : reported) {
+            if (bucket != null) counts.put(bucket.getName(), bucket.getValue());
+        }
+        return List.of(previous + "年以前", previous + "上半年", previous + "下半年", year + "上半年", year + "下半年")
+                .stream().map(name -> {
+                    Bucket bucket = new Bucket();
+                    bucket.setName(name);
+                    bucket.setValue(counts.getOrDefault(name, BigDecimal.ZERO));
+                    return bucket;
+                }).toList();
     }
 
     private List<Bucket> frequencyBuckets(List<Bucket> buckets) {

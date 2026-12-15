@@ -35,7 +35,7 @@ window.apiCalls.push(url);const mode=new URLSearchParams(location.search).get('m
 if(mode==='error')throw new Error('fixture failure');
 const empty=mode==='empty';
 if(url.includes('techRisk/workbench/indicators'))return {data:empty?{batchId:null,metrics:[]}:${JSON.stringify(indicatorFixture)}};
-if(url.includes('warning-notice/overview'))return {data:{categories:types.map((noticeType,i)=>({noticeType,noticeTypeName:names[i],count:empty?0:i+1,total:empty?0:36})),
+if(url.includes('warning-notice/overview'))return {data:{categoryStatuses:["PUBLISHED","PENDING_AUDIT"],categories:types.map((noticeType,i)=>({noticeType,noticeTypeName:names[i],count:empty?0:i+1,total:empty?0:36})),
 notices:empty?[]:['PUBLISHED','AUDIT_REJECTED','PENDING_AUDIT','COMPLETED'].map((noticeStatus,i)=>({noticeId:'N'+i,title:'真实通报'+i,noticeType:types[i],noticeStatus,deadlineTime:'2026-12-01T18:00:00',targetOrgCount:12,readCount:8,feedbackCount:5,overdueCount:2}))}};
 if(url.includes('fill-notice/overview'))return {data:empty?[]:Array.from({length:6},(_,i)=>({noticeId:'F'+i,title:'真实填报通知'+i,startTime:'2026-11-01T09:00:00',deadlineTime:'2026-12-01T18:00:00',noticeStatus:['YXF','YJZ','YFB'][i%3]}))};
 const values=empty?{loginCount:0,visitorCount:0,averageVisitMinutes:0,visitFrequency:0}:{loginCount:125,visitorCount:18,averageVisitMinutes:2.25,visitFrequency:4.17};
@@ -126,7 +126,7 @@ try {
   );
   await page.locator(".warning-category").first().click();
   await page.waitForFunction(() => window.lastNavigation?.query.noticeType === "NETWORK_RISK");
-  assert.equal(await page.evaluate(() => window.lastNavigation.query.noticeStatus), "PUBLISHED");
+  assert.deepEqual(await page.evaluate(() => window.lastNavigation.query), { noticeType: "NETWORK_RISK" });
   assert.equal(await page.locator(".warning-category strong").first().textContent(), "1");
   await page.locator(".warning-table .inline-action").first().click();
   await page.waitForFunction(() => window.lastNavigation?.query.noticeId === "N0");

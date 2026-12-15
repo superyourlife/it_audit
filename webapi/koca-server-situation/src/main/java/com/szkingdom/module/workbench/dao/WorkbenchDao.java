@@ -32,7 +32,7 @@ public interface WorkbenchDao {
      * @return 各通报类型数量
      */
     List<WorkbenchWarningNoticeTypeSummaryVo> selectWarningNoticeTypeSummary(
-        @Param("publisherAgencyName") String publisherAgencyName);
+        @Param("publisherAgencyName") String publisherAgencyName, @Param("statuses") List<String> statuses);
 
     /**
      * 查询机构档案和关基机构数量。

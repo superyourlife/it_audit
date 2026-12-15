@@ -4,7 +4,8 @@
     <select id="selectWarningCategories" resultType="com.szkingdom.module.workbench.vo.response.WorkbenchOverviewVo$WarningCategory">
         select notice_type noticeType, count(distinct notice_id) count
         from TSGZ_WARN_NOTICE
-        where notice_status = 'PUBLISHED' and notice_type != 'DATA_QUALITY'
+        where notice_type != 'DATA_QUALITY' and notice_status in
+        <foreach collection="statuses" item="status" open="(" separator="," close=")">#{status}</foreach>
         group by notice_type order by notice_type
     </select>
 

@@ -94,7 +94,7 @@ export function aiChartOption(series: AssetSeries, year: string): EChartsOption 
   const vertical = series.code === "1090110";
   const reportedNames = [...new Set(series.data.map((item) => item.name))];
   const names = vertical
-    ? reportedNames.sort((a, b) => a.localeCompare(b, "zh-CN"))
+    ? reportedNames
     : [...customerBands, ...(reportedNames.includes("未填报") ? ["未填报"] : [])];
   const categoryAxis = {
     type: "category" as const,
@@ -125,7 +125,7 @@ export function aiChartOption(series: AssetSeries, year: string): EChartsOption 
       confine: true,
       ...(!vertical ? { valueFormatter: (value) => `${value} 个` } : {}),
     },
-    grid: { left: 0, top: 6, right: vertical ? 8 : 30, bottom: 0, containLabel: true },
+    grid: { left: 0, top: vertical ? 24 : 6, right: vertical ? 8 : 30, bottom: 0, containLabel: true },
     xAxis: vertical ? categoryAxis : valueAxis,
     yAxis: vertical ? valueAxis : categoryAxis,
     dataZoom:
@@ -148,11 +148,12 @@ export function aiChartOption(series: AssetSeries, year: string): EChartsOption 
         backgroundStyle: { color: "rgba(57,126,246,0.05)" },
         itemStyle: { color: vertical ? "rgba(73,175,242,0.8)" : "#87b7ff" },
         label: {
-          show: !vertical,
-          position: "right",
+          show: true,
+          position: vertical ? "top" : "right",
           color: "#5b5d62",
           fontSize: 12,
-          formatter: (params: { value: unknown }) => formatAssetNumber(Number(params.value)),
+          formatter: (params: { value: unknown }) =>
+            formatAssetNumber(Number(params.value)) + (vertical ? " 个" : ""),
         },
         data: names.map((name) =>
           Number(series.data.find((item) => item.name === name)?.value || 0),

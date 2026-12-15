@@ -727,9 +727,20 @@ class AssetClassificationMapperTest {
         kv("A", "2026", "v", "app2", "1090111", "乙");
         kv("A", "2026", "v", "app2", "1090108", "否");
         kv("A", "2026", "v", "app2", "1090109", "3000");
-        assertEquals("2024下半年", series(query("1090000", "2026"), "1090110").data().stream().filter(bucket -> !bucket.getName().equals("未填报")).findFirst().orElseThrow().getName());
-        var query = query("1090000", "2026"); query.setFilters(List.of(new Filter("1090110", "2024下半年", "HALF_YEAR")));
-        assertEquals(1, service.page(query).total());
+        for (String month : List.of("2025-01", "2025-06", "2025-07", "2025-12", "2026-01", "2026-06",
+                "2027-01", "2025-13", "2025-02x")) {
+            kv("A", "2026", "v", month, "1090111", month);
+            kv("A", "2026", "v", month, "1090110", month);
+        }
+        var query = query("1090000", "2026");
+        var buckets = series(query, "1090110").data();
+        assertEquals(List.of("2025年以前", "2025上半年", "2025下半年", "2026上半年", "2026下半年"),
+                buckets.stream().map(Bucket::getName).toList());
+        assertEquals(List.of(1, 2, 2, 2, 0), buckets.stream().map(b -> b.getValue().intValueExact()).toList());
+        for (var bucket : buckets) {
+            query.setFilters(List.of(new Filter("1090110", bucket.getName(), "HALF_YEAR")));
+            assertEquals(bucket.getValue().longValueExact(), service.page(query).total());
+        }
         assertEquals(List.of("500-1000"), series(query("1090000", "2026"), "1090109").data().stream().map(Bucket::getName).toList());
     }
 

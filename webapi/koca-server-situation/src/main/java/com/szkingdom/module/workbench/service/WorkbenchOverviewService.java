@@ -58,7 +58,8 @@ public class WorkbenchOverviewService {
             counts.put(code, category);
         });
         long total = 0;
-        for (var row : dao.selectWarningCategories()) {
+        var statuses = WarningCardStatuses.forCurrentUser();
+        for (var row : dao.selectWarningCategories(statuses)) {
             total += row.getCount();
             var category = counts.computeIfAbsent(row.getNoticeType(), code -> {
                 var extra = new WarningCategory();
@@ -70,6 +71,7 @@ public class WorkbenchOverviewService {
         }
         for (var category : counts.values()) category.setTotal(total);
         var overview = new WarningOverview();
+        overview.setCategoryStatuses(statuses);
         overview.setCategories(List.copyOf(counts.values()));
         overview.setNotices(dao.selectLatestWarnings());
         return overview;

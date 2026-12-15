@@ -13,6 +13,7 @@ import com.szkingdom.module.dataReport.service.IndicatorDataService;
 import com.szkingdom.module.softwarevulnerability.constant.VulnRoleConstants;
 import com.szkingdom.module.softwarevulnerability.util.VulnContext;
 import com.szkingdom.module.workbench.constant.WorkbenchConstants;
+import com.szkingdom.module.workbench.service.WarningCardStatuses;
 import com.szkingdom.module.workbench.dao.WorkbenchDao;
 import com.szkingdom.module.workbench.service.WorkbenchService;
 import com.szkingdom.module.workbench.vo.response.WorkbenchModuleStatusVo;
@@ -110,7 +111,7 @@ public class WorkbenchServiceImpl implements WorkbenchService {
 
         // 第二步：查询当前范围内的已发布通报类型数量。
         List<WorkbenchWarningNoticeTypeSummaryVo> rows =
-            workbenchDao.selectWarningNoticeTypeSummary(publisherAgencyName);
+            workbenchDao.selectWarningNoticeTypeSummary(publisherAgencyName, WarningCardStatuses.forCurrentUser());
 
         // 第三步：按固定业务类型顺序组装结果，并补齐没有数据的零值卡片。
         Map<String, Long> countByType = new LinkedHashMap<>();

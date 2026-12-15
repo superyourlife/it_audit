@@ -16,7 +16,8 @@
         select notice_type noticeType,
                count(*)    noticeCount
         from TSGZ_WARN_NOTICE
-        where notice_status = 'PUBLISHED' and notice_type != 'DATA_QUALITY'
+        where notice_type != 'DATA_QUALITY' and notice_status in
+        <foreach collection="statuses" item="status" open="(" separator="," close=")">#{status}</foreach>
         <if test="publisherAgencyName != null and publisherAgencyName != ''">
             and publisher_role_type = '证监局'
             and trim(publisher_agency_name) = trim(#{publisherAgencyName})

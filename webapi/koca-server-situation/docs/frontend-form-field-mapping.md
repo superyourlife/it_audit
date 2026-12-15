@@ -1,6 +1,6 @@
 # 填报表单编码与字段映射
 
-更新日期为 2026-12-08。本文以基金公司为主要填报场景，并注明其他机构专属字段的适用范围。
+更新日期为 2026-12-14。本文以基金公司为主要填报场景，并注明其他机构专属字段的适用范围。
 
 本文件用于前端表单开发、保存参数组装和查询结果回显。
 以当前后端 `SaveVo`、`DataReportCategoryConstants`、表单 DTO 为字段依据，
@@ -13,7 +13,7 @@
 | --- | --- | --- |
 | 表单编码 | 请求顶层 `categoryCode`，决定 `data` 的对象或列表类型 | `1020100` |
 | 表单字段 | `data` 内真正使用的英文 JSON 属性，区分大小写 | `itEmployees` |
-| 字段名称 | DTO 的 `@Schema(description)`，用于中文标签 | IT人员总人数 |
+| 字段名称 | 通常取 DTO 的 `@Schema(description)`。压力测试指标按前端 `formFields` 的标签展示单位及适用范围 | IT人员总人数 |
 | 指标编码 | DTO 字段的 `@IndicatorCode`，不是 JSON 属性名 | `1020102` |
 | 字典代码 | 填写字段使用的后端字典代码。`-` 表示无后端字典，包含前端配置为七位纯数字或使用固定“是”“否”选项的字段 | `ROOM_OPERATE_MODE` |
 | 字典代码有无父级 | `有` 表示前端按父子层级处理该字典。平铺字典标 `无`，无后端字典时标 `-` | `COMPUTER_ROOM_LEVEL` 为 `有` |
@@ -496,28 +496,28 @@ data：`List<ImportantSystemInfo>`；数组；DTO：[ImportantSystemInfo.java](.
 | `data[].systemCategories` | 系统类别 | `string[]` | `1060602` | `SYS_STRESS_TEST_CATEGORY` | 无 |
 | `data[].stressTestCount` | 年度压力测试次数 | `string` | `1060603` | - | - |
 | `data[].lastTestDate` | 最近一次测试时间 | `string` | `1060604` | - | - |
-| `data[].peakOrderRateMax` | 峰值订单速率历史最大值-（证券交易所-交易系统） | `string` | `1060607` | - | - |
-| `data[].peakOrderRateMaxStressTestResult` | 峰值订单速率历史最大值压力测试结果-（证券交易所-交易系统） | `string` | `1060608` | - | - |
-| `data[].totalOrderMax` | 总订单笔数历史最大值-（证券交易所-交易系统） | `string` | `1060609` | - | - |
-| `data[].totalOrderMaxStressTestResult` | 总订单笔数历史最大值压力测试结果-（证券交易所-交易系统） | `string` | `1060610` | - | - |
-| `data[].totalTradeMax` | 总成交笔数历史最大值-（证券交易所-交易系统） | `string` | `1060611` | - | - |
-| `data[].totalTradeMaxStressTestResult` | 总成交笔数历史最大值压力测试结果-（证券交易所-交易系统） | `string` | `1060612` | - | - |
-| `data[].dailySettlementMax` | 日结算量历史最大值-（中国结算/中国结算分公司-结算系统） | `string` | `1060613` | - | - |
-| `data[].dailySettlementMaxStressTestResult` | 日结算量历史最大值压力测试结果-（中国结算/中国结算分公司-结算系统） | `string` | `1060614` | - | - |
-| `data[].dailyAccountOpenMax` | 日开户处理量历史最大值-（中国结算/中国结算分公司-开户系统） | `string` | `1060615` | - | - |
-| `data[].dailyAccountOpenMaxStressTestResult` | 日开户处理量历史最大值压力测试结果-（中国结算/中国结算分公司-开户系统） | `string` | `1060616` | - | - |
-| `data[].peakOrderRateMax2` | 峰值订单速率历史最大值-（期货交易所-交易系统） | `string` | `1060617` | - | - |
-| `data[].peakOrderRateMax2StressTestResult` | 峰值订单速率历史最大值压力测试结果-（期货交易所-交易系统） | `string` | `1060618` | - | - |
-| `data[].totalOrderMax2` | 总订单笔数历史最大值-（期货交易所-交易系统） | `string` | `1060619` | - | - |
-| `data[].totalOrderMax2StressTestResult` | 总订单笔数历史最大值压力测试结果-（期货交易所-交易系统） | `string` | `1060620` | - | - |
-| `data[].totalTradeMax2` | 总成交笔数历史最大值-（期货交易所-交易系统） | `string` | `1060621` | - | - |
-| `data[].totalTradeMax2StressTestResult` | 总成交笔数历史最大值压力测试结果-（期货交易所-交易系统） | `string` | `1060622` | - | - |
-| `data[].totalTradeMax3` | 总成交笔数历史最大值-（期货交易所-结算系统） | `string` | `1060623` | - | - |
-| `data[].totalTradeMax3StressTestResult` | 总成交笔数历史最大值压力测试结果-（期货交易所-结算系统） | `string` | `1060624` | - | - |
-| `data[].totalPositionMax` | 总持仓条数历史最大值-（期货交易所） | `string` | `1060625` | - | - |
-| `data[].dailySettlementCapacityStressTestResult` | 日结算处理容量压力测试结果-（期货交易所） | `string` | `1060626` | - | - |
-| `data[].dailyAccountOpenMax2` | 日开户处理量历史最大值-（期货市场监控中心-开户系统） | `string` | `1060627` | - | - |
-| `data[].dailyAccountOpenMax2StressTestResult` | 日开户处理量历史最大值压力测试结果-（期货市场监控中心-开户系统） | `string` | `1060628` | - | - |
+| `data[].peakOrderRateMax` | 峰值订单速率历史最大值（笔/秒）-（证券交易所-交易系统） | `string` | `1060607` | - | - |
+| `data[].peakOrderRateMaxStressTestResult` | 峰值订单速率历史最大值压力测试结果（笔/秒）-（证券交易所-交易系统） | `string` | `1060608` | - | - |
+| `data[].totalOrderMax` | 总订单笔数历史最大值（笔）-（证券交易所-交易系统） | `string` | `1060609` | - | - |
+| `data[].totalOrderMaxStressTestResult` | 总订单笔数历史最大值压力测试结果（笔）-（证券交易所-交易系统） | `string` | `1060610` | - | - |
+| `data[].totalTradeMax` | 总成交笔数历史最大值（笔）-（证券交易所-交易系统） | `string` | `1060611` | - | - |
+| `data[].totalTradeMaxStressTestResult` | 总成交笔数历史最大值压力测试结果（笔）-（证券交易所-交易系统） | `string` | `1060612` | - | - |
+| `data[].dailySettlementMax` | 日结算量历史最大值（笔）-（中国结算/中国结算分公司-结算系统） | `string` | `1060613` | - | - |
+| `data[].dailySettlementMaxStressTestResult` | 日结算量历史最大值压力测试结果（笔）-（中国结算/中国结算分公司-结算系统） | `string` | `1060614` | - | - |
+| `data[].dailyAccountOpenMax` | 日开户处理量历史最大值（个）-（中国结算/中国结算分公司-开户系统） | `string` | `1060615` | - | - |
+| `data[].dailyAccountOpenMaxStressTestResult` | 日开户处理量历史最大值压力测试结果（个）-（中国结算/中国结算分公司-开户系统） | `string` | `1060616` | - | - |
+| `data[].peakOrderRateMax2` | 峰值订单速率历史最大值（笔/秒）-（期货交易所-交易系统） | `string` | `1060617` | - | - |
+| `data[].peakOrderRateMax2StressTestResult` | 峰值订单速率历史最大值压力测试结果（笔/秒）-（期货交易所-交易系统） | `string` | `1060618` | - | - |
+| `data[].totalOrderMax2` | 总订单笔数历史最大值（笔）-（期货交易所-交易系统） | `string` | `1060619` | - | - |
+| `data[].totalOrderMax2StressTestResult` | 总订单笔数历史最大值压力测试结果（笔）-（期货交易所-交易系统） | `string` | `1060620` | - | - |
+| `data[].totalTradeMax2` | 总成交笔数历史最大值（笔）-（期货交易所-交易系统） | `string` | `1060621` | - | - |
+| `data[].totalTradeMax2StressTestResult` | 总成交笔数历史最大值压力测试结果（笔）-（期货交易所-交易系统） | `string` | `1060622` | - | - |
+| `data[].totalTradeMax3` | 总成交笔数历史最大值（笔）-（期货交易所-结算系统） | `string` | `1060623` | - | - |
+| `data[].totalTradeMax3StressTestResult` | 总成交笔数历史最大值压力测试结果（笔）-（期货交易所-结算系统） | `string` | `1060624` | - | - |
+| `data[].totalPositionMax` | 总持仓条数历史最大值（条）-（期货交易所） | `string` | `1060625` | - | - |
+| `data[].dailySettlementCapacityStressTestResult` | 日结算处理容量压力测试结果（笔）-（期货交易所） | `string` | `1060626` | - | - |
+| `data[].dailyAccountOpenMax2` | 日开户处理量历史最大值（笔）-（期货市场监控中心-开户系统） | `string` | `1060627` | - | - |
+| `data[].dailyAccountOpenMax2StressTestResult` | 日开户处理量历史最大值压力测试结果（个）-（期货市场监控中心-开户系统） | `string` | `1060628` | - | - |
 | `data[].vulnScanFrequency` | 漏洞扫描频率 | `string` | `1060701` | `SEC_CHECK_FREQ` | 无 |
 | `data[].vulnScanFrequencyValue` | 漏洞扫描频率自定义的值 | `string` | - | - | - |
 | `data[].pentestFrequency` | 渗透测试频率 | `string` | `1060702` | `SEC_CHECK_FREQ` | 无 |
@@ -545,7 +545,9 @@ data：`List<ImportantSystemInfo>`；数组；DTO：[ImportantSystemInfo.java](.
 - `os/db/middleware/cpu/serverVendor/emergencyDrill` 当前不强制数组非空；填写明细后会逐项校验。
 - 四类带版本产品 `os/db/middleware/cpu` 的 `dictValue`、`version` 提交必填；服务器厂商明细 `serverVendor` 只要求 `dictValue`，没有版本字段。产品或厂商名称为“其他”时 `actualValue` 和 `isDomestic`（是否国产）必填。
 - 演练日期为 `yyyy-MM` 或“无”；不为“无”时场景范围提交必填，范围为“其他”时 `drillScopeValue` 必填。
-- 基金公司不要求交易所、结算机构、期货监控中心专属的历史峰值/容量字段；这些字段仍保留在表中，不应全部显示为基金公司必填。
+- `1060607` 至 `1060628` 的显示和提交必填条件按表中标注的机构类型与 `systemCategories` 判定。其中 `1060625`、`1060626` 仅按期货交易所这一机构类型判定。
+- 这 22 个压力测试指标有值时，前后端在保存和提交阶段均按 `NON_NEGATIVE_NUMBER_TWO_DECIMAL_PLACES` 校验。接口传数字字符串，例如 `"0"`、`"12"`、`"12.3"`、`"12.34"`。单位显示在字段名称中。
+- 《科技资产底数填报模板_表1-9.xlsx》和《科技资产底数填报模板_全量表单.xlsx》的「表6.6.重要信息系统压力测试情况」均在 F1 至 AA1 的表头和批注中标明单位。导入按全量模板逐列核对第 1 行表头，使用旧版模板的填报人需重新下载。具体范围见 [Sheet 读取范围](data-report-import-sheet-ranges.md#sheet-读取范围)。
 - 服务层还校验系统名称在列表中不能重复；`category` 与 `systemCategories` 是不同字段。
 
 **关联查询**

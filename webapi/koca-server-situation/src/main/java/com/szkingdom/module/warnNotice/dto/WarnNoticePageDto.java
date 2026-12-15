@@ -18,6 +18,7 @@ public class WarnNoticePageDto extends PageParam {
     private String keyword;
     @Schema(description = "通知状态")
     private String noticeStatus;
+    private List<String> noticeStatuses;
     @Schema(description = "通知类型")
     private String noticeType;
     @Schema(description = "级别")

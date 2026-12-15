@@ -9,7 +9,7 @@ import org.apache.ibatis.annotations.Param;
 import java.util.List;
 
 public interface WorkbenchOverviewDao {
-    List<WarningCategory> selectWarningCategories();
+    List<WarningCategory> selectWarningCategories(@Param("statuses") List<String> statuses);
     List<WarnNoticeListVo> selectLatestWarnings();
     List<WorkNoticeListVo> selectLatestFillNotices();
     List<DailyMetrics> selectDailyAuditCounts(@Param("period") StatisticsPeriod period,

@@ -2,6 +2,7 @@ import { httpClient } from "@szkingdom.koca/template/utils";
 import ApiList from "./url.config";
 
 export interface WarningOverview {
+  categoryStatuses?: string[];
   categories: { noticeType: string; noticeTypeName: string; count: number; total: number }[];
   notices: {
     noticeId: string;

@@ -387,6 +387,7 @@ public class ImportantSystemInfo implements IndicatorValidatable {
     public void validate(String type, String orgType) {
         validateLengthFieldsIfPresent();
         validateFormatFieldsIfPresent();
+        validateStressTestMetricsIfPresent();
         validateListItems(os, "操作系统", type);
         validateListItems(db, "数据库", type);
         validateListItems(middleware, "中间件", type);
@@ -625,28 +626,6 @@ public class ImportantSystemInfo implements IndicatorValidatable {
         validateLengthIfPresent(tradingSettlement, "是否属于交易结算类系统");
         validateLengthIfPresent(stressTestCount, "年度压力测试次数");
         validateLengthIfPresent(lastTestDate, "最近一次测试时间");
-        validateLengthIfPresent(peakOrderRateMax, "峰值订单速率历史最大值（证券交易所-交易系统）");
-        validateLengthIfPresent(peakOrderRateMaxStressTestResult, "峰值订单速率历史最大值压力测试结果（证券交易所-交易系统）");
-        validateLengthIfPresent(totalOrderMax, "总订单笔数历史最大值（证券交易所-交易系统）");
-        validateLengthIfPresent(totalOrderMaxStressTestResult, "总订单笔数历史最大值压力测试结果（证券交易所-交易系统）");
-        validateLengthIfPresent(totalTradeMax, "总成交笔数历史最大值（证券交易所-交易系统）");
-        validateLengthIfPresent(totalTradeMaxStressTestResult, "总成交笔数历史最大值压力测试结果（证券交易所-交易系统）");
-        validateLengthIfPresent(dailySettlementMax, "日结算量历史最大值（中国结算/中国结算分公司-结算系统）");
-        validateLengthIfPresent(dailySettlementMaxStressTestResult, "日结算量历史最大值压力测试结果（中国结算/中国结算分公司-结算系统）");
-        validateLengthIfPresent(dailyAccountOpenMax, "日开户处理量历史最大值（中国结算/中国结算分公司-开户系统）");
-        validateLengthIfPresent(dailyAccountOpenMaxStressTestResult, "日开户处理量历史最大值压力测试结果（中国结算/中国结算分公司-开户系统）");
-        validateLengthIfPresent(peakOrderRateMax2, "峰值订单速率历史最大值（期货交易所-交易系统）");
-        validateLengthIfPresent(peakOrderRateMax2StressTestResult, "峰值订单速率历史最大值压力测试结果（期货交易所-交易系统）");
-        validateLengthIfPresent(totalOrderMax2, "总订单笔数历史最大值（期货交易所-交易系统）");
-        validateLengthIfPresent(totalOrderMax2StressTestResult, "总订单笔数历史最大值压力测试结果（期货交易所-交易系统）");
-        validateLengthIfPresent(totalTradeMax2, "总成交笔数历史最大值（期货交易所-交易系统）");
-        validateLengthIfPresent(totalTradeMax2StressTestResult, "总成交笔数历史最大值压力测试结果（期货交易所-交易系统）");
-        validateLengthIfPresent(totalTradeMax3, "总成交笔数历史最大值（期货交易所-结算系统）");
-        validateLengthIfPresent(totalTradeMax3StressTestResult, "总成交笔数历史最大值压力测试结果（期货交易所-结算系统）");
-        validateLengthIfPresent(totalPositionMax, "总持仓条数历史最大值（期货交易所）");
-        validateLengthIfPresent(dailySettlementCapacityStressTestResult, "日结算处理容量压力测试结果（期货交易所）");
-        validateLengthIfPresent(dailyAccountOpenMax2, "日开户处理量历史最大值（期货市场监控中心-开户系统）");
-        validateLengthIfPresent(dailyAccountOpenMax2StressTestResult, "日开户处理量历史最大值压力测试结果（期货市场监控中心-开户系统）");
         validateLengthIfPresent(vulnScanFrequency, "漏洞扫描频率");
         validateLengthIfPresent(vulnScanFrequencyValue, "漏洞扫描频率自定义的值");
         validateLengthIfPresent(pentestFrequency, "渗透测试频率");
@@ -674,6 +653,36 @@ public class ImportantSystemInfo implements IndicatorValidatable {
         validateFormatIfPresent(majorDisasterRpo, "重大灾难应对RPO", RegexValidateUtils.TYPE_NUMBER_GT_ZERO);
         validateLogRetentionIfPresent(businessLogRetention, "业务日志留存时间");
         validateLogRetentionIfPresent(systemLogRetention, "系统日志留存时间");
+    }
+
+    private void validateStressTestMetricsIfPresent() {
+        validateStressTestMetricIfPresent(peakOrderRateMax, "峰值订单速率历史最大值（证券交易所-交易系统）");
+        validateStressTestMetricIfPresent(peakOrderRateMaxStressTestResult, "峰值订单速率历史最大值压力测试结果（证券交易所-交易系统）");
+        validateStressTestMetricIfPresent(totalOrderMax, "总订单笔数历史最大值（证券交易所-交易系统）");
+        validateStressTestMetricIfPresent(totalOrderMaxStressTestResult, "总订单笔数历史最大值压力测试结果（证券交易所-交易系统）");
+        validateStressTestMetricIfPresent(totalTradeMax, "总成交笔数历史最大值（证券交易所-交易系统）");
+        validateStressTestMetricIfPresent(totalTradeMaxStressTestResult, "总成交笔数历史最大值压力测试结果（证券交易所-交易系统）");
+        validateStressTestMetricIfPresent(dailySettlementMax, "日结算量历史最大值（中国结算/中国结算分公司-结算系统）");
+        validateStressTestMetricIfPresent(dailySettlementMaxStressTestResult, "日结算量历史最大值压力测试结果（中国结算/中国结算分公司-结算系统）");
+        validateStressTestMetricIfPresent(dailyAccountOpenMax, "日开户处理量历史最大值（中国结算/中国结算分公司-开户系统）");
+        validateStressTestMetricIfPresent(dailyAccountOpenMaxStressTestResult, "日开户处理量历史最大值压力测试结果（中国结算/中国结算分公司-开户系统）");
+        validateStressTestMetricIfPresent(peakOrderRateMax2, "峰值订单速率历史最大值（期货交易所-交易系统）");
+        validateStressTestMetricIfPresent(peakOrderRateMax2StressTestResult, "峰值订单速率历史最大值压力测试结果（期货交易所-交易系统）");
+        validateStressTestMetricIfPresent(totalOrderMax2, "总订单笔数历史最大值（期货交易所-交易系统）");
+        validateStressTestMetricIfPresent(totalOrderMax2StressTestResult, "总订单笔数历史最大值压力测试结果（期货交易所-交易系统）");
+        validateStressTestMetricIfPresent(totalTradeMax2, "总成交笔数历史最大值（期货交易所-交易系统）");
+        validateStressTestMetricIfPresent(totalTradeMax2StressTestResult, "总成交笔数历史最大值压力测试结果（期货交易所-交易系统）");
+        validateStressTestMetricIfPresent(totalTradeMax3, "总成交笔数历史最大值（期货交易所-结算系统）");
+        validateStressTestMetricIfPresent(totalTradeMax3StressTestResult, "总成交笔数历史最大值压力测试结果（期货交易所-结算系统）");
+        validateStressTestMetricIfPresent(totalPositionMax, "总持仓条数历史最大值（期货交易所）");
+        validateStressTestMetricIfPresent(dailySettlementCapacityStressTestResult, "日结算处理容量压力测试结果（期货交易所）");
+        validateStressTestMetricIfPresent(dailyAccountOpenMax2, "日开户处理量历史最大值（期货市场监控中心-开户系统）");
+        validateStressTestMetricIfPresent(dailyAccountOpenMax2StressTestResult, "日开户处理量历史最大值压力测试结果（期货市场监控中心-开户系统）");
+    }
+
+    private void validateStressTestMetricIfPresent(String value, String fieldName) {
+        validateLengthIfPresent(value, fieldName);
+        validateFormatIfPresent(value, fieldName, RegexValidateUtils.TYPE_NON_NEGATIVE_NUMBER_TWO_DECIMAL_PLACES);
     }
 
     private void requirePresent(String value, String fieldName) {

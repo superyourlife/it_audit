@@ -87,6 +87,7 @@ export function useAssetClassification() {
   );
   const province = ref("");
   const roomMode = ref("");
+  const launchBucket = ref("");
   const rows = ref<AssetRow[]>([]);
   const total = ref(0);
   const institutions = ref(0);
@@ -116,6 +117,7 @@ export function useAssetClassification() {
       pageSize: pageSize.value,
       filters: [
         ...applied.value.filter((filter) => !roomMode.value || filter.code !== "1120103"),
+        ...(launchBucket.value ? [{ code: "1090110", value: launchBucket.value, match: "HALF_YEAR" as const }] : []),
         ...(roomMode.value
           ? [{ code: "1120103", value: roomMode.value, match: "EQUAL" as const }]
           : []),
@@ -154,6 +156,7 @@ export function useAssetClassification() {
     statisticsLoading.value = true;
     statisticsError.value = "";
     const params = query();
+    if (launchBucket.value) params.filters = params.filters?.filter((filter) => filter.match !== "HALF_YEAR");
     const compare = compareYear.value;
     try {
       let current = await assetStatistics(params);
@@ -194,6 +197,7 @@ export function useAssetClassification() {
   const refreshResults = () => Promise.all([loadTable(), loadStatistics()]);
 
   async function reloadScope() {
+    launchBucket.value = "";
     province.value = "";
     roomMode.value = "";
     const id = ++scopeId;
@@ -252,6 +256,7 @@ export function useAssetClassification() {
 
   function applyQuery() {
     if (optionsLoading.value || optionsError.value) return;
+    launchBucket.value = "";
     roomMode.value = "";
     applied.value = draftFilters(draft.value, definitions.value);
     pageNum.value = 1;
@@ -259,6 +264,7 @@ export function useAssetClassification() {
   }
 
   function resetQuery() {
+    launchBucket.value = "";
     province.value = "";
     roomMode.value = "";
     draft.value = {};
@@ -267,7 +273,13 @@ export function useAssetClassification() {
     void refreshResults();
   }
 
-  function selectRoom(series: AssetSeries, name: string) {
+  function selectDistribution(series: AssetSeries, name: string) {
+    if (groupCode.value === "1090000" && series.code === "1090110") {
+      launchBucket.value = launchBucket.value === name ? "" : name;
+      pageNum.value = 1;
+      void loadTable();
+      return;
+    }
     if (groupCode.value !== "1120100") return;
     if (series.code === "PROVINCE" && name && name !== "未识别") province.value = name;
     else if (series.code === "1120103") roomMode.value = name;
@@ -419,7 +431,7 @@ export function useAssetClassification() {
     }),
     dashboard: reactive({
       province,
-      select: selectRoom,
+      select: selectDistribution,
       clearProvince,
       statistics,
       comparison,

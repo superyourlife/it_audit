@@ -14,6 +14,7 @@ public final class WorkbenchOverviewVo {
 
     @Data
     public static class WarningOverview {
+        private List<String> categoryStatuses;
         private List<WarningCategory> categories;
         private List<WarnNoticeListVo> notices;
     }

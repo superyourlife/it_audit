@@ -6,7 +6,7 @@
       v-bind="seriesProps"
       :province="province"
     />
-    <ai-dashboard v-else-if="category === '人工智能'" v-bind="seriesProps" />
+    <ai-dashboard v-else-if="category === '人工智能'" v-bind="seriesProps" @select="(...args) => emit('select', ...args)" />
     <data-dashboard v-else-if="category === '重要及核心数据'" v-bind="seriesProps" />
     <network-room-dashboard
       v-else-if="groupCode === '1120100'"
