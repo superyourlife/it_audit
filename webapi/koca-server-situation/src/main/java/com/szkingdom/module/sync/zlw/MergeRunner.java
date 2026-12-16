@@ -88,8 +88,8 @@ public class MergeRunner {
             outcomes.add(MergeEngine.merge(t, key, l, r, b));
         }
         if (!internetInZlwRange.isEmpty()) {
-            SyncAlert.raise("IDRANGE", "{}：互联网新建的 {} 条记录 ID 落在证联网号段（≥{}），说明显式插入会推高自增值，"
-                + "两边可能撞号，按部署说明“自增号段”一节处理。主键：{}", t.name(), internetInZlwRange.size(),
+            SyncAlert.raise("IDRANGE", "{}：互联网新建的 {} 条记录 ID 落在证联网号段（≥{}），说明证联网新建过填报记录、"
+                + "互联网自增值已被推高，两边可能撞号，请查清证联网记录的来源（见部署说明第 8 节）。主键：{}", t.name(), internetInZlwRange.size(),
                 t.zlwIdFloor(), abbreviate(internetInZlwRange));
         }
         if (!collisions.isEmpty()) {
