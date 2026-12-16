@@ -228,11 +228,22 @@ class SyncUnitTest {
         assertEquals(IdRangeGuard.Verdict.OK, IdRangeGuard.check(t, low, a, b, null), "互联网号段不检查");
         assertEquals(IdRangeGuard.Verdict.OK,
             IdRangeGuard.check(SyncRegistry.require("TSGZ_NOTICE_INFO"), PkKey.of(List.of("100000005")), a, b, null));
+
+        // 指标明细：不分号段，任何 ID 两边各自新建了不同内容都算撞号；互联网新建的行照常同步、不告警
+        SyncTable data = SyncRegistry.require("TSGZ_INDICATOR_DATA");
+        assertEquals(IdRangeGuard.Verdict.COLLISION, IdRangeGuard.check(data, low, a, b, null));
+        assertEquals(IdRangeGuard.Verdict.OK, IdRangeGuard.check(data, low, a, sameContentOtherTime, null), "上线初始化两边一致");
+        assertEquals(IdRangeGuard.Verdict.OK, IdRangeGuard.check(data, low, a, b, base));
+        assertEquals(IdRangeGuard.Verdict.OK, IdRangeGuard.check(data, key, null, b, null));
     }
 
     @Test
     void registryMatchesConfirmedScope() {
-        assertNull(SyncRegistry.find("TSGZ_INDICATOR_DATA"), "指标明细只在证联网维护，不同步");
+        SyncTable data = SyncRegistry.require("TSGZ_INDICATOR_DATA");
+        assertEquals(SyncMode.STREAM, data.mode(), "指标明细双向增量同步（12-16 确认）");
+        assertEquals(List.of("INDICATOR_VALUE", "REMARK"), data.encryptedColumns(), "互联网落库加密");
+        assertTrue(data.idCollisionCheck());
+        assertNull(data.noticeIdColumn(), "指标明细不在任务通知清理范围");
         assertNull(SyncRegistry.find("KOCA_FILE_INFO"), "文件信息按附件引用同步，不整表同步");
         for (SyncTable t : SyncRegistry.streamTables()) {
             assertNotNull(t.timeColumn(), t.name());

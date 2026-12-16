@@ -37,8 +37,11 @@
         </if>
     </select>
 
-    <select id="selectIndicatorAssetSummary"
-            resultType="com.szkingdom.module.workbench.vo.response.WorkbenchTechnologyAssetSummaryVo">
+    <!--
+        最新年报里每家机构、每个指标、每个实例取最新版本的一行。
+        互联网的 INDICATOR_VALUE 是密文，这里只能原样查出，不能在 SQL 里转换或比较（12-16）。
+    -->
+    <sql id="latestIndicatorAssetRows">
         with latest_year as (
             select max(REPORT_YEAR) reportYear
             from TSGZ_INDICATOR_DATA
@@ -63,19 +66,30 @@
                 and o.csrc_region_name = #{csrcRegionName}
             </if>
         )
-        select cast(coalesce(sum(case when INDICATOR_CODE = '1020102' and rn = 1
-                                      then cast(nullif(trim(INDICATOR_VALUE), '') as decimal(20, 0))
-                                      else 0 end), 0) as decimal(20, 0)) itPersonnelCount,
-               cast(coalesce(sum(case when INDICATOR_CODE = '1030101' and rn = 1
-                                      then cast(nullif(trim(INDICATOR_VALUE), '') as decimal(20, 2))
-                                      else 0 end), 0) as decimal(20, 2)) annualItInvestmentAmount,
-               count(distinct case when INDICATOR_CODE = '1060101' and rn = 1
+    </sql>
+
+    <!-- 只按行计数，不读指标值；人员和投入两项要按指标值求和，见 selectIndicatorAssetValues -->
+    <select id="selectIndicatorAssetSummary"
+            resultType="com.szkingdom.module.workbench.vo.response.WorkbenchTechnologyAssetSummaryVo">
+        <include refid="latestIndicatorAssetRows"/>
+        select count(distinct case when INDICATOR_CODE = '1060101' and rn = 1
                                    then concat(ORG_CODE, '|', coalesce(PARENT_ID, ID)) end) importantSystemCount,
                count(distinct case when INDICATOR_CODE = '1120101' and rn = 1
                                    then concat(ORG_CODE, '|', coalesce(PARENT_ID, ID)) end) dataCenterCount,
                count(distinct case when INDICATOR_CODE = '1090101' and rn = 1
                                    then concat(ORG_CODE, '|', coalesce(PARENT_ID, ID)) end) aiModelCount
         from ranked
+    </select>
+
+    <!-- 信息科技人员数、年度信息技术投入的指标值，查出（互联网由拦截器解密）后在 Java 里求和 -->
+    <select id="selectIndicatorAssetValues"
+            resultType="com.szkingdom.module.workbench.dao.WorkbenchDao$IndicatorValueRow">
+        <include refid="latestIndicatorAssetRows"/>
+        select INDICATOR_CODE indicatorCode,
+               INDICATOR_VALUE indicatorValue
+        from ranked
+        where rn = 1
+          and INDICATOR_CODE in ('1020102', '1030101')
     </select>
 
     <select id="selectAppCount" resultType="java.lang.Long">

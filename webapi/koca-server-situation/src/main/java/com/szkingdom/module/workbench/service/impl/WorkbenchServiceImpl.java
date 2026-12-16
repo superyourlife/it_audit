@@ -25,7 +25,6 @@ import lombok.extern.slf4j.Slf4j;
 import org.apache.commons.lang3.StringUtils;
 import org.springframework.stereotype.Service;
 
-import java.math.BigDecimal;
 import java.util.ArrayList;
 import java.util.LinkedHashMap;
 import java.util.List;
@@ -148,9 +147,12 @@ public class WorkbenchServiceImpl implements WorkbenchService {
         WorkbenchTechnologyAssetSummaryVo organizationSummary =
             workbenchDao.selectOrganizationSummary(csrcRegionName);
 
-        // 第三步：查询最新年报中的人员、投入和科技资产数量。
+        // 第三步：查询最新年报中的科技资产数量；人员和投入按指标值求和。
+        // 互联网的指标值落库是密文，不能在 SQL 里求和，查出明文（加密拦截器自动解密）后在 Java 里算。
         WorkbenchTechnologyAssetSummaryVo indicatorSummary =
             workbenchDao.selectIndicatorAssetSummary(csrcRegionName);
+        WorkbenchIndicatorSums indicatorSums =
+            WorkbenchIndicatorSums.of(workbenchDao.selectIndicatorAssetValues(csrcRegionName));
 
         // 第四步：查询按应用合并后的 APP 数量。
         Long appCount = workbenchDao.selectAppCount(csrcRegionName);
@@ -161,11 +163,8 @@ public class WorkbenchServiceImpl implements WorkbenchService {
             ? null : organizationSummary.getOrgArchiveCount()));
         result.setCriticalOrgCount(defaultLong(organizationSummary == null
             ? null : organizationSummary.getCriticalOrgCount()));
-        result.setItPersonnelCount(defaultLong(indicatorSummary == null
-            ? null : indicatorSummary.getItPersonnelCount()));
-        result.setAnnualItInvestmentAmount(indicatorSummary == null
-            || indicatorSummary.getAnnualItInvestmentAmount() == null
-            ? BigDecimal.ZERO : indicatorSummary.getAnnualItInvestmentAmount());
+        result.setItPersonnelCount(indicatorSums.itPersonnelCount());
+        result.setAnnualItInvestmentAmount(indicatorSums.annualItInvestmentAmount());
         result.setImportantSystemCount(defaultLong(indicatorSummary == null
             ? null : indicatorSummary.getImportantSystemCount()));
         result.setDataCenterCount(defaultLong(indicatorSummary == null

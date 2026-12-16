@@ -22,6 +22,7 @@ public final class SyncTable {
     private final String fileRefColumn;
     private final String noticeIdColumn;
     private final Long zlwIdFloor;
+    private final boolean idCollisionCheck;
 
     private SyncTable(Builder b) {
         this.name = b.name.toUpperCase(Locale.ROOT);
@@ -35,6 +36,7 @@ public final class SyncTable {
         this.fileRefColumn = upper(b.fileRefColumn);
         this.noticeIdColumn = upper(b.noticeIdColumn);
         this.zlwIdFloor = b.zlwIdFloor;
+        this.idCollisionCheck = b.idCollisionCheck || b.zlwIdFloor != null;
     }
 
     private static String upper(String s) {
@@ -71,6 +73,11 @@ public final class SyncTable {
      * 用于发现两边各自新建了同一 ID（撞号），没有为 null。
      */
     public Long zlwIdFloor() { return zlwIdFloor; }
+    /**
+     * 是否检查撞号：两边各自新建了同一主键、没有基准且内容不同时不合并，记失败表并告警。
+     * 用于两边都可能用自增 ID 新建行的表；设了 {@link #zlwIdFloor()} 的表也检查，但只查号段内的 ID。
+     */
+    public boolean idCollisionCheck() { return idCollisionCheck; }
     /** 互联网落库加密的列。 */
     public List<String> encryptedColumns() { return StorageCryptoColumns.of(name); }
 
@@ -94,6 +101,7 @@ public final class SyncTable {
         private String fileRefColumn;
         private String noticeIdColumn;
         private Long zlwIdFloor;
+        private boolean idCollisionCheck;
 
         private Builder(String name, SyncMode mode, List<String> pk) {
             this.name = name;
@@ -107,6 +115,7 @@ public final class SyncTable {
         public Builder fileRef(String column) { this.fileRefColumn = column; return this; }
         public Builder noticeId(String column) { this.noticeIdColumn = column; return this; }
         public Builder zlwIdFloor(long floor) { this.zlwIdFloor = floor; return this; }
+        public Builder idCollisionCheck() { this.idCollisionCheck = true; return this; }
 
         public SyncTable build() {
             if (mode == SyncMode.STREAM && (timeColumn == null || pk.size() != 1)) {

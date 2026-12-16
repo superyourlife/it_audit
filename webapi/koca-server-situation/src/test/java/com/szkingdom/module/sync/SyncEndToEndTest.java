@@ -1,6 +1,7 @@
 package com.szkingdom.module.sync;
 
 import com.szkingdom.common.crypto.StorageCrypto;
+import com.szkingdom.common.crypto.StorageCryptoInterceptor;
 import com.szkingdom.module.sync.config.SyncProperties;
 import com.szkingdom.module.sync.core.RowApplier;
 import com.szkingdom.module.sync.deletelog.DeleteLogInterceptor;
@@ -27,6 +28,7 @@ import com.szkingdom.module.sync.zlw.ScanSyncService;
 import com.szkingdom.module.sync.zlw.SchemaGuard;
 import com.szkingdom.module.sync.zlw.StreamSyncService;
 import org.apache.ibatis.annotations.Delete;
+import org.apache.ibatis.annotations.Insert;
 import org.apache.ibatis.annotations.Param;
 import org.apache.ibatis.mapping.Environment;
 import org.apache.ibatis.session.Configuration;
@@ -50,6 +52,7 @@ import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.List;
 import java.util.Map;
+import java.util.HashMap;
 import java.util.UUID;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
@@ -73,6 +76,24 @@ class SyncEndToEndTest {
         @Delete("<script>DELETE FROM TSGZ_NOTICE_ORG_INFO WHERE NOTICE_ID = #{noticeId} AND ORG_CODE IN "
             + "<foreach collection='orgs' item='o' open='(' separator=',' close=')'>#{o}</foreach></script>")
         int deleteOrgs(@Param("noticeId") String noticeId, @Param("orgs") List<String> orgs);
+    }
+
+    /** 审核通过生成指标明细：和 IndicatorDataDao 的 saveBatch、deleteByConditions 同样写法。 */
+    public interface IndicatorDataMapper {
+        @Insert("<script>INSERT INTO TSGZ_INDICATOR_DATA (ORG_CODE, REPORT_YEAR, REPORT_PERIOD, PARENT_ID, INDICATOR_CODE, "
+            + "INDICATOR_VALUE, REMARK, REPORT_VERSION, CREATED_AT, UPDATED_AT) VALUES "
+            + "<foreach collection='list' item='item' separator=','>(#{item.orgCode,jdbcType=VARCHAR}, '2026', '年报', "
+            + "#{item.parentId,jdbcType=VARCHAR}, #{item.indicatorCode,jdbcType=VARCHAR}, #{item.indicatorValue,jdbcType=VARCHAR}, "
+            + "#{item.remark,jdbcType=VARCHAR}, #{item.reportVersion,jdbcType=VARCHAR}, "
+            + "IFNULL(#{item.createdAt,jdbcType=TIMESTAMP}, NOW()), IFNULL(#{item.createdAt,jdbcType=TIMESTAMP}, NOW()))</foreach></script>")
+        int saveBatch(@Param("list") List<Map<String, Object>> list);
+
+        @Delete("<script>DELETE FROM TSGZ_INDICATOR_DATA WHERE "
+            + "<foreach collection='list' item='item' separator=' OR ' open='(' close=')'>(ORG_CODE = #{item.orgCode} "
+            + "AND REPORT_YEAR = #{item.reportYear} AND "
+            + "<foreach collection='item.indicatorCodePrefixes' item='prefix' separator=' OR ' open='(' close=')'>"
+            + "INDICATOR_CODE LIKE concat(#{prefix}, '%')</foreach>)</foreach></script>")
+        int deleteByConditions(@Param("list") List<Map<String, Object>> list);
     }
 
     /** 一端的组件。 */
@@ -127,6 +148,9 @@ class SyncEndToEndTest {
                 + "UPDATED_AT " + ts + " NOT NULL)");
             jdbc.execute("CREATE TABLE TSGZ_WARN_ATTACHMENT (ATTACHMENT_ID VARCHAR(32) PRIMARY KEY, BIZ_ID VARCHAR(32), "
                 + "FILE_ID VARCHAR(64), CREATED_AT DATETIME DEFAULT CURRENT_TIMESTAMP NOT NULL)");
+            jdbc.execute("CREATE TABLE TSGZ_INDICATOR_DATA (ID BIGINT AUTO_INCREMENT PRIMARY KEY, ORG_CODE VARCHAR(32), "
+                + "REPORT_YEAR VARCHAR(16), REPORT_PERIOD VARCHAR(16), PARENT_ID VARCHAR(32), INDICATOR_CODE VARCHAR(32), "
+                + "INDICATOR_VALUE VARCHAR(2200), REMARK VARCHAR(1100), REPORT_VERSION VARCHAR(32), CREATED_AT DATETIME, UPDATED_AT DATETIME)");
             jdbc.execute("CREATE TABLE KOCA_USER_PWD (USER_NO VARCHAR(32) PRIMARY KEY, PWD VARCHAR(64), PWD_STATUS VARCHAR(2), "
                 + "UPDATE_TIME DATETIME, WRONG_TIME INT DEFAULT 0)");
             jdbc.execute("CREATE TABLE KOCA_USER_ROLE_INFO (USER_NO VARCHAR(32), ROLE_NO VARCHAR(8), TENANT_ID VARCHAR(32), "
@@ -429,15 +453,110 @@ class SyncEndToEndTest {
         assertEquals(0, zlw.count("SELECT COUNT(*) FROM SYNC_ERROR"));
     }
 
+    @Test
+    void indicatorDataSyncsToInternetEncryptedAndFollowsReapproval() {
+        String t = "TSGZ_INDICATOR_DATA";
+        SqlSessionFactory zlwMybatis = mybatis(zlw.ds, null);
+        SqlSessionFactory internetMybatis = mybatis(internet.ds, internet.crypto);
+
+        // ---------- 1. 证联网审核通过生成指标明细，同步到互联网后是密文
+        approve(zlwMybatis, null, List.of(
+            row("A", "1020102", "120", "人员备注", "V1"),
+            row("A", "1030101", "35.5", null, "V1"),
+            row("B", "1020102", "80", null, "V2")));
+        cycle();
+        assertEquals(3, internet.count("SELECT COUNT(*) FROM " + t));
+        String raw = internet.one("SELECT INDICATOR_VALUE FROM " + t + " WHERE ORG_CODE = 'A' AND INDICATOR_CODE = '1020102'");
+        assertTrue(raw.startsWith("v1:"), "互联网落库是密文");
+        assertEquals("120", internet.crypto.decrypt(raw));
+        assertEquals("人员备注", internet.crypto.decrypt(
+            internet.one("SELECT REMARK FROM " + t + " WHERE ORG_CODE = 'A' AND INDICATOR_CODE = '1020102'")));
+        assertEquals("120", zlw.one("SELECT INDICATOR_VALUE FROM " + t + " WHERE ORG_CODE = 'A' AND INDICATOR_CODE = '1020102'"),
+            "证联网存明文");
+        assertEquals(zlw.jdbc.queryForList("SELECT ID FROM " + t + " ORDER BY ID", Long.class),
+            internet.jdbc.queryForList("SELECT ID FROM " + t + " ORDER BY ID", Long.class), "带原 ID 写入");
+
+        // ---------- 2. 证联网重新审核 A：按机构、年度、指标前缀先删后插，互联网跟着删旧行、加新行
+        approve(zlwMybatis, Map.of("A", List.of("10201")), List.of(row("A", "1020102", "130", null, "V3")));
+        cycle();
+        assertEquals(List.of("130"), internetValues("A", "1020102"));
+        assertEquals(List.of("35.5"), internetValues("A", "1030101"), "前缀外的指标不受影响");
+        assertEquals(3, internet.count("SELECT COUNT(*) FROM " + t));
+
+        // ---------- 3. 监管角色在互联网点了审核通过（少见）：互联网经拦截器加密写入，同步回证联网是明文
+        // 互联网的自增值会被证联网带来的 ID 推高（MySQL、金仓）；H2 不推高，这里手动调到同样的位置
+        long next = zlw.jdbc.queryForObject("SELECT MAX(ID) FROM " + t, Long.class) + 1;
+        internet.jdbc.execute("ALTER TABLE " + t + " AUTO_INCREMENT = " + next);
+        approve(internetMybatis, Map.of("B", List.of("10201")), List.of(row("B", "1020102", "90", "互联网审核", "V4")));
+        assertTrue(internet.one("SELECT INDICATOR_VALUE FROM " + t + " WHERE ORG_CODE = 'B'").startsWith("v1:"));
+        cycle();
+        assertEquals("90", zlw.one("SELECT INDICATOR_VALUE FROM " + t + " WHERE ORG_CODE = 'B'"));
+        assertEquals("互联网审核", zlw.one("SELECT REMARK FROM " + t + " WHERE ORG_CODE = 'B'"));
+        assertEquals(3, zlw.count("SELECT COUNT(*) FROM " + t), "B 的旧行在证联网也删了");
+        assertEquals(0, zlw.count("SELECT COUNT(*) FROM SYNC_ERROR"));
+
+        // ---------- 4. 两边同一轮各自审核、生成了同一个 ID：不合并，记失败表，两边的行都不被覆盖
+        long id = next + 100;
+        zlw.jdbc.update("INSERT INTO " + t + " (ID, ORG_CODE, REPORT_YEAR, REPORT_PERIOD, INDICATOR_CODE, INDICATOR_VALUE, "
+            + "CREATED_AT, UPDATED_AT) VALUES (?, 'C', '2026', '年报', '1020102', '1', NOW(), NOW())", id);
+        internet.jdbc.update("INSERT INTO " + t + " (ID, ORG_CODE, REPORT_YEAR, REPORT_PERIOD, INDICATOR_CODE, INDICATOR_VALUE, "
+            + "CREATED_AT, UPDATED_AT) VALUES (?, 'D', '2026', '年报', '1020102', ?, NOW(), NOW())", id, internet.crypto.encrypt("2"));
+        cycle();
+        assertEquals("C", zlw.one("SELECT ORG_CODE FROM " + t + " WHERE ID = ?", id));
+        assertEquals("D", internet.one("SELECT ORG_CODE FROM " + t + " WHERE ID = ?", id));
+        assertEquals(1, zlw.count("SELECT COUNT(*) FROM SYNC_ERROR WHERE TABLE_NAME = ? AND ERROR_MSG LIKE '%撞号%'", t));
+    }
+
+    private static Map<String, Object> row(String org, String code, String value, String remark, String version) {
+        Map<String, Object> m = new HashMap<>();
+        m.put("orgCode", org);
+        m.put("parentId", null);
+        m.put("indicatorCode", code);
+        m.put("indicatorValue", value);
+        m.put("remark", remark);
+        m.put("reportVersion", version);
+        m.put("createdAt", null);
+        return m;
+    }
+
+    /** 模拟审核通过后的同步任务：先按机构、年度、指标前缀删除，再批量插入。 */
+    private static void approve(SqlSessionFactory factory, Map<String, List<String>> deletePrefixes, List<Map<String, Object>> rows) {
+        try (SqlSession session = factory.openSession(false)) {
+            IndicatorDataMapper mapper = session.getMapper(IndicatorDataMapper.class);
+            if (deletePrefixes != null) {
+                List<Map<String, Object>> conditions = new java.util.ArrayList<>();
+                deletePrefixes.forEach((org, prefixes) -> conditions.add(Map.of(
+                    "orgCode", org, "reportYear", "2026", "indicatorCodePrefixes", prefixes)));
+                mapper.deleteByConditions(conditions);
+            }
+            mapper.saveBatch(rows);
+            session.commit();
+        }
+    }
+
+    private List<String> internetValues(String org, String code) {
+        return internet.jdbc.queryForList("SELECT INDICATOR_VALUE FROM TSGZ_INDICATOR_DATA WHERE ORG_CODE = ? AND INDICATOR_CODE = ?",
+            String.class, org, code).stream().map(internet.crypto::decrypt).toList();
+    }
+
     private boolean sameTime(String table, String where) {
         String sql = "SELECT UPDATED_AT FROM " + table + " WHERE " + where;
         return zlw.jdbc.queryForObject(sql, java.sql.Timestamp.class).equals(internet.jdbc.queryForObject(sql, java.sql.Timestamp.class));
     }
 
     private static SqlSessionFactory mybatis(DataSource ds) {
+        return mybatis(ds, null);
+    }
+
+    /** 业务用的 MyBatis：删除日志拦截器；互联网再加落库加密拦截器（证联网不配密钥，不注册）。 */
+    private static SqlSessionFactory mybatis(DataSource ds, StorageCrypto crypto) {
         Configuration configuration = new Configuration(new Environment("test", new JdbcTransactionFactory(), ds));
         configuration.addInterceptor(new DeleteLogInterceptor());
+        if (crypto != null) {
+            configuration.addInterceptor(new StorageCryptoInterceptor(() -> crypto));
+        }
         configuration.addMapper(OrgInfoMapper.class);
+        configuration.addMapper(IndicatorDataMapper.class);
         return new SqlSessionFactoryBuilder().build(configuration);
     }
 }

@@ -17,8 +17,7 @@ import static com.szkingdom.module.sync.meta.SyncTable.stream;
  * <p>增量表按这里的顺序处理：同一业务里的明细表（附件、抄送、审核记录、回执）排在主表前面，
  * 主表落库时它的明细已经到了，页面不会看到“有主表没明细”的中间状态。</p>
  *
- * <p>不在清单里的表两边各自维护：参数、审计日志、文件下载记录、科技风险跑批结果、指标明细
- * （TSGZ_INDICATOR_DATA，12-15 确认只在证联网维护）等。</p>
+ * <p>不在清单里的表两边各自维护：参数、审计日志、文件下载记录、科技风险跑批结果等。</p>
  */
 public final class SyncRegistry {
 
@@ -43,13 +42,16 @@ public final class SyncRegistry {
         List<SyncTable> all = new ArrayList<>();
 
         // ===== 增量表：业务数据，两边都可能产生和修改 =====
-        // 数据报送：任务通知、下发机构、填报记录、Excel 导入
+        // 数据报送：任务通知、下发机构、填报记录、指标明细、Excel 导入
         all.add(stream("TSGZ_NOTICE_ORG_INFO", "ID", "UPDATED_AT").created("CREATED_AT").noticeId("NOTICE_ID").build());
         all.add(stream("TSGZ_ANNUAL_INDICATOR_REPORT_RECORD", "ID", "UPDATED_AT").created("CREATED_AT").noticeId("NOTICE_ID")
             .zlwIdFloor(ZLW_ID_FLOOR).build());
         all.add(stream("TSGZ_REALTIME_INDICATOR_REPORT_RECORD", "ID", "UPDATED_AT").created("CREATED_AT").noticeId("NOTICE_ID")
             .zlwIdFloor(ZLW_ID_FLOOR).build());
         all.add(stream("TSGZ_NOTICE_INFO", "NOTICE_ID", "UPDATED_AT").created("CREATED_AT").noticeId("NOTICE_ID").build());
+        // 指标明细：审核通过时由审核所在的一端生成（先按机构、年度、指标前缀删除再插入，没有原地修改），正常在证联网。
+        // 监管角色会登录互联网查看，所以同步过去，互联网落库加密（12-16 确认）。ID 自增，两边都可能生成，检查撞号
+        all.add(stream("TSGZ_INDICATOR_DATA", "ID", "UPDATED_AT").created("CREATED_AT").idCollisionCheck().build());
         all.add(stream("TSGZ_DATA_REPORT_IMPORT_LOG", "IMPORT_ID", "CONFIRMED_AT").created("CONFIRMED_AT").build());
         all.add(stream("TSGZ_DATA_REPORT_IMPORT_BATCH", "IMPORT_ID", "UPDATED_AT").created("CREATED_AT").build());
 

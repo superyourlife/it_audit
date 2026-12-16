@@ -44,13 +44,22 @@ public interface WorkbenchDao {
         @Param("csrcRegionName") String csrcRegionName);
 
     /**
-     * 查询年报中的人员、投入和科技资产数量。
+     * 查询最新年报中的科技资产数量（重要系统、数据中心、AI 模型）。只按行计数，不读指标值。
      *
      * @param csrcRegionName 证监局辖区名称；为空时统计全量
-     * @return 人员和科技资产汇总数据
+     * @return 科技资产数量；人员和投入两项为空，见 {@link #selectIndicatorAssetValues}
      */
     WorkbenchTechnologyAssetSummaryVo selectIndicatorAssetSummary(
         @Param("csrcRegionName") String csrcRegionName);
+
+    /**
+     * 查询最新年报中信息科技人员数（1020102）和年度信息技术投入（1030101）的指标值，由调用方求和。
+     * 互联网的指标值落库是密文，不能在 SQL 里转换求和；经 MyBatis 查出时已由加密拦截器解密。
+     *
+     * @param csrcRegionName 证监局辖区名称；为空时统计全量
+     * @return 每家机构每个指标最新版本的一行
+     */
+    List<IndicatorValueRow> selectIndicatorAssetValues(@Param("csrcRegionName") String csrcRegionName);
 
     /**
      * 查询去重后的 APP 数量。
@@ -59,4 +68,40 @@ public interface WorkbenchDao {
      * @return APP 数量
      */
     Long selectAppCount(@Param("bureauName") String bureauName);
+
+    /**
+     * 指标值查询结果的一行。
+     */
+    class IndicatorValueRow {
+
+        /** 指标代码。 */
+        private String indicatorCode;
+
+        /** 指标值（明文）。 */
+        private String indicatorValue;
+
+        public IndicatorValueRow() {
+        }
+
+        public IndicatorValueRow(String indicatorCode, String indicatorValue) {
+            this.indicatorCode = indicatorCode;
+            this.indicatorValue = indicatorValue;
+        }
+
+        public String getIndicatorCode() {
+            return indicatorCode;
+        }
+
+        public void setIndicatorCode(String indicatorCode) {
+            this.indicatorCode = indicatorCode;
+        }
+
+        public String getIndicatorValue() {
+            return indicatorValue;
+        }
+
+        public void setIndicatorValue(String indicatorValue) {
+            this.indicatorValue = indicatorValue;
+        }
+    }
 }
