@@ -6,8 +6,8 @@ import java.util.List;
 import java.util.Map;
 
 /**
- * 互联网需要落库加密的表和字段（12-15 确认的范围）。同步服务和存量加密都以这里为准，
- * 填报模块给 Mapper 挂 TypeHandler 时也按这份清单。
+ * 互联网需要落库加密的表和字段（12-15 确认的范围）。同步服务、存量加密和填报模块的 MyBatis 拦截器
+ * （{@link StorageCryptoInterceptor}）都以这里为准。
  */
 public final class StorageCryptoColumns {
 
