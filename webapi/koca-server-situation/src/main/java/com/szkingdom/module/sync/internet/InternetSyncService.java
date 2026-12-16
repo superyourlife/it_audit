@@ -22,6 +22,7 @@ import org.slf4j.LoggerFactory;
 import java.nio.file.Path;
 import java.util.ArrayList;
 import java.util.Base64;
+import java.util.Collections;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
@@ -71,6 +72,9 @@ public class InternetSyncService {
             case SyncApi.DIGESTS -> digests(SyncJson.read(body, SyncApi.DigestsRequest.class));
             case SyncApi.TABLE_DIGESTS -> tableDigests(SyncJson.read(body, SyncApi.TableDigestsRequest.class));
             case SyncApi.COUNT -> count(SyncJson.read(body, SyncApi.CountRequest.class));
+            case SyncApi.BATCH_LIST -> batchList();
+            case SyncApi.BATCH_CLEAR -> batchClear(SyncJson.read(body, SyncApi.BatchClearRequest.class));
+            case SyncApi.BATCH_INSERT -> batchInsert(SyncJson.read(body, SyncApi.BatchInsertRequest.class));
             case SyncApi.FILE_MISSING -> new SyncApi.FileCodes(files.missing(SyncJson.read(body, SyncApi.FileCodes.class).codes()));
             case SyncApi.FILE_INFO -> fileInfo(SyncJson.read(body, SyncApi.FileInfoRequest.class));
             case SyncApi.FILE_READ -> fileRead(SyncJson.read(body, SyncApi.FileReadRequest.class));
@@ -153,8 +157,8 @@ public class InternetSyncService {
 
     SyncApi.DigestsResponse digests(SyncApi.DigestsRequest req) {
         SyncTable t = SyncRegistry.require(req.table());
-        if (t.mode() == SyncMode.STREAM) {
-            throw new IllegalArgumentException("增量表不做全表摘要：" + t.name());
+        if (t.mode() == SyncMode.STREAM || t.mode() == SyncMode.BATCH) {
+            throw new IllegalArgumentException("增量表、批次表不做全表摘要：" + t.name());
         }
         return new SyncApi.DigestsResponse(store.rowDigests(t));
     }
@@ -176,6 +180,38 @@ public class InternetSyncService {
     SyncApi.CountResponse count(SyncApi.CountRequest req) {
         SyncTable t = requireMode(req.table(), SyncMode.STREAM);
         return new SyncApi.CountResponse(ReconQueries.countByDay(db.jdbc(), t, req.fromDate(), req.noticeCutoff()));
+    }
+
+    SyncApi.BatchListResponse batchList() {
+        return new SyncApi.BatchListResponse(store.rowDigests(SyncRegistry.batchTables().get(0)));
+    }
+
+    SyncApi.BatchClearResponse batchClear(SyncApi.BatchClearRequest req) {
+        if (req.batchId() == null || req.batchId().isBlank()) {
+            throw new IllegalArgumentException("批次 ID 不能为空");
+        }
+        List<SyncTable> tables = new ArrayList<>(SyncRegistry.batchTables());
+        Collections.reverse(tables);
+        Map<String, Integer> deleted = db.inTx(() -> {
+            Map<String, Integer> counts = new LinkedHashMap<>();
+            for (SyncTable t : tables) {
+                counts.put(t.name(), store.deleteByBatch(t, req.batchId()));
+            }
+            return counts;
+        });
+        log.info("[sync] 清除科技风险批次 {}：{}", req.batchId(), deleted);
+        return new SyncApi.BatchClearResponse(deleted);
+    }
+
+    SyncApi.BatchInsertResponse batchInsert(SyncApi.BatchInsertRequest req) {
+        SyncTable t = requireMode(req.table(), SyncMode.BATCH);
+        if (req.rows() == null || req.rows().isEmpty()) {
+            return new SyncApi.BatchInsertResponse(0);
+        }
+        if (req.rows().size() > MAX_ROWS) {
+            throw new IllegalArgumentException("一次最多写 " + MAX_ROWS + " 行");
+        }
+        return new SyncApi.BatchInsertResponse(db.inTx(() -> store.insertRows(t, req.rows())));
     }
 
     SyncApi.FileInfo fileInfo(SyncApi.FileInfoRequest req) {

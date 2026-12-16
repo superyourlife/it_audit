@@ -57,6 +57,7 @@ public class SyncProperties {
     private Recon recon = new Recon();
     private Alert alert = new Alert();
     private Snapshot snapshot = new Snapshot();
+    private RunBatch runBatch = new RunBatch();
 
     public boolean isZlw() {
         return enabled && ROLE_ZLW.equalsIgnoreCase(role);
@@ -171,6 +172,23 @@ public class SyncProperties {
         public void setEvictCachePatterns(List<String> v) { this.evictCachePatterns = v == null ? new ArrayList<>() : v; }
     }
 
+    /** 科技风险跑批结果推送（证联网侧）。 */
+    public static class RunBatch {
+        /** 是否推送；互联网没部署科技风险时关掉。 */
+        private boolean enabled = true;
+        /** 每次运行最多推几个批次（一个批次约 6 万行）。上线首次要补推全部历史批次，按这个速度分多轮推完。 */
+        private int maxBatchesPerRun = 2;
+        /** 每次请求最多行数（受 page-max-bytes 限制）。 */
+        private int pageRows = 2000;
+
+        public boolean isEnabled() { return enabled; }
+        public void setEnabled(boolean v) { this.enabled = v; }
+        public int getMaxBatchesPerRun() { return maxBatchesPerRun; }
+        public void setMaxBatchesPerRun(int v) { this.maxBatchesPerRun = v; }
+        public int getPageRows() { return pageRows; }
+        public void setPageRows(int v) { this.pageRows = v; }
+    }
+
     public boolean isEnabled() { return enabled; }
     public void setEnabled(boolean enabled) { this.enabled = enabled; }
     public String getRole() { return role; }
@@ -217,4 +235,6 @@ public class SyncProperties {
     public void setAlert(Alert alert) { this.alert = alert; }
     public Snapshot getSnapshot() { return snapshot; }
     public void setSnapshot(Snapshot snapshot) { this.snapshot = snapshot; }
+    public RunBatch getRunBatch() { return runBatch; }
+    public void setRunBatch(RunBatch runBatch) { this.runBatch = runBatch; }
 }

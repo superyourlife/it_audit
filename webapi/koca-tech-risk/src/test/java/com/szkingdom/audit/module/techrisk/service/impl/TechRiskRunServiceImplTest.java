@@ -192,6 +192,19 @@ class TechRiskRunServiceImplTest {
         verify(runDao, never()).insertRunObjects(any());
     }
 
+    /** 验证跑批开关关闭（互联网）时，执行、试跑、定时回调在创建批次之前就被拒绝。 */
+    @Test
+    void runSwitchOffRejectsBeforeCreatingBatch() {
+        ReflectionTestUtils.setField(service, "runEnabled", false);
+
+        IllegalArgumentException error = assertThrows(IllegalArgumentException.class,
+            () -> service.submitInternal(input, null, false, "user-1", "tenant-1"));
+
+        assertEquals(TechRiskRunSwitch.MESSAGE, error.getMessage());
+        verify(runDao, never()).insertBatch(any());
+        verify(runDao, never()).insertRunObjects(any());
+    }
+
     /** 验证试跑仅截取十条对象快照，不改写或缩减持久化范围规则。 */
     @Test
     void trialLimitsSnapshotsToTenWithoutModifyingScopeRule() {

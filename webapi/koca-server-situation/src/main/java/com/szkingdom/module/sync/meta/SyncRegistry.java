@@ -7,6 +7,7 @@ import java.util.List;
 import java.util.Locale;
 import java.util.Map;
 
+import static com.szkingdom.module.sync.meta.SyncTable.batch;
 import static com.szkingdom.module.sync.meta.SyncTable.mirror;
 import static com.szkingdom.module.sync.meta.SyncTable.scan;
 import static com.szkingdom.module.sync.meta.SyncTable.stream;
@@ -17,7 +18,9 @@ import static com.szkingdom.module.sync.meta.SyncTable.stream;
  * <p>增量表按这里的顺序处理：同一业务里的明细表（附件、抄送、审核记录、回执）排在主表前面，
  * 主表落库时它的明细已经到了，页面不会看到“有主表没明细”的中间状态。</p>
  *
- * <p>不在清单里的表两边各自维护：参数、审计日志、文件下载记录、科技风险跑批结果等。</p>
+ * <p>科技风险（12-16 确认）：只在证联网跑批，模型配置走镜像，跑批结果按批次整组推到互联网（{@link SyncMode#BATCH}）。</p>
+ *
+ * <p>不在清单里的表两边各自维护：参数、审计日志、文件下载记录等。</p>
  */
 public final class SyncRegistry {
 
@@ -32,11 +35,14 @@ public final class SyncRegistry {
      * 填报记录自增 ID 的证联网号段起点，和 docs/sql/双网同步_仅证联网执行_xuyz.sql 里调整的自增起始值一致。
      */
     public static final long ZLW_ID_FLOOR = 100_000_000L;
+    /** 科技风险批次表：批次表清单的第一张。 */
+    public static final String RUN_BATCH_TABLE = "TB_M_TR_RUN_BATCH";
 
     private static final Map<String, SyncTable> TABLES;
     private static final List<SyncTable> STREAM_TABLES;
     private static final List<SyncTable> SCAN_TABLES;
     private static final List<SyncTable> MIRROR_TABLES;
+    private static final List<SyncTable> BATCH_TABLES;
 
     static {
         List<SyncTable> all = new ArrayList<>();
@@ -123,6 +129,42 @@ public final class SyncRegistry {
         all.add(mirror("TSGZ_VULN_PRODUCT_VERSION", "VERSION_ID").build());
         all.add(mirror("TB_IT_AUDIT_WN_GROUP", "GROUP_ID").build());
         all.add(mirror("TB_IT_AUDIT_WN_GROUP_ORG", "GROUP_ID", "ORG_CODE").build());
+        // 科技风险模型配置：在证联网维护。快照按登记顺序插入和修改、倒序删除，
+        // 所以外键的父表（模型版本、汇总策略）排在“版本汇总策略”前面
+        all.add(mirror("TB_M_TR_DOMAIN", "ID").build());
+        all.add(mirror("TB_M_TR_METRIC_TYPE", "ID").build());
+        all.add(mirror("TB_M_TR_METRIC", "ID").build());
+        all.add(mirror("TB_M_TR_METRIC_PARAM", "ID").build());
+        all.add(mirror("TB_M_TR_MODEL", "ID").build());
+        all.add(mirror("TB_M_TR_MODEL_VER", "ID").build());
+        all.add(mirror("TB_M_TR_MODEL_METRIC", "ID").build());
+        all.add(mirror("TB_M_TR_MODEL_METRIC_PARAM", "ID").build());
+        all.add(mirror("TB_M_TR_SCORE_RULE", "ID").build());
+        all.add(mirror("TB_M_TR_RATING_STANDARD", "ID").build());
+        all.add(mirror("TB_M_TR_RATING_SEGMENT", "ID").build());
+        all.add(mirror("TB_M_TR_TIME_STRATEGY", "ID").build());
+        all.add(mirror("TB_M_TR_OBJECT_CATEGORY", "ID").build());
+        all.add(mirror("TB_M_TR_OBJECT", "ID").build());
+        all.add(mirror("TB_M_TR_SCENE", "ID").build());
+        all.add(mirror("TB_M_TR_SCENE_OBJECT", "ID").build());
+        all.add(mirror("TB_M_TR_SCOPE", "ID").build());
+        all.add(mirror("TB_M_TR_SCOPE_ITEM", "ID").build());
+        all.add(mirror("TB_M_TR_SCHEDULE", "ID").build());
+        all.add(mirror("TB_M_TR_SUM_STRATEGY", "ID").build());
+        all.add(mirror("TB_M_TR_VER_SUM_STRATEGY", "VERSION_ID", "STRATEGY_ID").build());
+        all.add(mirror("TB_M_TR_CHANGE_LOG", "ID").build());
+
+        // ===== 科技风险跑批结果：只在证联网跑批，跑完的批次整组推到互联网 =====
+        // 第一张是批次表（互联网据它判断哪些批次要推）。按外键顺序登记，推送时按这个顺序插入、清除时倒序删除：
+        // 汇总策略 → 批次，分组 → 汇总策略，成员 → 分组和对象，统计结果 → 分组和汇总策略
+        all.add(batch(RUN_BATCH_TABLE, "ID", "ID = ?").build());
+        all.add(batch("TB_M_TR_RUN_SUM_STRATEGY", "ID", "BATCH_ID = ?").build());
+        all.add(batch("TB_M_TR_RUN_SUM_GROUP", "ID", "BATCH_ID = ?").build());
+        all.add(batch("TB_M_TR_RUN_OBJECT", "ID", "BATCH_ID = ?").build());
+        all.add(batch("TB_M_TR_RUN_SUM_MEMBER", "ID", "BATCH_ID = ?").build());
+        all.add(batch("TB_M_TR_RUN_SCORE", "ID", "RUN_OBJECT_ID IN (SELECT ID FROM TB_M_TR_RUN_OBJECT WHERE BATCH_ID = ?)").build());
+        all.add(batch("TB_M_TR_RUN_STAT", "ID", "BATCH_ID = ?").build());
+        all.add(batch("TB_M_TR_RUN_STAT_RESULT", "ID", "BATCH_ID = ?").build());
 
         Map<String, SyncTable> map = new LinkedHashMap<>();
         for (SyncTable t : all) {
@@ -134,6 +176,10 @@ public final class SyncRegistry {
         STREAM_TABLES = all.stream().filter(t -> t.mode() == SyncMode.STREAM).toList();
         SCAN_TABLES = all.stream().filter(t -> t.mode() == SyncMode.SCAN).toList();
         MIRROR_TABLES = all.stream().filter(t -> t.mode() == SyncMode.MIRROR).toList();
+        BATCH_TABLES = all.stream().filter(t -> t.mode() == SyncMode.BATCH).toList();
+        if (BATCH_TABLES.isEmpty() || !BATCH_TABLES.get(0).name().equals(RUN_BATCH_TABLE)) {
+            throw new IllegalStateException("批次表清单的第一张必须是 " + RUN_BATCH_TABLE);
+        }
     }
 
     private SyncRegistry() {
@@ -170,5 +216,10 @@ public final class SyncRegistry {
 
     public static List<SyncTable> mirrorTables() {
         return MIRROR_TABLES;
+    }
+
+    /** 批次表，按插入顺序；第一张是批次表本身。 */
+    public static List<SyncTable> batchTables() {
+        return BATCH_TABLES;
     }
 }

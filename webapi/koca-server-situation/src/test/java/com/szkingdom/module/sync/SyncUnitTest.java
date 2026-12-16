@@ -256,4 +256,22 @@ class SyncUnitTest {
         assertEquals(4, SyncRegistry.streamTables().stream().filter(t -> t.noticeIdColumn() != null).count(),
             "任务通知清理范围：通知、下发机构、年度和实时填报记录");
     }
+
+    @Test
+    void techRiskTablesAreMirroredOrPushedByBatchInForeignKeyOrder() {
+        // 30 张科技风险表全登记：22 张配置走镜像，8 张跑批结果按批次推送，结果不加密（12-16 确认可明文）
+        List<SyncTable> techRisk = SyncRegistry.all().stream().filter(t -> t.name().startsWith("TB_M_TR_")).toList();
+        assertEquals(30, techRisk.size());
+        assertEquals(22, techRisk.stream().filter(t -> t.mode() == SyncMode.MIRROR).count());
+        assertTrue(techRisk.stream().allMatch(t -> t.encryptedColumns().isEmpty()));
+        List<String> batch = SyncRegistry.batchTables().stream().map(SyncTable::name).toList();
+        assertEquals(List.of("TB_M_TR_RUN_BATCH", "TB_M_TR_RUN_SUM_STRATEGY", "TB_M_TR_RUN_SUM_GROUP", "TB_M_TR_RUN_OBJECT",
+            "TB_M_TR_RUN_SUM_MEMBER", "TB_M_TR_RUN_SCORE", "TB_M_TR_RUN_STAT", "TB_M_TR_RUN_STAT_RESULT"), batch);
+        // 镜像的外键父表（模型版本、汇总策略）登记在“版本汇总策略”前面
+        List<String> mirror = SyncRegistry.mirrorTables().stream().map(SyncTable::name).toList();
+        int child = mirror.indexOf("TB_M_TR_VER_SUM_STRATEGY");
+        assertTrue(mirror.indexOf("TB_M_TR_MODEL_VER") < child && mirror.indexOf("TB_M_TR_SUM_STRATEGY") < child);
+        assertEquals(List.of("VERSION_ID", "STRATEGY_ID"), SyncRegistry.require("TB_M_TR_VER_SUM_STRATEGY").pk());
+        assertThrows(IllegalArgumentException.class, () -> SyncTable.batch("X", "ID", "A = ? AND B = ?").build());
+    }
 }

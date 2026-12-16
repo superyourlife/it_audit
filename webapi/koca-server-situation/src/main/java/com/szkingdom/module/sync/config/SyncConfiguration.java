@@ -22,6 +22,7 @@ import com.szkingdom.module.sync.zlw.MergeRunner;
 import com.szkingdom.module.sync.zlw.MirrorSyncService;
 import com.szkingdom.module.sync.zlw.ReconService;
 import com.szkingdom.module.sync.zlw.RetryService;
+import com.szkingdom.module.sync.zlw.RunBatchSyncService;
 import com.szkingdom.module.sync.zlw.ScanSyncService;
 import com.szkingdom.module.sync.zlw.SchemaGuard;
 import com.szkingdom.module.sync.zlw.StreamSyncService;
@@ -101,7 +102,7 @@ public class SyncConfiguration {
     @Bean(destroyMethod = "shutdown")
     @ConditionalOnExpression(SyncConditions.ENABLED)
     public SyncTaskScheduler syncTaskScheduler(SyncStateStore state) {
-        return new SyncTaskScheduler(state, 4);
+        return new SyncTaskScheduler(state, 5);
     }
 
     /** 和 KingbaseMybatisConfiguration 一样通过 ConfigurationCustomizer 注册，不改业务的 MyBatis 配置。 */
@@ -190,6 +191,13 @@ public class SyncConfiguration {
 
     @Bean
     @ConditionalOnExpression(SyncConditions.ZLW)
+    public RunBatchSyncService syncRunBatchService(InternetSyncClient client, RowStore store, SchemaGuard guard,
+                                                   SyncProperties props) {
+        return new RunBatchSyncService(client, store, guard, props);
+    }
+
+    @Bean
+    @ConditionalOnExpression(SyncConditions.ZLW)
     public RetryService syncRetryService(RowStore store, MergeRunner merger, SyncStateStore state, SchemaGuard guard,
                                          SyncProperties props) {
         return new RetryService(store, merger, state, guard, props.getRetryBatchSize());
@@ -205,7 +213,8 @@ public class SyncConfiguration {
     @ConditionalOnExpression(SyncConditions.ZLW)
     public ZlwSyncScheduler zlwSyncScheduler(SyncProperties props, SyncTaskScheduler scheduler, StreamSyncService stream,
                                              ScanSyncService scan, RetryService retry, MirrorSyncService mirror,
-                                             ReconService recon, ZlwFileSync files, SyncStateStore state) {
-        return new ZlwSyncScheduler(props, scheduler, stream, scan, retry, mirror, recon, files, state);
+                                             RunBatchSyncService runBatch, ReconService recon, ZlwFileSync files,
+                                             SyncStateStore state) {
+        return new ZlwSyncScheduler(props, scheduler, stream, scan, retry, mirror, runBatch, recon, files, state);
     }
 }

@@ -22,6 +22,7 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.transaction.support.TransactionSynchronization;
 import org.springframework.transaction.support.TransactionSynchronizationManager;
+import org.springframework.beans.factory.annotation.Value;
 import org.springframework.util.Assert;
 
 import jakarta.annotation.Resource;
@@ -39,6 +40,8 @@ public class TechRiskRunServiceImpl implements TechRiskRunService {
     @Resource private TechRiskScopeService scopeService;
     @Resource private TechRiskRunBatchExecutor executor;
     @Resource private IdGenerator idGenerator;
+    /** 跑批开关，互联网配 false（见 {@link TechRiskRunSwitch}）。 */
+    @Value("${techrisk.run.enabled:true}") private boolean runEnabled = true;
     /** 查询可运行选项。 */
     @Override public List<TechRiskRunOptionVo> queryOptions(String modelId) {
         // 第一步：只允许可信租户读取本租户模型版本。
@@ -113,6 +116,8 @@ public class TechRiskRunServiceImpl implements TechRiskRunService {
      */
     private String submitInternal(TechRiskRunSubmitVo vo, String scheduleId, boolean trial,
         String userNo, String tenantId, String trustedScopeId) {
+        // 手动执行、试跑、定时回调都经过这里；互联网只读，不跑批。
+        TechRiskRunSwitch.check(runEnabled);
         // 第一步：确认模型存在并通过当前激活版本约束。
         TechRiskModel model = modelService.queryActiveById(tenantId, vo.getModelId());
         List<TechRiskRunOptionVo> options = runDao.selectRunOptions(tenantId, vo.getModelId());

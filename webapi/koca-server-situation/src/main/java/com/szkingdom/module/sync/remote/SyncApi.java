@@ -28,6 +28,12 @@ public final class SyncApi {
     public static final String TABLE_DIGESTS = "tableDigests";
     /** 对账：按创建日期统计行数。 */
     public static final String COUNT = "count";
+    /** 科技风险批次：互联网全部批次行的摘要。 */
+    public static final String BATCH_LIST = "batchList";
+    /** 科技风险批次：在一个事务里删掉一个批次的全部结果（按登记顺序倒序删）。 */
+    public static final String BATCH_CLEAR = "batchClear";
+    /** 科技风险批次：在一个事务里批量插入一张批次表的一页。 */
+    public static final String BATCH_INSERT = "batchInsert";
     /** 附件：哪些文件互联网没有。 */
     public static final String FILE_MISSING = "fileMissing";
     /** 附件：文件信息、大小、SM3。 */
@@ -101,6 +107,26 @@ public final class SyncApi {
     }
 
     public record CountResponse(Map<String, Long> counts) {
+    }
+
+    public record BatchListRequest() {
+    }
+
+    /** @param digests 批次行主键文本 → 整行摘要 */
+    public record BatchListResponse(Map<String, String> digests) {
+    }
+
+    public record BatchClearRequest(String batchId) {
+    }
+
+    /** @param deleted 表名 → 删除行数 */
+    public record BatchClearResponse(Map<String, Integer> deleted) {
+    }
+
+    public record BatchInsertRequest(String table, List<Map<String, String>> rows) {
+    }
+
+    public record BatchInsertResponse(int inserted) {
     }
 
     public record FileCodes(List<String> codes) {

@@ -26,6 +26,7 @@ import com.szkingdom.koca.auth.context.AuthContextHolder;
 import com.szkingdom.koca.core.protocol.PageListResult;
 import com.szkingdom.koca.idgenerator.IdGenerator;
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.util.Assert;
@@ -67,6 +68,10 @@ public class TechRiskMetricServiceImpl implements TechRiskMetricService {
 
     @Autowired(required = false)
     private Map<String, TechRiskStatMetricHandler> statMetricHandlers = Collections.emptyMap();
+
+    /** 跑批开关，互联网配 false：指标取数测试会读指标明细，互联网是密文（见 {@link TechRiskRunSwitch}）。 */
+    @Value("${techrisk.run.enabled:true}")
+    private boolean runEnabled = true;
 
     @Override
     public List<TechRiskMetricVo> query(TechRiskMetricQueryVo queryVo) {
@@ -383,6 +388,7 @@ public class TechRiskMetricServiceImpl implements TechRiskMetricService {
     /** {@inheritDoc} */
     @Override
     public TechRiskMetricDataTestResultVo testData(TechRiskMetricDataTestVo testVo) {
+        TechRiskRunSwitch.check(runEnabled);
         return metricDataTestService.testData(testVo);
     }
 
@@ -390,6 +396,7 @@ public class TechRiskMetricServiceImpl implements TechRiskMetricService {
     @Override
     public TechRiskMetricBatchDataTestResultVo testDataBatch(
         TechRiskMetricBatchDataTestVo testVo) {
+        TechRiskRunSwitch.check(runEnabled);
         return metricDataTestService.testDataBatch(testVo);
     }
 

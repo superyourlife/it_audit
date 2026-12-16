@@ -12,6 +12,8 @@ import com.szkingdom.audit.module.techrisk.dao.TechRiskModelVersionDao;
 import com.szkingdom.audit.module.techrisk.pojo.TechRiskMetric;
 import com.szkingdom.audit.module.techrisk.pojo.TechRiskDomain;
 import com.szkingdom.audit.module.techrisk.pojo.kocavo.TechRiskMetricAddVo;
+import com.szkingdom.audit.module.techrisk.pojo.kocavo.TechRiskMetricBatchDataTestVo;
+import com.szkingdom.audit.module.techrisk.pojo.kocavo.TechRiskMetricDataTestVo;
 import com.szkingdom.audit.module.techrisk.pojo.kocavo.TechRiskMetricModifyVo;
 import com.szkingdom.audit.module.techrisk.pojo.kocavo.TechRiskMetricFormulaTestVo;
 import com.szkingdom.audit.module.techrisk.pojo.kocavo.TechRiskMetricFormulaVariableVo;
@@ -19,6 +21,7 @@ import com.szkingdom.audit.module.techrisk.pojo.kocavo.TechRiskMetricFormulaVali
 import com.szkingdom.audit.module.techrisk.pojo.vo.TechRiskDomainVo;
 import com.szkingdom.audit.module.techrisk.pojo.vo.TechRiskMetricTypeVo;
 import com.szkingdom.audit.module.techrisk.service.TechRiskDomainService;
+import com.szkingdom.audit.module.techrisk.service.TechRiskMetricDataTestService;
 import com.szkingdom.audit.module.techrisk.service.TechRiskMetricDependencyService;
 import com.szkingdom.audit.module.techrisk.service.TechRiskMetricTypeService;
 import org.junit.jupiter.api.BeforeEach;
@@ -33,6 +36,7 @@ import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.verify;
+import static org.mockito.Mockito.verifyNoInteractions;
 import static org.mockito.Mockito.when;
 
 class TechRiskMetricServiceImplTest {
@@ -70,6 +74,19 @@ class TechRiskMetricServiceImplTest {
         metricType.setState("1");
         metricType.setTypeUsage(1);
         when(metricTypeService.queryById("TYPE001")).thenReturn(metricType);
+    }
+
+    /** 跑批开关关闭（互联网）时，指标取数测试直接拒绝，不读指标明细（互联网是密文）。 */
+    @Test
+    void dataTestIsRejectedWhenRunSwitchIsOff() {
+        TechRiskMetricDataTestService dataTestService = mock(TechRiskMetricDataTestService.class);
+        ReflectionTestUtils.setField(service, "metricDataTestService", dataTestService);
+        ReflectionTestUtils.setField(service, "runEnabled", false);
+
+        assertEquals(TechRiskRunSwitch.MESSAGE, assertThrows(IllegalArgumentException.class,
+            () -> service.testData(new TechRiskMetricDataTestVo())).getMessage());
+        assertThrows(IllegalArgumentException.class, () -> service.testDataBatch(new TechRiskMetricBatchDataTestVo()));
+        verifyNoInteractions(dataTestService);
     }
 
     @Test

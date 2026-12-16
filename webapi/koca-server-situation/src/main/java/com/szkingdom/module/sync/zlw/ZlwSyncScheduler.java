@@ -16,6 +16,7 @@ import java.time.LocalDateTime;
  * <ul>
  *   <li>每 sync.interval-ms（默认 1 分钟）：增量拉取推送 → 用户比对 → 失败重试</li>
  *   <li>每 sync.snapshot-interval-ms（默认 10 分钟）：镜像表快照</li>
+ *   <li>每 sync.interval-ms：科技风险跑批结果按批次推送（单独的任务，补推历史批次时不拖慢增量）</li>
  *   <li>每 sync.file.interval-ms（默认 30 秒）：附件下载任务</li>
  *   <li>每天 sync.recon.cron：对账；每天 3:10：清理过期删除日志和已完成的下载任务</li>
  * </ul>
@@ -32,6 +33,7 @@ public class ZlwSyncScheduler {
     private final ScanSyncService scan;
     private final RetryService retry;
     private final MirrorSyncService mirror;
+    private final RunBatchSyncService runBatch;
     private final ReconService recon;
     private final ZlwFileSync files;
     private final SyncStateStore state;
@@ -40,14 +42,15 @@ public class ZlwSyncScheduler {
     private volatile LocalDateTime lastStuckAlert;
 
     public ZlwSyncScheduler(SyncProperties props, SyncTaskScheduler scheduler, StreamSyncService stream, ScanSyncService scan,
-                            RetryService retry, MirrorSyncService mirror, ReconService recon, ZlwFileSync files,
-                            SyncStateStore state) {
+                            RetryService retry, MirrorSyncService mirror, RunBatchSyncService runBatch, ReconService recon,
+                            ZlwFileSync files, SyncStateStore state) {
         this.props = props;
         this.scheduler = scheduler;
         this.stream = stream;
         this.scan = scan;
         this.retry = retry;
         this.mirror = mirror;
+        this.runBatch = runBatch;
         this.recon = recon;
         this.files = files;
         this.state = state;
@@ -57,6 +60,7 @@ public class ZlwSyncScheduler {
         Duration lease = Duration.ofMinutes(30);
         scheduler.fixedDelay("zlw-sync", props.getIntervalMs(), STARTUP_DELAY_MS, lease, this::syncCycle);
         scheduler.fixedDelay("zlw-snapshot", props.getSnapshotIntervalMs(), STARTUP_DELAY_MS * 2, lease, mirror::runOnce);
+        scheduler.fixedDelay("zlw-runbatch", props.getIntervalMs(), STARTUP_DELAY_MS * 4, lease, runBatch::runOnce);
         scheduler.fixedDelay("zlw-file", props.getFile().getIntervalMs(), STARTUP_DELAY_MS * 3, Duration.ofHours(2),
             files::runDownloads);
         scheduler.cron("zlw-recon", props.getRecon().getCron(), lease, recon::runOnce);

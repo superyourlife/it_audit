@@ -10,6 +10,7 @@ import org.springframework.jdbc.core.JdbcTemplate;
 import java.sql.PreparedStatement;
 import java.sql.ResultSet;
 import java.sql.SQLException;
+import java.sql.Types;
 import java.util.ArrayList;
 import java.util.Collection;
 import java.util.HashSet;
@@ -29,6 +30,7 @@ import java.util.Set;
 public class RowStore {
 
     private static final int IN_CHUNK = 200;
+    private static final int INSERT_BATCH = 500;
 
     private final JdbcTemplate jdbc;
     private final TableMetaCache metaCache;
@@ -76,22 +78,51 @@ public class RowStore {
             }
         }
         sql.append(" ORDER BY ").append(time).append(", ").append(pk).append(" LIMIT ").append(limit + 1);
-        List<Map<String, String>> rows = query(t, meta, cols, sql.toString(), params);
-        boolean more = rows.size() > limit;
-        if (more) {
-            rows = new ArrayList<>(rows.subList(0, limit));
+        return toPage(query(t, meta, cols, sql.toString(), params), limit, maxBytes);
+    }
+
+    /** 批次表：按登记的批次条件取一个批次的一页，按主键排序；afterPk 为空时从头取。 */
+    public Page pageByBatch(SyncTable t, String batchId, String afterPk, int limit, long maxBytes) {
+        TableMeta meta = metaCache.get(t);
+        List<String> cols = metaCache.syncColumns(t);
+        String pk = t.pk().get(0);
+        StringBuilder sql = new StringBuilder("SELECT ").append(String.join(", ", cols))
+            .append(" FROM ").append(t.name()).append(" WHERE (").append(requireBatchFilter(t)).append(')');
+        List<Object[]> params = new ArrayList<>();
+        params.add(new Object[]{batchId, Types.VARCHAR});
+        if (afterPk != null) {
+            sql.append(" AND ").append(pk).append(" > ?");
+            params.add(new Object[]{afterPk, meta.type(pk)});
         }
-        // 按估算大小截断，至少保留一行
-        long size = 0;
-        for (int i = 0; i < rows.size(); i++) {
-            size += estimateSize(rows.get(i));
-            if (size > maxBytes && i > 0) {
-                rows = new ArrayList<>(rows.subList(0, i));
-                more = true;
-                break;
+        sql.append(" ORDER BY ").append(pk).append(" LIMIT ").append(limit + 1);
+        return toPage(query(t, meta, cols, sql.toString(), params), limit, maxBytes);
+    }
+
+    /** 批次表：删除一个批次的全部行，返回行数。 */
+    public int deleteByBatch(SyncTable t, String batchId) {
+        metaCache.get(t);
+        return jdbc.update("DELETE FROM " + t.name() + " WHERE " + requireBatchFilter(t),
+            ps -> ValueCodec.bind(ps, 1, batchId, Types.VARCHAR));
+    }
+
+    /**
+     * 批量插入整行（JDBC batch），返回行数。列取本表参与同步的列；有主键冲突等错误时抛异常，调用方的事务整体回滚。
+     */
+    public int insertRows(SyncTable t, List<Map<String, String>> rows) {
+        if (rows.isEmpty()) {
+            return 0;
+        }
+        TableMeta meta = metaCache.get(t);
+        List<String> cols = metaCache.syncColumns(t);
+        String sql = "INSERT INTO " + t.name() + " (" + String.join(", ", cols) + ") VALUES ("
+            + String.join(", ", java.util.Collections.nCopies(cols.size(), "?")) + ")";
+        jdbc.batchUpdate(sql, rows, INSERT_BATCH, (ps, row) -> {
+            int i = 1;
+            for (String c : cols) {
+                ValueCodec.bind(ps, i++, encryptIfNeeded(t, c, row.get(c)), meta.type(c));
             }
-        }
-        return new Page(rows, more);
+        });
+        return rows.size();
     }
 
     /** 按主键取行，返回 主键文本 → 行，不存在的不返回。 */
@@ -257,6 +288,31 @@ public class RowStore {
             }
             return row;
         });
+    }
+
+    /** 多取一行判断是否还有下一页，再按估算大小截断（至少保留一行）。 */
+    private static Page toPage(List<Map<String, String>> rows, int limit, long maxBytes) {
+        boolean more = rows.size() > limit;
+        if (more) {
+            rows = new ArrayList<>(rows.subList(0, limit));
+        }
+        long size = 0;
+        for (int i = 0; i < rows.size(); i++) {
+            size += estimateSize(rows.get(i));
+            if (size > maxBytes && i > 0) {
+                rows = new ArrayList<>(rows.subList(0, i));
+                more = true;
+                break;
+            }
+        }
+        return new Page(rows, more);
+    }
+
+    private static String requireBatchFilter(SyncTable t) {
+        if (t.batchFilter() == null) {
+            throw new IllegalArgumentException(t.name() + " 不是批次表");
+        }
+        return t.batchFilter();
     }
 
     private static void bindAll(PreparedStatement ps, List<Object[]> params) throws SQLException {

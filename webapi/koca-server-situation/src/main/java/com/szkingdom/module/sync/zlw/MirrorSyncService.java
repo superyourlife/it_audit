@@ -15,13 +15,15 @@ import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
 import java.util.ArrayList;
+import java.util.Collections;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 
 /**
- * 镜像表快照（证联网 → 互联网）：菜单权限、角色、机构、部门、字典、监管端维护的基础数据。
+ * 镜像表快照（证联网 → 互联网）：菜单权限、角色、机构、部门、字典、监管端维护的基础数据、科技风险模型配置。
  * 先比整表摘要，一样就跳过；不一样再逐行比，互联网多的删、少的插、不同的整行覆盖。
+ * 插入和覆盖按登记顺序，删除最后倒序做，有外键的表（科技风险配置）父表登记在前即可。
  */
 public class MirrorSyncService {
 
@@ -58,6 +60,8 @@ public class MirrorSyncService {
         }
         SyncApi.TableDigestsResponse remote = client.call(SyncApi.TABLE_DIGESTS,
             new SyncApi.TableDigestsRequest(new ArrayList<>(localTableDigests.keySet())), SyncApi.TableDigestsResponse.class);
+        // 插入、修改按登记顺序（父表在前），删除放到最后倒序执行（子表的行先删），外键不会挡住
+        Map<SyncTable, List<RowOp>> deletes = new LinkedHashMap<>();
         for (Map.Entry<String, String> e : localTableDigests.entrySet()) {
             SyncTable t = SyncRegistry.require(e.getKey());
             if (remote.errors() != null && remote.errors().containsKey(t.name())) {
@@ -68,15 +72,23 @@ public class MirrorSyncService {
                 continue;
             }
             try {
-                syncTable(t, localDigests.get(t.name()));
+                deletes.put(t, syncTable(t, localDigests.get(t.name())));
             } catch (RuntimeException ex) {
                 log.error("[sync] 快照 {} 失败", t.name(), ex);
                 SyncAlert.raise("MIRROR", "快照 {} 失败：{}", t.name(), ex.getMessage());
             }
         }
+        List<SyncTable> order = new ArrayList<>(deletes.keySet());
+        Collections.reverse(order);
+        for (SyncTable t : order) {
+            if (!deletes.get(t).isEmpty()) {
+                send(t, deletes.get(t), "删除");
+            }
+        }
     }
 
-    void syncTable(SyncTable t, Map<String, String> localDigests) {
+    /** 写入互联网少的、不同的行，返回互联网多出来要删的行（由调用方最后倒序删）。 */
+    List<RowOp> syncTable(SyncTable t, Map<String, String> localDigests) {
         Map<String, String> remoteDigests = client.call(SyncApi.DIGESTS, new SyncApi.DigestsRequest(t.name()),
             SyncApi.DigestsResponse.class).digests();
         List<String> changed = new ArrayList<>();
@@ -101,11 +113,19 @@ public class MirrorSyncService {
                 ops.add(RowOp.update(PkKey.parse(key), values, rd));
             }
         }
+        List<RowOp> deletes = new ArrayList<>();
         for (Map.Entry<String, String> e : remoteDigests.entrySet()) {
             if (!localDigests.containsKey(e.getKey())) {
-                ops.add(RowOp.delete(PkKey.parse(e.getKey()), e.getValue()));
+                deletes.add(RowOp.delete(PkKey.parse(e.getKey()), e.getValue()));
             }
         }
+        if (!ops.isEmpty()) {
+            send(t, ops, "写入");
+        }
+        return deletes;
+    }
+
+    private void send(SyncTable t, List<RowOp> ops, String action) {
         int ok = 0;
         int failed = 0;
         String firstError = null;
@@ -128,9 +148,9 @@ public class MirrorSyncService {
                 }
             }
         }
-        log.info("[sync] 快照 {}：互联网写入 {} 行，失败 {} 行", t.name(), ok, failed);
+        log.info("[sync] 快照 {}：互联网{} {} 行，失败 {} 行", t.name(), action, ok, failed);
         if (failed > 0) {
-            SyncAlert.raise("MIRROR", "快照 {} 有 {} 行写入互联网失败，下一轮重试：{}", t.name(), failed, firstError);
+            SyncAlert.raise("MIRROR", "快照 {} 有 {} 行{}互联网失败，下一轮重试：{}", t.name(), failed, action, firstError);
         }
     }
 }

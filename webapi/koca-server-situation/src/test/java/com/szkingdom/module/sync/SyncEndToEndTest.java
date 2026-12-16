@@ -16,7 +16,9 @@ import com.szkingdom.module.sync.jdbc.RowStore;
 import com.szkingdom.module.sync.jdbc.SyncDb;
 import com.szkingdom.module.sync.jdbc.TableMetaCache;
 import com.szkingdom.module.sync.meta.SyncRegistry;
+import com.szkingdom.module.sync.meta.SyncTable;
 import com.szkingdom.module.sync.remote.InternetSyncClient;
+import com.szkingdom.module.sync.remote.SyncApi;
 import com.szkingdom.module.sync.remote.SyncSigner;
 import com.szkingdom.module.sync.state.SyncStateStore;
 import com.szkingdom.module.sync.support.SyncJson;
@@ -24,6 +26,7 @@ import com.szkingdom.module.sync.zlw.MergeRunner;
 import com.szkingdom.module.sync.zlw.MirrorSyncService;
 import com.szkingdom.module.sync.zlw.ReconService;
 import com.szkingdom.module.sync.zlw.RetryService;
+import com.szkingdom.module.sync.zlw.RunBatchSyncService;
 import com.szkingdom.module.sync.zlw.ScanSyncService;
 import com.szkingdom.module.sync.zlw.SchemaGuard;
 import com.szkingdom.module.sync.zlw.StreamSyncService;
@@ -47,6 +50,7 @@ import org.springframework.jdbc.datasource.DriverManagerDataSource;
 
 import javax.sql.DataSource;
 import java.io.InputStream;
+import java.math.BigDecimal;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
@@ -162,6 +166,79 @@ class SyncEndToEndTest {
             jdbc.execute("CREATE TABLE KOCA_FILE_STORAGE_CONFIG_INFO (BIZ_TYPE VARCHAR(64), STORAGE_WAY VARCHAR(32), "
                 + "STORAGE_ROOT_PATH VARCHAR(1024), STORAGE_CHILD_PATH VARCHAR(1024))");
             jdbc.update("INSERT INTO KOCA_FILE_STORAGE_CONFIG_INFO VALUES ('NOTICE', 'local', ?, '')", fileRoot.toString());
+            createTechRiskSchema();
+        }
+
+        /** 科技风险：3 张有外键的配置表、8 张跑批结果表，外键和生产库一致（简化了列）。 */
+        void createTechRiskSchema() {
+            jdbc.execute("CREATE TABLE TB_M_TR_MODEL_VER (ID VARCHAR(64) PRIMARY KEY, VERSION_NO VARCHAR(32), GMT_CREATED DATETIME)");
+            jdbc.execute("CREATE TABLE TB_M_TR_SUM_STRATEGY (ID VARCHAR(32) PRIMARY KEY, STRATEGY_NAME VARCHAR(200))");
+            jdbc.execute("CREATE TABLE TB_M_TR_VER_SUM_STRATEGY (VERSION_ID VARCHAR(32), STRATEGY_ID VARCHAR(32), SORT_NO INT, "
+                + "PRIMARY KEY (VERSION_ID, STRATEGY_ID), FOREIGN KEY (STRATEGY_ID) REFERENCES TB_M_TR_SUM_STRATEGY (ID), "
+                + "FOREIGN KEY (VERSION_ID) REFERENCES TB_M_TR_MODEL_VER (ID))");
+            jdbc.execute("CREATE TABLE TB_M_TR_RUN_BATCH (ID VARCHAR(64) PRIMARY KEY, TENANT_ID VARCHAR(64), MODEL_ID VARCHAR(64) NOT NULL, "
+                + "BATCH_STATUS VARCHAR(20) NOT NULL, OBJECT_COUNT INT NOT NULL, ERROR_SUMMARY VARCHAR(2000), GMT_STARTED DATETIME, "
+                + "GMT_FINISHED DATETIME, GMT_CREATED DATETIME NOT NULL, REVISION INT NOT NULL, "
+                + "STAT_STATUS VARCHAR(20) DEFAULT 'NONE' NOT NULL)");
+            jdbc.execute("CREATE TABLE TB_M_TR_RUN_SUM_STRATEGY (ID VARCHAR(32) PRIMARY KEY, TENANT_ID VARCHAR(32), "
+                + "BATCH_ID VARCHAR(32) NOT NULL, STRATEGY_NAME VARCHAR(200), SORT_NO INT, GMT_CREATED TIMESTAMP(0) NOT NULL, "
+                + "UNIQUE (TENANT_ID, BATCH_ID, ID), FOREIGN KEY (BATCH_ID) REFERENCES TB_M_TR_RUN_BATCH (ID))");
+            jdbc.execute("CREATE TABLE TB_M_TR_RUN_SUM_GROUP (ID VARCHAR(32) PRIMARY KEY, TENANT_ID VARCHAR(32), "
+                + "BATCH_ID VARCHAR(32) NOT NULL, SUMMARY_STRATEGY_ID VARCHAR(32) NOT NULL, GROUP_NAME VARCHAR(200), "
+                + "MEMBER_COUNT INT, GMT_CREATED TIMESTAMP(0) NOT NULL, UNIQUE (TENANT_ID, BATCH_ID, ID), "
+                + "UNIQUE (TENANT_ID, BATCH_ID, ID, SUMMARY_STRATEGY_ID), FOREIGN KEY (TENANT_ID, BATCH_ID, SUMMARY_STRATEGY_ID) "
+                + "REFERENCES TB_M_TR_RUN_SUM_STRATEGY (TENANT_ID, BATCH_ID, ID))");
+            jdbc.execute("CREATE TABLE TB_M_TR_RUN_OBJECT (ID VARCHAR(64) PRIMARY KEY, TENANT_ID VARCHAR(64), BATCH_ID VARCHAR(64) NOT NULL, "
+                + "OBJECT_CODE VARCHAR(100), OBJECT_NAME VARCHAR(200), FINAL_SCORE DECIMAL(26,8), GRADE_NAME VARCHAR(30), "
+                + "UNIQUE (TENANT_ID, BATCH_ID, ID))");
+            jdbc.execute("CREATE TABLE TB_M_TR_RUN_SUM_MEMBER (ID VARCHAR(32) PRIMARY KEY, TENANT_ID VARCHAR(32), "
+                + "BATCH_ID VARCHAR(32) NOT NULL, SUMMARY_GROUP_ID VARCHAR(32) NOT NULL, RUN_OBJECT_ID VARCHAR(32) NOT NULL, "
+                + "OBJECT_NAME VARCHAR(200), GMT_CREATED TIMESTAMP(0) NOT NULL, "
+                + "FOREIGN KEY (TENANT_ID, BATCH_ID, SUMMARY_GROUP_ID) REFERENCES TB_M_TR_RUN_SUM_GROUP (TENANT_ID, BATCH_ID, ID), "
+                + "FOREIGN KEY (TENANT_ID, BATCH_ID, RUN_OBJECT_ID) REFERENCES TB_M_TR_RUN_OBJECT (TENANT_ID, BATCH_ID, ID))");
+            jdbc.execute("CREATE TABLE TB_M_TR_RUN_SCORE (ID VARCHAR(64) PRIMARY KEY, TENANT_ID VARCHAR(64), "
+                + "RUN_OBJECT_ID VARCHAR(64) NOT NULL, METRIC_CODE VARCHAR(100), RAW_VALUE VARCHAR(1000), "
+                + "SCORE_VALUE DECIMAL(26,8), SORT_NO INT NOT NULL)");
+            jdbc.execute("CREATE TABLE TB_M_TR_RUN_STAT (ID VARCHAR(32) PRIMARY KEY, TENANT_ID VARCHAR(32), BATCH_ID VARCHAR(32) NOT NULL, "
+                + "RUN_OBJECT_ID VARCHAR(32) NOT NULL, METRIC_CODE VARCHAR(100), RAW_VALUE VARCHAR(2000), NUMERIC_VALUE DECIMAL(50,8), "
+                + "MATCHED_FLAG CHAR(1), GMT_CREATED TIMESTAMP(0) NOT NULL, DISTINCT_VALUES TEXT)");
+            jdbc.execute("CREATE TABLE TB_M_TR_RUN_STAT_RESULT (ID VARCHAR(32) PRIMARY KEY, TENANT_ID VARCHAR(32), "
+                + "BATCH_ID VARCHAR(32) NOT NULL, METRIC_CODE VARCHAR(100), SCOPE_TYPE VARCHAR(20), RESULT_VALUE DECIMAL(50,8), "
+                + "GMT_CREATED TIMESTAMP(0) NOT NULL, SUMMARY_STRATEGY_ID VARCHAR(32), SUMMARY_GROUP_ID VARCHAR(32), "
+                + "FOREIGN KEY (TENANT_ID, BATCH_ID, SUMMARY_GROUP_ID, SUMMARY_STRATEGY_ID) "
+                + "REFERENCES TB_M_TR_RUN_SUM_GROUP (TENANT_ID, BATCH_ID, ID, SUMMARY_STRATEGY_ID), "
+                + "FOREIGN KEY (TENANT_ID, BATCH_ID, SUMMARY_STRATEGY_ID) REFERENCES TB_M_TR_RUN_SUM_STRATEGY (TENANT_ID, BATCH_ID, ID))");
+        }
+
+        /**
+         * 写一个科技风险批次：1 个汇总策略和分组、objects 个对象（每个对象 2 条评分、1 条统计明细）、1 条统计结果。
+         */
+        void runBatch(String id, String status, String created, int objects) {
+            jdbc.update("INSERT INTO TB_M_TR_RUN_BATCH (ID, TENANT_ID, MODEL_ID, BATCH_STATUS, OBJECT_COUNT, GMT_STARTED, "
+                + "GMT_FINISHED, GMT_CREATED, REVISION, STAT_STATUS) VALUES (?, 'T1', 'M1', ?, ?, ?, ?, ?, 3, 'SUCCESS')",
+                id, status, objects, created, "RUNNING".equals(status) ? null : created, created);
+            jdbc.update("INSERT INTO TB_M_TR_RUN_SUM_STRATEGY VALUES (?, 'T1', ?, '按地区', 1, ?)", id + "S", id, created);
+            jdbc.update("INSERT INTO TB_M_TR_RUN_SUM_GROUP VALUES (?, 'T1', ?, ?, '上海', ?, ?)", id + "G", id, id + "S", objects, created);
+            for (int i = 1; i <= objects; i++) {
+                String o = id + "O" + i;
+                jdbc.update("INSERT INTO TB_M_TR_RUN_OBJECT VALUES (?, 'T1', ?, ?, ?, ?, ?)", o, id, "ORG" + i, "机构" + i,
+                    new BigDecimal("87.12500000"), "A");
+                jdbc.update("INSERT INTO TB_M_TR_RUN_SUM_MEMBER VALUES (?, 'T1', ?, ?, ?, ?, ?)", id + "M" + i, id, id + "G", o, "机构" + i, created);
+                jdbc.update("INSERT INTO TB_M_TR_RUN_SCORE VALUES (?, 'T1', ?, '1020102', '是', 10.5, 1)", o + "C1", o);
+                jdbc.update("INSERT INTO TB_M_TR_RUN_SCORE VALUES (?, 'T1', ?, '1030101', NULL, 0, 2)", o + "C2", o);
+                jdbc.update("INSERT INTO TB_M_TR_RUN_STAT VALUES (?, 'T1', ?, ?, '1020102', '120', 120, '1', ?, ?)",
+                    o + "T", id, o, created, "[\"是\",\"否\"]");
+            }
+            jdbc.update("INSERT INTO TB_M_TR_RUN_STAT_RESULT VALUES (?, 'T1', ?, '1020102', 'ALL', 1234.5, ?, ?, ?)",
+                id + "R", id, created, id + "S", id + "G");
+        }
+
+        int batchRows(String id) {
+            int n = 0;
+            for (SyncTable t : SyncRegistry.batchTables()) {
+                n += count("SELECT COUNT(*) FROM " + t.name() + " WHERE " + t.batchFilter(), id);
+            }
+            return n;
         }
 
         /**
@@ -203,6 +280,9 @@ class SyncEndToEndTest {
     private StreamSyncService stream;
     private ScanSyncService scan;
     private MirrorSyncService mirror;
+    private RunBatchSyncService runBatch;
+    /** 证联网调用互联网各接口的次数。 */
+    private final Map<String, Integer> calls = new java.util.concurrent.ConcurrentHashMap<>();
     private RetryService retry;
     private ReconService recon;
     private ZlwFileSync fileSync;
@@ -230,6 +310,7 @@ class SyncEndToEndTest {
         SyncSigner zlwSigner = new SyncSigner(SIGN_KEY, 300);
         SyncSigner internetSigner = new SyncSigner(SIGN_KEY, 300);
         InternetSyncClient client = new InternetSyncClient(zlwProps, zlwSigner, (action, sig, body) -> {
+            calls.merge(action, 1, Integer::sum);
             try {
                 internetSigner.verify(action, sig[0], sig[1], sig[2], body);
                 return new InternetSyncClient.Transport.Response(200, SyncJson.write(internetService.handle(action, body)));
@@ -244,6 +325,9 @@ class SyncEndToEndTest {
             new DeleteLogReader(zlw.state, zlw.store), guard);
         scan = new ScanSyncService(client, zlw.store, merger, zlw.state, guard);
         mirror = new MirrorSyncService(client, zlw.store, guard);
+        zlwProps.getRunBatch().setPageRows(2);   // 小页，覆盖按主键分页
+        zlwProps.getRunBatch().setMaxBatchesPerRun(1);
+        runBatch = new RunBatchSyncService(client, zlw.store, guard, zlwProps);
         retry = new RetryService(zlw.store, merger, zlw.state, guard, 200);
         recon = new ReconService(zlwProps, zlw.db, client, guard);
     }
@@ -451,6 +535,59 @@ class SyncEndToEndTest {
         assertEquals("Z2", internet.one("SELECT ORG_CODE FROM " + t + " WHERE ID = 100000003"));
         assertEquals("I2", zlw.one("SELECT ORG_CODE FROM " + t + " WHERE ID = 100000004"));
         assertEquals(0, zlw.count("SELECT COUNT(*) FROM SYNC_ERROR"));
+    }
+
+    @Test
+    void techRiskRunBatchesArePushedWholeAndConfigMirroredInForeignKeyOrder() {
+        // ---------- 1. 证联网：两个跑完的批次、一个还在跑的；互联网：一个自己跑的批次（关跑批开关之前）
+        zlw.runBatch("B1", "SUCCESS", "2026-12-10 08:00:00", 3);
+        zlw.runBatch("B2", "RUNNING", "2026-12-12 08:00:00", 2);
+        zlw.runBatch("B3", "FAILED", "2026-12-01 08:00:00", 1);
+        internet.runBatch("B9", "SUCCESS", "2026-12-11 08:00:00", 2);
+        cycle();   // 表结构核对
+
+        // ---------- 2. 每轮最多推 1 个批次，新的先推；互联网多出来的批次整组删掉；还在跑的不推
+        runBatch.runOnce();
+        assertEquals(zlw.batchRows("B1"), internet.batchRows("B1"));
+        assertEquals(1 + 1 + 1 + 3 + 3 + 3 * 2 + 3 + 1, zlw.batchRows("B1"), "批次、策略、分组、对象、成员、评分、统计、结果");
+        assertEquals("SUCCESS", internet.one("SELECT BATCH_STATUS FROM TB_M_TR_RUN_BATCH WHERE ID = 'B1'"));
+        assertEquals(0, internet.batchRows("B9"));
+        assertEquals(0, internet.batchRows("B3"), "本轮只推 1 个");
+        runBatch.runOnce();
+        assertEquals(zlw.batchRows("B3"), internet.batchRows("B3"));
+        assertEquals(0, internet.batchRows("B2"));
+
+        // ---------- 3. 推送中断（批次行停在运行中、明细缺一部分）：下一轮整组重推
+        internet.jdbc.update("UPDATE TB_M_TR_RUN_BATCH SET BATCH_STATUS = 'RUNNING' WHERE ID = 'B1'");
+        internet.jdbc.update("DELETE FROM TB_M_TR_RUN_SCORE WHERE RUN_OBJECT_ID = 'B1O2'");
+        internet.jdbc.update("DELETE FROM TB_M_TR_RUN_STAT_RESULT WHERE BATCH_ID = 'B1'");
+        runBatch.runOnce();
+        assertEquals(zlw.batchRows("B1"), internet.batchRows("B1"));
+
+        // ---------- 4. 证联网跑完 B2 后推过去；两边每张结果表逐行一致（数值、时间、长文本原样）
+        zlw.jdbc.update("UPDATE TB_M_TR_RUN_BATCH SET BATCH_STATUS = 'PARTIAL_SUCCESS', GMT_FINISHED = GMT_CREATED, "
+            + "REVISION = REVISION + 1 WHERE ID = 'B2'");
+        runBatch.runOnce();
+        for (SyncTable t : SyncRegistry.batchTables()) {
+            assertEquals(zlw.store.rowDigests(t), internet.store.rowDigests(t), t.name());
+        }
+        assertEquals("[\"是\",\"否\"]", internet.one("SELECT DISTINCT_VALUES FROM TB_M_TR_RUN_STAT WHERE ID = 'B2O1T'"));
+        calls.clear();
+        runBatch.runOnce();   // 没有变化时只比一次摘要，不重推
+        assertEquals(Map.of(SyncApi.BATCH_LIST, 1), calls);
+
+        // ---------- 5. 模型配置走镜像：父表先插；删除时子表的行先删，一轮就删干净
+        zlw.jdbc.update("INSERT INTO TB_M_TR_MODEL_VER VALUES ('V1', '1.0', CURRENT_TIMESTAMP)");
+        zlw.jdbc.update("INSERT INTO TB_M_TR_SUM_STRATEGY VALUES ('S1', '按地区')");
+        zlw.jdbc.update("INSERT INTO TB_M_TR_VER_SUM_STRATEGY VALUES ('V1', 'S1', 1)");
+        mirror.runOnce();
+        assertEquals(1, internet.count("SELECT COUNT(*) FROM TB_M_TR_VER_SUM_STRATEGY WHERE VERSION_ID = 'V1' AND STRATEGY_ID = 'S1'"));
+        zlw.jdbc.update("DELETE FROM TB_M_TR_VER_SUM_STRATEGY");
+        zlw.jdbc.update("DELETE FROM TB_M_TR_SUM_STRATEGY");
+        mirror.runOnce();
+        assertEquals(0, internet.count("SELECT COUNT(*) FROM TB_M_TR_SUM_STRATEGY"));
+        assertEquals(0, internet.count("SELECT COUNT(*) FROM TB_M_TR_VER_SUM_STRATEGY"));
+        assertEquals(1, internet.count("SELECT COUNT(*) FROM TB_M_TR_MODEL_VER"));
     }
 
     @Test

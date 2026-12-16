@@ -23,6 +23,7 @@ public final class SyncTable {
     private final String noticeIdColumn;
     private final Long zlwIdFloor;
     private final boolean idCollisionCheck;
+    private final String batchFilter;
 
     private SyncTable(Builder b) {
         this.name = b.name.toUpperCase(Locale.ROOT);
@@ -37,6 +38,7 @@ public final class SyncTable {
         this.noticeIdColumn = upper(b.noticeIdColumn);
         this.zlwIdFloor = b.zlwIdFloor;
         this.idCollisionCheck = b.idCollisionCheck || b.zlwIdFloor != null;
+        this.batchFilter = b.batchFilter;
     }
 
     private static String upper(String s) {
@@ -53,6 +55,16 @@ public final class SyncTable {
 
     public static Builder mirror(String name, String... pk) {
         return new Builder(name, SyncMode.MIRROR, List.of(pk));
+    }
+
+    /**
+     * @param batchFilter 取一个批次的行的 SQL 条件，只含一个 {@code ?}（批次 ID），例如 {@code BATCH_ID = ?}；
+     *                    固定写在代码里，不来自外部输入
+     */
+    public static Builder batch(String name, String pk, String batchFilter) {
+        Builder b = new Builder(name, SyncMode.BATCH, List.of(pk));
+        b.batchFilter = batchFilter;
+        return b;
     }
 
     public String name() { return name; }
@@ -78,6 +90,8 @@ public final class SyncTable {
      * 用于两边都可能用自增 ID 新建行的表；设了 {@link #zlwIdFloor()} 的表也检查，但只查号段内的 ID。
      */
     public boolean idCollisionCheck() { return idCollisionCheck; }
+    /** 批次表取一个批次的行的条件（只有一个参数：批次 ID），其他表为 null。 */
+    public String batchFilter() { return batchFilter; }
     /** 互联网落库加密的列。 */
     public List<String> encryptedColumns() { return StorageCryptoColumns.of(name); }
 
@@ -102,6 +116,7 @@ public final class SyncTable {
         private String noticeIdColumn;
         private Long zlwIdFloor;
         private boolean idCollisionCheck;
+        private String batchFilter;
 
         private Builder(String name, SyncMode mode, List<String> pk) {
             this.name = name;
@@ -120,6 +135,10 @@ public final class SyncTable {
         public SyncTable build() {
             if (mode == SyncMode.STREAM && (timeColumn == null || pk.size() != 1)) {
                 throw new IllegalArgumentException(name + "：增量表必须有时间列且是单列主键");
+            }
+            if (mode == SyncMode.BATCH && (pk.size() != 1 || batchFilter == null
+                || batchFilter.chars().filter(c -> c == '?').count() != 1)) {
+                throw new IllegalArgumentException(name + "：批次表必须是单列主键，批次条件只含一个参数");
             }
             return new SyncTable(this);
         }
