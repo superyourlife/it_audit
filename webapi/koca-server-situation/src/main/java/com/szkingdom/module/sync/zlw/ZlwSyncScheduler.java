@@ -15,8 +15,7 @@ import java.time.LocalDateTime;
  * 证联网同步调度：
  * <ul>
  *   <li>每 sync.interval-ms（默认 1 分钟）：增量拉取推送 → 用户比对 → 失败重试</li>
- *   <li>每 sync.snapshot-interval-ms（默认 10 分钟）：镜像表快照</li>
- *   <li>每 sync.interval-ms：科技风险跑批结果按批次推送（单独的任务，补推历史批次时不拖慢增量）</li>
+ *   <li>每 sync.snapshot-interval-ms（默认 10 分钟）：镜像表快照，然后推送科技风险最新批次（配置先到，结果后到）</li>
  *   <li>每 sync.file.interval-ms（默认 30 秒）：附件下载任务</li>
  *   <li>每天 sync.recon.cron：对账；每天 3:10：清理过期删除日志和已完成的下载任务</li>
  * </ul>
@@ -59,8 +58,7 @@ public class ZlwSyncScheduler {
     public void start() {
         Duration lease = Duration.ofMinutes(30);
         scheduler.fixedDelay("zlw-sync", props.getIntervalMs(), STARTUP_DELAY_MS, lease, this::syncCycle);
-        scheduler.fixedDelay("zlw-snapshot", props.getSnapshotIntervalMs(), STARTUP_DELAY_MS * 2, lease, mirror::runOnce);
-        scheduler.fixedDelay("zlw-runbatch", props.getIntervalMs(), STARTUP_DELAY_MS * 4, lease, runBatch::runOnce);
+        scheduler.fixedDelay("zlw-snapshot", props.getSnapshotIntervalMs(), STARTUP_DELAY_MS * 2, lease, this::snapshotCycle);
         scheduler.fixedDelay("zlw-file", props.getFile().getIntervalMs(), STARTUP_DELAY_MS * 3, Duration.ofHours(2),
             files::runDownloads);
         scheduler.cron("zlw-recon", props.getRecon().getCron(), lease, recon::runOnce);
@@ -78,6 +76,21 @@ public class ZlwSyncScheduler {
         } catch (RuntimeException e) {
             log.error("[sync] 本轮同步失败", e);
             checkStuck();
+        }
+    }
+
+    /** 镜像快照，然后推送科技风险最新批次；快照失败不影响推送（批次推送自己核对表结构）。 */
+    void snapshotCycle() {
+        try {
+            mirror.runOnce();
+        } catch (RuntimeException e) {
+            log.error("[sync] 本轮快照失败", e);
+        }
+        try {
+            runBatch.runOnce();
+        } catch (RuntimeException e) {
+            log.error("[sync] 本轮科技风险批次推送失败", e);
+            SyncAlert.raise("RUNBATCH", "科技风险批次推送失败，下一轮重试：{}", e.getMessage());
         }
     }
 

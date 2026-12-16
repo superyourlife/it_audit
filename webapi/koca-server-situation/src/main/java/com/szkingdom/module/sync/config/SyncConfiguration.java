@@ -102,7 +102,7 @@ public class SyncConfiguration {
     @Bean(destroyMethod = "shutdown")
     @ConditionalOnExpression(SyncConditions.ENABLED)
     public SyncTaskScheduler syncTaskScheduler(SyncStateStore state) {
-        return new SyncTaskScheduler(state, 5);
+        return new SyncTaskScheduler(state, 4);
     }
 
     /** 和 KingbaseMybatisConfiguration 一样通过 ConfigurationCustomizer 注册，不改业务的 MyBatis 配置。 */

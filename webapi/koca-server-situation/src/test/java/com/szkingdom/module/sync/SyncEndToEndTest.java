@@ -213,10 +213,10 @@ class SyncEndToEndTest {
         /**
          * 写一个科技风险批次：1 个汇总策略和分组、objects 个对象（每个对象 2 条评分、1 条统计明细）、1 条统计结果。
          */
-        void runBatch(String id, String status, String created, int objects) {
+        void runBatch(String model, String id, String status, String created, int objects) {
             jdbc.update("INSERT INTO TB_M_TR_RUN_BATCH (ID, TENANT_ID, MODEL_ID, BATCH_STATUS, OBJECT_COUNT, GMT_STARTED, "
-                + "GMT_FINISHED, GMT_CREATED, REVISION, STAT_STATUS) VALUES (?, 'T1', 'M1', ?, ?, ?, ?, ?, 3, 'SUCCESS')",
-                id, status, objects, created, "RUNNING".equals(status) ? null : created, created);
+                + "GMT_FINISHED, GMT_CREATED, REVISION, STAT_STATUS) VALUES (?, 'T1', ?, ?, ?, ?, ?, ?, 3, 'SUCCESS')",
+                id, model, status, objects, created, "RUNNING".equals(status) ? null : created, created);
             jdbc.update("INSERT INTO TB_M_TR_RUN_SUM_STRATEGY VALUES (?, 'T1', ?, '按地区', 1, ?)", id + "S", id, created);
             jdbc.update("INSERT INTO TB_M_TR_RUN_SUM_GROUP VALUES (?, 'T1', ?, ?, '上海', ?, ?)", id + "G", id, id + "S", objects, created);
             for (int i = 1; i <= objects; i++) {
@@ -231,6 +231,23 @@ class SyncEndToEndTest {
             }
             jdbc.update("INSERT INTO TB_M_TR_RUN_STAT_RESULT VALUES (?, 'T1', ?, '1020102', 'ALL', 1234.5, ?, ?, ?)",
                 id + "R", id, created, id + "S", id + "G");
+        }
+
+        /** 一个批次在各结果表里的行：表名 → 主键 → 整行摘要。 */
+        Map<String, Map<String, String>> batchDigests(String id) {
+            Map<String, Map<String, String>> result = new java.util.LinkedHashMap<>();
+            for (SyncTable t : SyncRegistry.batchTables()) {
+                Map<String, String> rows = new java.util.TreeMap<>();
+                for (Map<String, String> row : store.pageByBatch(t, id, null, 10_000, Long.MAX_VALUE).rows()) {
+                    rows.put(com.szkingdom.module.sync.core.PkKey.of(t, row), com.szkingdom.module.sync.core.Digests.rowDigest(row));
+                }
+                result.put(t.name(), rows);
+            }
+            return result;
+        }
+
+        List<String> batchIds() {
+            return jdbc.queryForList("SELECT ID FROM TB_M_TR_RUN_BATCH ORDER BY ID", String.class);
         }
 
         int batchRows(String id) {
@@ -326,7 +343,6 @@ class SyncEndToEndTest {
         scan = new ScanSyncService(client, zlw.store, merger, zlw.state, guard);
         mirror = new MirrorSyncService(client, zlw.store, guard);
         zlwProps.getRunBatch().setPageRows(2);   // 小页，覆盖按主键分页
-        zlwProps.getRunBatch().setMaxBatchesPerRun(1);
         runBatch = new RunBatchSyncService(client, zlw.store, guard, zlwProps);
         retry = new RetryService(zlw.store, merger, zlw.state, guard, 200);
         recon = new ReconService(zlwProps, zlw.db, client, guard);
@@ -538,39 +554,45 @@ class SyncEndToEndTest {
     }
 
     @Test
-    void techRiskRunBatchesArePushedWholeAndConfigMirroredInForeignKeyOrder() {
-        // ---------- 1. 证联网：两个跑完的批次、一个还在跑的；互联网：一个自己跑的批次（关跑批开关之前）
-        zlw.runBatch("B1", "SUCCESS", "2026-12-10 08:00:00", 3);
-        zlw.runBatch("B2", "RUNNING", "2026-12-12 08:00:00", 2);
-        zlw.runBatch("B3", "FAILED", "2026-12-01 08:00:00", 1);
-        internet.runBatch("B9", "SUCCESS", "2026-12-11 08:00:00", 2);
+    void techRiskLatestBatchPerModelIsPushedWholeAndConfigMirroredInForeignKeyOrder() {
+        // ---------- 1. 证联网：模型 M1 有旧的成功批次 B0、最新成功批次 B1、还在跑的 B2、更晚但失败的 B3；模型 M2 有 C1。
+        //               互联网：上线初始化带过来的 B0，和一个自己跑的 B9（关跑批开关之前）
+        zlw.runBatch("M1", "B0", "SUCCESS", "2026-11-20 08:00:00", 2);
+        zlw.runBatch("M1", "B1", "SUCCESS", "2026-12-10 08:00:00", 3);
+        zlw.runBatch("M1", "B2", "RUNNING", "2026-12-12 08:00:00", 2);
+        zlw.runBatch("M1", "B3", "FAILED", "2026-12-14 08:00:00", 1);
+        zlw.runBatch("M2", "C1", "SUCCESS", "2026-12-05 08:00:00", 1);
+        internet.runBatch("M1", "B0", "SUCCESS", "2026-11-20 08:00:00", 2);
+        internet.runBatch("M1", "B9", "SUCCESS", "2026-12-11 08:00:00", 2);
         cycle();   // 表结构核对
 
-        // ---------- 2. 每轮最多推 1 个批次，新的先推；互联网多出来的批次整组删掉；还在跑的不推
+        // ---------- 2. 每个模型只推最新成功批次（和页面取法一致），互联网其他批次整组删掉
         runBatch.runOnce();
-        assertEquals(zlw.batchRows("B1"), internet.batchRows("B1"));
-        assertEquals(1 + 1 + 1 + 3 + 3 + 3 * 2 + 3 + 1, zlw.batchRows("B1"), "批次、策略、分组、对象、成员、评分、统计、结果");
-        assertEquals("SUCCESS", internet.one("SELECT BATCH_STATUS FROM TB_M_TR_RUN_BATCH WHERE ID = 'B1'"));
-        assertEquals(0, internet.batchRows("B9"));
-        assertEquals(0, internet.batchRows("B3"), "本轮只推 1 个");
-        runBatch.runOnce();
-        assertEquals(zlw.batchRows("B3"), internet.batchRows("B3"));
-        assertEquals(0, internet.batchRows("B2"));
+        assertEquals(List.of("B1", "C1"), internet.batchIds());
+        assertEquals(zlw.batchDigests("B1"), internet.batchDigests("B1"));
+        assertEquals(zlw.batchDigests("C1"), internet.batchDigests("C1"));
+        assertEquals(1 + 1 + 1 + 3 + 3 + 3 * 2 + 3 + 1, internet.batchRows("B1"), "批次、策略、分组、对象、成员、评分、统计、结果");
+        assertEquals(0, internet.batchRows("B0") + internet.batchRows("B9"));
 
         // ---------- 3. 推送中断（批次行停在运行中、明细缺一部分）：下一轮整组重推
         internet.jdbc.update("UPDATE TB_M_TR_RUN_BATCH SET BATCH_STATUS = 'RUNNING' WHERE ID = 'B1'");
         internet.jdbc.update("DELETE FROM TB_M_TR_RUN_SCORE WHERE RUN_OBJECT_ID = 'B1O2'");
         internet.jdbc.update("DELETE FROM TB_M_TR_RUN_STAT_RESULT WHERE BATCH_ID = 'B1'");
         runBatch.runOnce();
-        assertEquals(zlw.batchRows("B1"), internet.batchRows("B1"));
+        assertEquals(zlw.batchDigests("B1"), internet.batchDigests("B1"));
 
-        // ---------- 4. 证联网跑完 B2 后推过去；两边每张结果表逐行一致（数值、时间、长文本原样）
-        zlw.jdbc.update("UPDATE TB_M_TR_RUN_BATCH SET BATCH_STATUS = 'PARTIAL_SUCCESS', GMT_FINISHED = GMT_CREATED, "
+        // ---------- 4. B2 跑完成为最新；推送失败时互联网保留 B1（页面只取成功批次，仍显示 B1），修好后推上去再删 B1
+        zlw.jdbc.update("UPDATE TB_M_TR_RUN_BATCH SET BATCH_STATUS = 'SUCCESS', GMT_FINISHED = GMT_CREATED, "
             + "REVISION = REVISION + 1 WHERE ID = 'B2'");
+        internet.jdbc.update("INSERT INTO TB_M_TR_RUN_SCORE VALUES ('B2O1C1', 'T1', 'X', 'm', NULL, 0, 1)");   // 让推送主键冲突
         runBatch.runOnce();
-        for (SyncTable t : SyncRegistry.batchTables()) {
-            assertEquals(zlw.store.rowDigests(t), internet.store.rowDigests(t), t.name());
-        }
+        assertEquals(List.of("B1", "B2", "C1"), internet.batchIds());
+        assertEquals("SUCCESS", internet.one("SELECT BATCH_STATUS FROM TB_M_TR_RUN_BATCH WHERE ID = 'B1'"));
+        assertEquals("RUNNING", internet.one("SELECT BATCH_STATUS FROM TB_M_TR_RUN_BATCH WHERE ID = 'B2'"));
+        internet.jdbc.update("DELETE FROM TB_M_TR_RUN_SCORE WHERE RUN_OBJECT_ID = 'X'");
+        runBatch.runOnce();
+        assertEquals(List.of("B2", "C1"), internet.batchIds());
+        assertEquals(zlw.batchDigests("B2"), internet.batchDigests("B2"));
         assertEquals("[\"是\",\"否\"]", internet.one("SELECT DISTINCT_VALUES FROM TB_M_TR_RUN_STAT WHERE ID = 'B2O1T'"));
         calls.clear();
         runBatch.runOnce();   // 没有变化时只比一次摘要，不重推

@@ -174,17 +174,13 @@ public class SyncProperties {
 
     /** 科技风险跑批结果推送（证联网侧）。 */
     public static class RunBatch {
-        /** 是否推送；互联网没部署科技风险时关掉。 */
+        /** 是否推送（在镜像快照之后执行，间隔同 snapshot-interval-ms）；互联网没部署科技风险时关掉。 */
         private boolean enabled = true;
-        /** 每次运行最多推几个批次（一个批次约 6 万行）。上线首次要补推全部历史批次，按这个速度分多轮推完。 */
-        private int maxBatchesPerRun = 2;
         /** 每次请求最多行数（受 page-max-bytes 限制）。 */
         private int pageRows = 2000;
 
         public boolean isEnabled() { return enabled; }
         public void setEnabled(boolean v) { this.enabled = v; }
-        public int getMaxBatchesPerRun() { return maxBatchesPerRun; }
-        public void setMaxBatchesPerRun(int v) { this.maxBatchesPerRun = v; }
         public int getPageRows() { return pageRows; }
         public void setPageRows(int v) { this.pageRows = v; }
     }

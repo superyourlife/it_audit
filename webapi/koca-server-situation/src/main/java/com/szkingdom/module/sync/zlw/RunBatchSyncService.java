@@ -14,8 +14,8 @@ import com.szkingdom.module.sync.support.SyncAlert;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
-import java.util.ArrayList;
 import java.util.Comparator;
+import java.util.HashMap;
 import java.util.HashSet;
 import java.util.LinkedHashMap;
 import java.util.List;
@@ -25,16 +25,16 @@ import java.util.Set;
 import java.util.concurrent.ConcurrentHashMap;
 
 /**
- * 科技风险跑批结果（证联网 → 互联网），按批次整组推送。
+ * 科技风险跑批结果（证联网 → 互联网）：每个模型只推页面会用到的那个批次。
  *
- * <p>只在证联网跑批（互联网的科技风险服务配 {@code techrisk.run.enabled=false}）。批次跑完（状态到终态）后
- * 不再变化、不删除，所以不逐行合并，整组复制：比较两边批次行的摘要，互联网没有或不一样的批次，先在一个事务里
- * 清掉互联网上这个批次的全部结果，再按外键顺序插入：批次行先以“运行中”插入（明细的外键要它），
- * 明细按表、按主键分页推送，最后把批次行改成证联网的样子。中途失败时互联网的批次行停在“运行中”，
- * 摘要和证联网不同，下一轮整组重推。推送期间互联网页面上这个批次显示为运行中，和证联网跑批时一样。</p>
+ * <p>只在证联网跑批（互联网的科技风险服务配 {@code techrisk.run.enabled=false}）。整体风险、机构风险页面固定取
+ * 模型的最新成功批次，不能选历史批次（12-16 确认只看最新结果），所以互联网只保留每个模型的最新成功批次：
+ * 和页面一样，按批次状态为成功、创建时间倒序取第一个。互联网没有或不一样时整组推过去：先在一个事务里清掉互联网上
+ * 这个批次的全部结果，批次行先以“运行中”插入（明细的外键要它），明细按表、按主键分页推送，最后把批次行改成
+ * 证联网的样子并读回核对。新批次推完后再删互联网上的其他批次；推送失败时保留旧批次，页面不会变空，
+ * 批次行停在“运行中”，下一轮整组重推。推送期间页面仍显示旧批次（页面只取成功批次）。</p>
  *
- * <p>证联网还没跑完的批次不推。互联网有、证联网没有的批次（例如互联网关跑批开关之前自己跑的）整组删除。
- * 新的批次先推，上线首次补推历史批次时最新结果最先出现。</p>
+ * <p>在镜像快照之后执行（{@link ZlwSyncScheduler}），新批次用到的模型配置先到互联网。</p>
  */
 public class RunBatchSyncService {
 
@@ -43,8 +43,10 @@ public class RunBatchSyncService {
     static final String STATUS_COLUMN = "BATCH_STATUS";
     static final String STAT_STATUS_COLUMN = "STAT_STATUS";
     static final String CREATED_COLUMN = "GMT_CREATED";
-    /** 批次终态：跑完了，不会再变。 */
-    static final Set<String> FINISHED = Set.of("SUCCESS", "PARTIAL_SUCCESS", "FAILED", "TERMINATED");
+    static final String MODEL_COLUMN = "MODEL_ID";
+    static final String TENANT_COLUMN = "TENANT_ID";
+    /** 页面展示的批次状态。 */
+    static final String SHOWN_STATUS = "SUCCESS";
     /** 推送中批次行在互联网上的状态。 */
     static final String PUSHING_STATUS = "RUNNING";
 
@@ -76,46 +78,70 @@ public class RunBatchSyncService {
             }
         }
         SyncTable header = tables.get(0);
+        String idColumn = header.pk().get(0);
         List<Map<String, String>> batches = local.loadAll(header);
         Map<String, String> remote = client.call(SyncApi.BATCH_LIST, new SyncApi.BatchListRequest(),
             SyncApi.BatchListResponse.class).digests();
 
-        Set<String> localKeys = new HashSet<>();
-        List<Map<String, String>> pending = new ArrayList<>();
+        Map<String, Map<String, String>> byKey = new HashMap<>();
         for (Map<String, String> batch : batches) {
+            byKey.put(PkKey.of(header, batch), batch);
+        }
+        Map<String, Map<String, String>> latest = latestPerModel(batches);
+        Set<String> targets = new HashSet<>();
+        Set<String> failedModels = new HashSet<>();
+        for (Map.Entry<String, Map<String, String>> e : latest.entrySet()) {
+            Map<String, String> batch = e.getValue();
             String key = PkKey.of(header, batch);
-            localKeys.add(key);
+            targets.add(key);
             String digest = Digests.rowDigest(batch);
-            if (finished(batch) && !digest.equals(remote.get(key)) && !digest.equals(unstable.get(key))) {
-                pending.add(batch);
+            if (digest.equals(remote.get(key)) || digest.equals(unstable.get(key))) {
+                continue;
             }
-        }
-        for (String key : remote.keySet()) {
-            if (!localKeys.contains(key)) {
-                clear(PkKey.parse(key).get(0), "证联网没有这个批次");
-            }
-        }
-        // 新的批次先推
-        pending.sort(Comparator.comparing((Map<String, String> b) -> Objects.toString(b.get(CREATED_COLUMN), ""))
-            .thenComparing(b -> Objects.toString(b.get(header.pk().get(0)), "")).reversed());
-        int limit = Math.max(1, config.getMaxBatchesPerRun());
-        for (int i = 0; i < pending.size() && i < limit; i++) {
-            Map<String, String> batch = pending.get(i);
             try {
                 push(tables, batch);
-            } catch (RuntimeException e) {
-                log.error("[sync] 推送科技风险批次 {} 失败", batch.get(header.pk().get(0)), e);
-                SyncAlert.raise("RUNBATCH", "推送科技风险批次 {} 失败，下一轮整组重推：{}",
-                    batch.get(header.pk().get(0)), e.getMessage());
+            } catch (RuntimeException ex) {
+                failedModels.add(e.getKey());
+                log.error("[sync] 推送科技风险批次 {} 失败", batch.get(idColumn), ex);
+                SyncAlert.raise("RUNBATCH", "推送科技风险批次 {} 失败，互联网保留旧批次，下一轮整组重推：{}",
+                    batch.get(idColumn), ex.getMessage());
             }
         }
-        if (pending.size() > limit) {
-            log.info("[sync] 还有 {} 个科技风险批次待推送", pending.size() - limit);
+        // 互联网上的其他批次：这个模型的最新批次推送失败时先保留，其余删除
+        for (String key : remote.keySet()) {
+            if (targets.contains(key)) {
+                continue;
+            }
+            Map<String, String> zlw = byKey.get(key);
+            if (zlw != null && failedModels.contains(modelKey(zlw))) {
+                continue;
+            }
+            String batchId = PkKey.parse(key).get(0);
+            try {
+                clear(batchId, zlw == null ? "证联网没有这个批次" : "不是最新成功批次");
+            } catch (RuntimeException ex) {
+                SyncAlert.raise("RUNBATCH", "删除互联网科技风险批次 {} 失败，下一轮重试：{}", batchId, ex.getMessage());
+            }
         }
     }
 
-    static boolean finished(Map<String, String> batch) {
-        return FINISHED.contains(batch.get(STATUS_COLUMN)) && !"RUNNING".equals(batch.get(STAT_STATUS_COLUMN));
+    /** 每个模型的最新成功批次：模型 → 批次行。和页面取法一致：状态为成功，按创建时间倒序（同一时间按 ID）取第一个。 */
+    static Map<String, Map<String, String>> latestPerModel(List<Map<String, String>> batches) {
+        Comparator<Map<String, String>> newer = Comparator
+            .comparing((Map<String, String> b) -> Objects.toString(b.get(CREATED_COLUMN), ""))
+            .thenComparing(b -> Objects.toString(b.get("ID"), ""));
+        Map<String, Map<String, String>> latest = new LinkedHashMap<>();
+        for (Map<String, String> batch : batches) {
+            if (!SHOWN_STATUS.equals(batch.get(STATUS_COLUMN)) || "RUNNING".equals(batch.get(STAT_STATUS_COLUMN))) {
+                continue;
+            }
+            latest.merge(modelKey(batch), batch, (a, b) -> newer.compare(a, b) >= 0 ? a : b);
+        }
+        return latest;
+    }
+
+    private static String modelKey(Map<String, String> batch) {
+        return Objects.toString(batch.get(TENANT_COLUMN), "") + '\u0001' + Objects.toString(batch.get(MODEL_COLUMN), "");
     }
 
     void push(List<SyncTable> tables, Map<String, String> batch) {
