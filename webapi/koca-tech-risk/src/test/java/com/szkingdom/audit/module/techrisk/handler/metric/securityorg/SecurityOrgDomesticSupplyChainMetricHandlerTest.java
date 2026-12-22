@@ -239,6 +239,13 @@ class SecurityOrgDomesticSupplyChainMetricHandlerTest {
         assertEquals("2", values.get("1060409_YX_COUNT").getRawValue());
     }
 
+    /** 服务器厂商：Lenovo 在字典里排在境外区，但 12-22 用户确认算国产；Dell 仍算境外。 */
+    @Test
+    void lenovoServerCountsAsDomestic() {
+        assertEquals(true, SecurityOrgDomesticSupplyChainMetricHandler.isDomesticProduct("1060410", "Lenovo", null));
+        assertEquals(false, SecurityOrgDomesticSupplyChainMetricHandler.isDomesticProduct("1060410", "Dell Technologies", null));
+    }
+
     /** 网络安全产品供应商：名单优先，“其他”读是否国产。 */
     @Test
     void securityVendorUsesListThenFlag() {

@@ -250,6 +250,8 @@ public class SecurityOrgDomesticSupplyChainMetricHandler implements TechRiskMetr
         result.put(SERVER_CODE, names(
             // 新版字典
             "华为", "浪潮", "新华三", "中科曙光", "中兴通讯",
+            // 字典里排在境外厂商之间，2026-12-22 用户确认算国产
+            "Lenovo",
             // 历史名称
             "Inspur 浪潮", "新华三 H3C", "Huawei"));
         return Collections.unmodifiableMap(result);
