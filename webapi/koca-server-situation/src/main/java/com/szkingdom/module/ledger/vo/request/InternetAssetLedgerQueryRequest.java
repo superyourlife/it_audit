@@ -9,7 +9,7 @@ import lombok.Data;
 @Schema(description = "机构互联网资产台账查询条件")
 public class InternetAssetLedgerQueryRequest {
 
-    @Schema(description = "互联网资源记录标识，详情及单条导出使用")
+    @Schema(description = "可选，兼容旧版单条详情和单条导出")
     private Long recordId;
 
     @Schema(description = "报送年度")

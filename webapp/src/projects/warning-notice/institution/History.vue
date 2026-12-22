@@ -52,7 +52,7 @@
             <el-table-column :label="tableRows.some(row => row.customTask) ? '反馈结果' : '处置结论'" min-width="130">
               <template #default="{ row }">
                 <span>
-                  {{ row.customTask ? optionLabel(feedbackStatusOptions, row.feedbackStatus) : conclusionText(row.disposeConclusion) }}
+                  {{ row.customTask ? institutionFeedbackStatus(row.feedbackStatus).label : conclusionText(row.disposeConclusion) }}
                 </span>
               </template>
             </el-table-column>
@@ -93,7 +93,8 @@
   import { httpClient } from "@szkingdom.koca/template/utils";
   import ApiList from "../services/url.config";
   import { formatDateTimeText, normalizePageResult } from "../services/api";
-  import { conclusionOptions, feedbackStatusOptions, optionLabel } from "../constants/options";
+  import { conclusionOptions, optionLabel } from "../constants/options";
+  import { expandFeedbackStatuses, institutionFeedbackStatus } from "../constants/institutionFeedback";
   import { currentOrgCode } from "../services/user";
   import detailsIcon from "../images/details.svg";
 
@@ -162,7 +163,7 @@
       ...params,
       keyword: queryModel.keyword,
       orgCode: currentOrgCode(),
-      feedbackStatus: ["SUBMITTED","PASS","REJECT","FORM_REVIEW","FORM_PASS","FORM_RETURN","FORM_LATE"],
+      feedbackStatus: expandFeedbackStatuses(["SUBMITTED", "PASS", "REJECT"]),
       ...resolveTimeRange(),
     };
     delete queryParams.submitRange;

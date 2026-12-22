@@ -4,6 +4,7 @@ import com.fasterxml.jackson.core.JsonProcessingException;
 import com.fasterxml.jackson.core.type.TypeReference;
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
+import com.fasterxml.jackson.databind.node.JsonNodeFactory;
 import com.szkingdom.koca.auth.context.AuthContextHolder;
 import com.szkingdom.koca.core.exception.BizException;
 import com.szkingdom.module.dataReport.dao.IndicatorDataDao;
@@ -193,15 +194,15 @@ public class ReportImportService {
     }
 
     /** 比较草稿前移除对象中的空值属性，避免空值的序列化形式造成误判。数组顺序和业务值照常参与比较。 */
-    private JsonNode comparable(JsonNode node) {
-        if (node == null || node.isNull()) return mapper.nullNode();
+    static JsonNode comparable(JsonNode node) {
+        if (node == null || node.isNull()) return JsonNodeFactory.instance.nullNode();
         if (node.isArray()) {
-            var array = mapper.createArrayNode();
+            var array = JsonNodeFactory.instance.arrayNode();
             node.forEach(value -> array.add(comparable(value)));
             return array;
         }
         if (node.isObject()) {
-            var object = mapper.createObjectNode();
+            var object = JsonNodeFactory.instance.objectNode();
             node.fields().forEachRemaining(field -> {
                 JsonNode value = field.getValue();
                 if (!value.isNull() && !(value.isTextual() && value.textValue().isBlank())

@@ -10,5 +10,7 @@ public interface InternetAssetLedgerDao {
 
     List<InternetAssetLedgerVo> selectPage(InternetAssetLedgerPageRequest request);
 
+    List<InternetAssetLedgerVo> selectDetails(InternetAssetLedgerQueryRequest request);
+
     List<InternetAssetLedgerVo> selectForExport(InternetAssetLedgerQueryRequest request);
 }

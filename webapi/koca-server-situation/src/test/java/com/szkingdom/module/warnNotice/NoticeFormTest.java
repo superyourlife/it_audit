@@ -62,6 +62,11 @@ class NoticeFormTest {
             assertTrue(dao.selectReceiptsByCondition(query).isEmpty());
             query.setOrgName(""); query.setFeedbackStatus(null);
             assertEquals(3,dao.selectReceiptsByCondition(query).size());
+            st.execute("update TSGZ_WARN_RECEIPT set is_forward = case when receipt_id='3' then '1' else '0' end");
+            var receipts = dao.selectReceipts("n");
+            assertEquals(2, receipts.stream().filter(row -> "0".equals(row.getIsForWard())).count());
+            assertEquals(List.of("3"), receipts.stream().filter(row -> "1".equals(row.getIsForWard()))
+                .map(row -> row.getReceiptId()).toList());
         }
     }
 

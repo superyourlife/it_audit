@@ -121,7 +121,7 @@
           <el-table-column label="通报标题" min-width="250" show-overflow-tooltip fixed="left">
             <template #default="{ row }">
               <kui-button type="text" class="title-link" @click="handleWarning(row, 'readonly')">
-                <span v-if="row.lastUrgeTime && row.feedbackStatus !== 'SUBMITTED'" class="urge-label">【催办】</span>{{ row.title || "-" }}
+                <span v-if="row.lastUrgeTime && !['SUBMITTED', 'PASS'].includes(institutionFeedbackStatus(row.feedbackStatus).value)" class="urge-label">【催办】</span>{{ row.title || "-" }}
               </kui-button>
             </template>
           </el-table-column>
@@ -150,7 +150,7 @@
           </el-table-column>
           <el-table-column label="状态" min-width="120">
             <template #default="{ row }">
-              <span :class="['status-line', row.feedbackStatus]"><i></i>{{ feedbackStatusText(row) }}</span>
+              <span :class="['status-line', institutionFeedbackStatus(row.feedbackStatus).value]"><i></i>{{ institutionFeedbackStatus(row.feedbackStatus).label }}</span>
             </template>
           </el-table-column>
           <el-table-column label="操作" min-width="150" fixed="right">
@@ -239,7 +239,8 @@
     unwrapResponseData,
   } from "/@/projects/warning-notice/services/api";
   import { currentOrgCode, isCoreInstitutionUser } from "/@/projects/warning-notice/services/user";
-  import { feedbackStatusOptions, institutionNoticeTypeOptions, noticeTypeOptions, optionLabel, readStatusOptions, urgencyOptions } from "/@/projects/warning-notice/constants/options";
+  import { institutionNoticeTypeOptions, noticeTypeOptions, optionLabel, readStatusOptions, urgencyOptions } from "/@/projects/warning-notice/constants/options";
+  import { canHandleReceipt, institutionFeedbackStatus } from "/@/projects/warning-notice/constants/institutionFeedback";
   import {
     getInstitutionWorkNoticeDetail,
     normalizeReportFormOptions,
@@ -619,11 +620,7 @@
     isCoreInstitution.value
     && row.feedbackStatus === "PENDING"
     && row.noticeType === "TRADE_RISK";
-  const canProcess = (row: any) =>
-    !["SUBMITTED", "OVERDUE", "FORWARD", "PASS"].includes(row.feedbackStatus)
-    && !canForward(row);
-  const feedbackStatusText = (row: any) =>
-    canForward(row) ? "待转发" : optionLabel(feedbackStatusOptions, row.feedbackStatus);
+  const canProcess = (row: any) => canHandleReceipt(row) && !canForward(row);
   const readStatusText = (row: any) => optionLabel(readStatusOptions, row.readTime ? "READ" : "UNREAD");
   const noticeTypeClass = (value = "") => {
     const map: Record<string, string> = {

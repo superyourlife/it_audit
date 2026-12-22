@@ -135,17 +135,7 @@ public class IndicatorReportRecordServiceImpl implements IndicatorReportRecordSe
         requireWritable(task);
 
         String categoryCode = vo.getCategoryCode();
-        if (CATEGORY_LEVEL_PROTECTION.equals(categoryCode)) {
-            // 按覆盖情况和定级级别清理不适用的未定级系统名称、备案证书编号及相关日期。
-            vo.setData(LevelProtectionFormData.normalize(vo.getData()));
-        } else if (CATEGORY_CRYPTO_ASSESSMENT.equals(categoryCode)) {
-            // 仅在评估状态要求填写明细时保留评估机构、结果和时间。
-            vo.setData(CryptoAssessmentFormData.normalize(vo.getData()));
-        } else if (CATEGORY_CYBER_DRILL.equals(categoryCode) && vo.getData() instanceof ObjectNode cyberDrill
-                && !CyberDrillDTO.requiresDrillDetails(cyberDrill.path("participated").textValue())) {
-            // 未选择参加攻防演习时，将明细置为空数组，避免保存切换选项前填写的数据。
-            cyberDrill.putArray("drillDetails");
-        }
+        vo.setData(normalizeForm(categoryCode, vo.getData()));
         //转换为对应的对象，触发每个对象的校验逻辑
         validateByCategoryCode(vo, ownerOrg.getOrgType());
 
@@ -169,6 +159,17 @@ public class IndicatorReportRecordServiceImpl implements IndicatorReportRecordSe
         }
 
         return "保存成功";
+    }
+
+    /** 单表保存和批量报送共用的条件字段清理。 */
+    static JsonNode normalizeForm(String code, JsonNode data) {
+        if (CATEGORY_LEVEL_PROTECTION.equals(code)) return LevelProtectionFormData.normalize(data);
+        if (CATEGORY_CRYPTO_ASSESSMENT.equals(code)) return CryptoAssessmentFormData.normalize(data);
+        if (CATEGORY_CYBER_DRILL.equals(code) && data instanceof ObjectNode drill
+                && !CyberDrillDTO.requiresDrillDetails(drill.path("participated").textValue())) {
+            drill.putArray("drillDetails");
+        }
+        return data;
     }
 
     private String nextId(String idName) {
@@ -446,6 +447,11 @@ public class IndicatorReportRecordServiceImpl implements IndicatorReportRecordSe
      */
     @Override
     public DocUtil.DownloadFile downloadFormData(DownloadFormDataQuery query) throws Exception {
+        return downloadFormData(query, null);
+    }
+
+    /** HTTP 入口已核对最新版本，额外限定可导出范围，并核对每张实际读取的快照。 */
+    DocUtil.DownloadFile downloadFormData(DownloadFormDataQuery query, Collection<String> allowed) throws Exception {
         validateDownloadFormDataQuery(query);
         Map<String, String> formDataMap = new LinkedHashMap<>();
         String noticeId = query.getNoticeId();
@@ -474,12 +480,32 @@ public class IndicatorReportRecordServiceImpl implements IndicatorReportRecordSe
                 query.getVersion(),
                 query.getQueryType()
         );
+        AnnualIndicatorReportRecord annual = null;
+        RealtimeIndicatorReportRecord realtime = null;
+        if (allowed != null) {
+            formCodes.retainAll(allowed);
+            if (formCodes.isEmpty()) throw new BizException("200001", "当前任务没有可下载的表单");
+            if (formCodes.stream().anyMatch(ANNUAL_FORM_CODES::contains)) {
+                annual = indicatorReportRecordDao.getAnnualIndicatorByVersion(context.orgCode(), context.version());
+                if (annual == null || !noticeId.equals(annual.getNoticeId())) {
+                    throw new BizException("200001", "当前任务年度快照不完整");
+                }
+            }
+            if (formCodes.stream().anyMatch(REALTIME_FORM_CODES::contains)) {
+                realtime = indicatorReportRecordDao.getRealtimeIndicatorByVersion(context.orgCode(), context.version());
+                if (realtime == null || !noticeId.equals(realtime.getNoticeId())) {
+                    throw new BizException("200001", "当前任务实时快照不完整");
+                }
+            }
+        }
         for (String categoryCode : IndicatorReportExportConfigUtil.getCategoryExportConfigMap().keySet()) {
             if (!formCodes.contains(categoryCode)) {
                 continue;
             }
             // 与单表单查询共用版本解析和机构基本信息补全规则。
-            JsonNode formData = selectCategoryData(categoryCode, context);
+            JsonNode formData = allowed == null ? selectCategoryData(categoryCode, context)
+                    : buildCategoryDataNode(categoryCode, IndicatorReportExportConfigUtil
+                            .getCategoryExportConfig(categoryCode).readFormData(annual, realtime), context.ownerOrg());
             if (formData != null && !formData.isNull()) {
                 formDataMap.put(categoryCode, formData.toString());
             }
@@ -1256,7 +1282,7 @@ public class IndicatorReportRecordServiceImpl implements IndicatorReportRecordSe
     }
 
     /** 根据关基身份和机构类型判断业务表单是否适用。 */
-    private boolean isApplicable(OrgBasicInfoDTO org, String code) {
+    boolean isApplicable(OrgBasicInfoDTO org, String code) {
         return switch (code) {
             case CATEGORY_CHANGE_PLAN, CATEGORY_CHANGE_RECORD -> "核心机构".equals(org.getOrgTypeParent());
             case CATEGORY_CRITICAL_ASSESSMENT -> "Y".equals(org.getIsCiUnit());
@@ -1287,7 +1313,7 @@ public class IndicatorReportRecordServiceImpl implements IndicatorReportRecordSe
     }
 
     /** 按任务类型锁定年度任务或已有主动报送任务。新建任务沿用机构锁。 */
-    private void lockReportTask(String orgCode, String noticeId, boolean annual) {
+    void lockReportTask(String orgCode, String noticeId, boolean annual) {
         if (StringUtils.isBlank(noticeId)) return;
         String locked = annual ? reportImportDao.lockNoticeTask(orgCode, noticeId)
                 : reportImportDao.lockRealtimeTask(orgCode, noticeId);

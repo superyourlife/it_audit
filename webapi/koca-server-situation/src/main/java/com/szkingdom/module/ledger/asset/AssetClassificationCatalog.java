@@ -20,7 +20,8 @@ public final class AssetClassificationCatalog {
             Map.entry("1060407", "1060407"), Map.entry("1060408", "1060407"), Map.entry("1060414", "1060407"),
             Map.entry("1060410", "1060410"), Map.entry("1060416", "1060410"),
             Map.entry("1060602", "1060602"), Map.entry("1060801", "1060800"), Map.entry("1060802", "1060800"),
-            Map.entry("1100201", "1100200"), Map.entry("1100202", "1100200"));
+            Map.entry("1100201", "1100200"), Map.entry("1100202", "1100200"),
+            Map.entry("1100205", "1100205"), Map.entry("1100206", "1100205"));
     public static final Set<String> AI_OPTION_CODES = Set.of("1090104", "1090105", "1090106");
     public static final Set<String> MULTI = Set.of("1060111", "1090101", "1100204",
             "1120501", "1120504", "1120507", "1120510", "1120513", "1120516",

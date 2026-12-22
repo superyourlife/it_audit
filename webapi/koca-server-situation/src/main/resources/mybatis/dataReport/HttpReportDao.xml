@@ -1,0 +1,57 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.szkingdom.module.dataReport.dao.HttpReportDao">
+    <!-- 先检查手机号唯一性，不能用状态或机构关联过滤掉同号的其他用户。 -->
+    <select id="usersByMobile" resultType="com.szkingdom.module.dataReport.dao.HttpReportDao$User">
+        SELECT u.user_no AS userNo, u.user_status AS userStatus,
+               (SELECT COUNT(DISTINCT o.org_code) FROM koca_user_org_info o
+                WHERE o.user_no = u.user_no) AS orgCount
+        FROM koca_user_info_base u
+        WHERE u.mobile_tel = #{mobileTel}
+    </select>
+
+    <!-- 通知按派发状态判断可写，主动任务按最新记录判断。无快照的通知仍可首次报送。 -->
+    <select id="tasks" resultType="com.szkingdom.module.dataReport.dao.HttpReportDao$Task">
+        <bind name="allYears" value="null"/>
+        <bind name="noticeIds" value="noticeId == null ? null : {noticeId}"/>
+        SELECT n.NOTICE_ID AS noticeId, 'NOTICE' AS versionType, n.TITLE AS title,
+               n.SELECTED_FORM AS selectedForm, o.AUDIT_STATUS AS status,
+               v.REPORT_VERSION AS version, v.AUDIT_STATUS AS snapshotStatus,
+               CASE WHEN v.annualRecordId IS NULL THEN 0 ELSE 1 END AS annualPresent,
+               CASE WHEN v.realtimeRecordId IS NULL THEN 0 ELSE 1 END AS realtimePresent
+        FROM TSGZ_NOTICE_ORG_INFO o
+        JOIN TSGZ_NOTICE_INFO n ON n.NOTICE_ID = o.NOTICE_ID AND n.NOTICE_TYPE = 'BS_NOTICE'
+        LEFT JOIN (
+            SELECT h.*, ROW_NUMBER() OVER (
+                PARTITION BY h.ORG_CODE, h.NOTICE_ID, h.REPORT_YEAR
+                ORDER BY h.REPORT_VERSION DESC, h.recordId DESC
+            ) AS rn
+            FROM (
+                <include refid="com.szkingdom.module.dataReport.dao.IndicatorDataDao.NoticeHistoryRecords">
+                    <property name="orgParameter" value="orgCode"/>
+                    <property name="yearParameter" value="allYears"/>
+                    <property name="noticeParameter" value="noticeIds"/>
+                </include>
+            ) h
+        ) v ON v.ORG_CODE = o.ORG_CODE AND v.NOTICE_ID = n.NOTICE_ID
+           AND v.REPORT_YEAR = n.REPORT_YEAR AND v.rn = 1
+        WHERE o.ORG_CODE = #{orgCode}
+        <if test="noticeId != null">AND n.NOTICE_ID = #{noticeId}</if>
+
+        UNION ALL
+
+        SELECT p.NOTICE_ID, 'REALTIME', p.TITLE, NULL, p.AUDIT_STATUS,
+               p.REPORT_VERSION, p.AUDIT_STATUS, 0, 1
+        FROM (
+            SELECT r.NOTICE_ID, r.TITLE, r.AUDIT_STATUS, r.REPORT_VERSION,
+                   ROW_NUMBER() OVER (PARTITION BY r.ORG_CODE, r.NOTICE_ID
+                                      ORDER BY r.REPORT_VERSION DESC, r.ID DESC) AS rn
+            FROM TSGZ_REALTIME_INDICATOR_REPORT_RECORD r
+            WHERE r.ORG_CODE = #{orgCode} AND r.NOTICE_ID IS NOT NULL
+              AND <include refid="com.szkingdom.module.dataReport.dao.IndicatorReportRecordDao.ProactiveTaskFilter"/>
+            <if test="noticeId != null">AND r.NOTICE_ID = #{noticeId}</if>
+        ) p
+        WHERE p.rn = 1
+        ORDER BY version DESC, noticeId DESC
+    </select>
+</mapper>

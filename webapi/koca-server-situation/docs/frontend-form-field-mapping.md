@@ -1,6 +1,6 @@
 # 填报表单编码与字段映射
 
-更新日期为 2026-12-14。本文以基金公司为主要填报场景，并注明其他机构专属字段的适用范围。
+更新日期为 2026-12-21。本文以基金公司为主要填报场景，并注明其他机构专属字段的适用范围。
 
 本文件用于前端表单开发、保存参数组装和查询结果回显。
 以当前后端 `SaveVo`、`DataReportCategoryConstants`、表单 DTO 为字段依据，
@@ -130,6 +130,8 @@ interface SaveFormRequest<T> {
 字段、名称、类型和指标码依据后端 DTO，涵盖容器和嵌套明细。后端字典代码按表单编码和字段路径匹配前端配置。
 `COMPUTER_ROOM_LEVEL`、`SYS_BUSINESS_TYPE`、`IT_AUDIT_SCOPE` 在前端配置中按父子层级展示。
 
+各节“样例数据”只展示统一保存参数中的 data 值，不包含 categoryCode、categoryName、noticeId 等请求外层字段。样例采用虚构的基金公司数据，字典字段仍须以字典接口返回的实际条目为准。
+
 <!-- FORM_DETAILS_START -->
 <a id="form-1010000"></a>
 
@@ -158,6 +160,26 @@ data：`OrgBasicInfoDTO`；单对象；DTO：[OrgBasicInfoDTO.java](../src/main/
 - `haveSub = "是"` 时 `companyName` 非空且每项非空；为“否”时列表必须为空。
 - `orgCode`、`isCiUnit` 在当前 DTO 的提交逻辑中未设置必填；`orgType` 同名参数问题见待确认项。
 
+<a id="sample-1010000"></a>
+
+**样例数据**
+
+```json
+{
+  "orgCode": "FUND-SAMPLE-001",
+  "orgFullName": "深圳示例基金管理有限公司",
+  "orgShortName": "示例基金",
+  "unifiedSocialCreditCode": "91440300MA5ABCDE01",
+  "orgType": "基金公司",
+  "establishmentDate": "2010-05-18",
+  "registeredCapital": "10000.00",
+  "regionName": "深圳证监局",
+  "haveSub": "否",
+  "companyName": [],
+  "isCiUnit": "否"
+}
+```
+
 <a id="form-1020100"></a>
 
 ### 1020100 人员投入
@@ -180,6 +202,22 @@ data：`StaffInput`；单对象；DTO：[StaffInput.java](../src/main/java/com/s
 - `itEmployees = "0"` 时 `itEmployeesRemark` 必填；`securityEmployees = "0"` 时 `securityEmployeesRemark` 必填，保存时也会校验。
 - 备注字段是独立 JSON 属性。对应人数为 `"0"` 时，指标转换写入原指标 `1020102` 或 `1020103` 的 `remark`，Excel 在人数列后展示备注。
 
+<a id="sample-1020100"></a>
+
+**样例数据**
+
+```json
+{
+  "employees": "500",
+  "itEmployees": "65",
+  "itEmployeesRemark": "",
+  "securityEmployees": "12",
+  "securityEmployeesRemark": "",
+  "outsourcingEmployees": "20",
+  "trainingCount": "6"
+}
+```
+
 <a id="form-1020200"></a>
 
 ### 1020200 信息技术治理委员会或类似机构
@@ -201,6 +239,32 @@ data：`ItGovCommittee`；单对象；DTO：[ItGovCommittee.java](../src/main/ja
 - `committeeMeetings` 在 DTO 中未强制列表非空；但提供明细时，每条的 `time`、`mainTopics` 提交必填。
 - `time` 为 `yyyy-MM-dd`；`mainTopics` 最多50字符。建议会议次数与列表条数一致，这不是当前 DTO 的显式相等校验。
 
+<a id="sample-1020200"></a>
+
+**样例数据**
+
+```json
+{
+  "committeeMembers": "9",
+  "committeeItMembers": "4",
+  "committeeMeetingCount": "3",
+  "committeeMeetings": [
+    {
+      "time": "2026-03-20",
+      "mainTopics": "审议年度信息技术预算与核心系统升级计划"
+    },
+    {
+      "time": "2026-06-19",
+      "mainTopics": "审议信息安全风险评估与灾备演练方案"
+    },
+    {
+      "time": "2026-09-18",
+      "mainTopics": "审议基金交易系统容量与年度审计整改情况"
+    }
+  ]
+}
+```
+
 <a id="form-1020300"></a>
 
 ### 1020300 分管信息技术的公司领导
@@ -219,6 +283,20 @@ data：`ItLeaderInfo`；单对象；DTO：[ItLeaderInfo.java](../src/main/java/c
 
 - 当前五个字段提交全部必填；`workPhone` 按 PHONE，`mobilePhone` 按中国大陆手机号，`email` 按邮箱格式校验。
 - 该表单是单对象，不携带部门列表；没有旧版两个任职年限字段。
+
+<a id="sample-1020300"></a>
+
+**样例数据**
+
+```json
+{
+  "name": "测试负责人甲",
+  "position": "副总经理兼首席信息官",
+  "workPhone": "0755-00000001",
+  "mobilePhone": "13800000001",
+  "email": "it-leader@example.com"
+}
+```
 
 <a id="form-1020400"></a>
 
@@ -243,6 +321,41 @@ data：`List<DepartmentDutyInfo>`；数组；DTO：[DepartmentDutyInfo.java](../
 - `description` 最多100字符；负责人工作电话、手机、邮箱分别做格式校验。
 - `type` 取部门职责字典项名称，不是把多选结果拼成逗号字符串。
 
+<a id="sample-1020400"></a>
+
+**样例数据**
+
+```json
+[
+  {
+    "name": "信息技术部",
+    "type": [
+      "开发",
+      "运维",
+      "测试"
+    ],
+    "description": "负责基金投资交易、份额登记与估值核算系统的研发测试、生产运维和灾备管理。",
+    "ownerName": "测试负责人乙",
+    "ownerPosition": "信息技术部总经理",
+    "ownerWorkPhone": "0755-00000002",
+    "ownerPhone": "13800000002",
+    "ownerEmail": "it-department@example.com"
+  },
+  {
+    "name": "信息安全部",
+    "type": [
+      "网络和信息安全"
+    ],
+    "description": "负责网络安全防护、数据安全、漏洞管理、安全监测与应急响应。",
+    "ownerName": "测试负责人丙",
+    "ownerPosition": "信息安全部总经理",
+    "ownerWorkPhone": "0755-00000003",
+    "ownerPhone": "13800000003",
+    "ownerEmail": "security-department@example.com"
+  }
+]
+```
+
 <a id="form-1030000"></a>
 
 ### 1030000 资金投入
@@ -264,6 +377,22 @@ data：`CapitalInvestmentDTO`；单对象；DTO：[CapitalInvestmentDTO.java](..
 - 五个金额字段提交必填；金额均为恰好两位小数的字符串，净利润允许负数，其他金额不允许负数。
 - 两个备注字段只有对应金额为 `"0.00"` 时才能有值；非零金额时必须为空。
 - 资金单位为万元。对应金额为 `"0.00"` 时，指标转换写入原指标 `1030101` 或 `1030104` 的 `remark`，Excel 在金额列后展示备注。
+
+<a id="sample-1030000"></a>
+
+**样例数据**
+
+```json
+{
+  "lastYearItInvestmentAmount": "3600.00",
+  "lastYearItInvestmentAmountRemark": "",
+  "lastYearNetProfit": "28000.00",
+  "lastYearOperatingIncome": "95000.00",
+  "lastYearNetworkSecurityInvestment": "650.00",
+  "lastYearNetworkSecurityInvestmentRemark": "",
+  "itAssetTotalValue": "8200.00"
+}
+```
 
 <a id="form-1120100"></a>
 
@@ -287,6 +416,39 @@ data：`List<ComputerRoomDTO>`；数组；DTO：[ComputerRoomDTO.java](../src/ma
 - `cabinetCount` 当前未强制提交必填；有值时为非负整数字符串。
 - 等级是对象数组而非名称数组；运营模式可参考自建、行业内托管、行业外托管，最终以实际字典为准。
 
+<a id="sample-1120100"></a>
+
+**样例数据**
+
+```json
+[
+  {
+    "roomName": "深圳示例主机房",
+    "roomLevels": [
+      {
+        "itemName": "A级",
+        "parentItemName": "国标"
+      }
+    ],
+    "operateMode": "自建",
+    "address": "深圳市南山区科技园示例路1号",
+    "cabinetCount": "120"
+  },
+  {
+    "roomName": "深圳示例同城灾备机房",
+    "roomLevels": [
+      {
+        "itemName": "B级",
+        "parentItemName": "国标"
+      }
+    ],
+    "operateMode": "行业内托管",
+    "address": "深圳市福田区示例路2号",
+    "cabinetCount": "80"
+  }
+]
+```
+
 <a id="form-1120200"></a>
 
 ### 1120200 云平台
@@ -308,6 +470,31 @@ data：`List<CloudPlatformInfo>`；数组；DTO：[CloudPlatformInfo.java](../sr
 - `brand = "其他"` 时显示 `creditCode`，`brandValue`、`creditCode` 和 `isDomestic` 提交必填。信用代码有值时按 18 位 USCC 字符集校验。
 - `isDomestic` 默认隐藏，切换服务商时清空当前行的值。
 
+<a id="sample-1120200"></a>
+
+**样例数据**
+
+```json
+[
+  {
+    "cloudName": "基金生产私有云",
+    "cloudType": "私有云",
+    "brand": "其他",
+    "brandValue": "深圳测试云科技有限公司",
+    "creditCode": "91440300MA5ABCDE01",
+    "isDomestic": "是"
+  },
+  {
+    "cloudName": "基金灾备私有云",
+    "cloudType": "私有云",
+    "brand": "其他",
+    "brandValue": "上海测试云科技有限公司",
+    "creditCode": "91310115MA1ABCDE02",
+    "isDomestic": "是"
+  }
+]
+```
+
 <a id="form-1120300"></a>
 
 ### 1120300 互联网资源信息
@@ -327,15 +514,27 @@ data：`InternetResourceInfoDTO`；单对象；DTO：[InternetResourceInfoDTO.ja
 - 地址备注填报说明为「如有互联网出口地址备注信息，请填写」。
 - 下载生成同一工作簿内的「互联网出口地址」和「互联网主域名」两个工作表。
 
+
+<a id="sample-1120300"></a>
+
+**样例数据**
+
 ```json
 {
   "exitAddresses": [
     {
       "addressSegment": "192.0.2.0/28",
-      "addressRemark": "总部出口"
+      "addressRemark": "总部互联网出口"
+    },
+    {
+      "addressSegment": "198.51.100.0/28",
+      "addressRemark": "灾备互联网出口"
     }
   ],
-  "mainDomain": ["example.com", "example.net"]
+  "mainDomain": [
+    "example.com",
+    "example.net"
+  ]
 }
 ```
 
@@ -359,6 +558,31 @@ data：`List<NetDeviceInfo>`；数组；DTO：[NetDeviceInfo.java](../src/main/j
 - 每条 `type`、`vendor` 提交必填。
 - 网络设备类型选择“其他”时显示 `typeValue`，自定义值最多 500 字，提交必填。取消选择会清空自定义值，指标转换将有效值写入 `1120401` 的 `remark`，Excel 在网络设备类型后追加一列。
 - `vendor = "其他"` 时显示 `creditCode`，`vendorValue`、`creditCode` 和 `isDomestic` 提交必填。信用代码有值时按 18 位 USCC 字符集校验，切换供应商时清空当前行的信用代码和 `isDomestic`。
+
+<a id="sample-1120400"></a>
+
+**样例数据**
+
+```json
+[
+  {
+    "type": "交换机",
+    "typeValue": "",
+    "vendor": "其他",
+    "vendorValue": "深圳测试网络设备有限公司",
+    "creditCode": "91440300MA5ABCDE01",
+    "isDomestic": "是"
+  },
+  {
+    "type": "路由器",
+    "typeValue": "",
+    "vendor": "其他",
+    "vendorValue": "上海测试网络设备有限公司",
+    "creditCode": "91310115MA1ABCDE02",
+    "isDomestic": "是"
+  }
+]
+```
 
 <a id="form-1120500"></a>
 
@@ -422,6 +646,95 @@ data：`NetworkSecurityProtectionInfo`；单对象；DTO：[NetworkSecurityProte
 - 顶层是单对象，内部8个数组在提交时全部要求非空，每个数组元素也不能为 null。
 - 每类元素的类型字段、供应商名称字段提交必填。供应商为“其他”时显示对应信用代码，自定义名称、信用代码和 `isDomestic`（是否国产）提交必填。
 - 供应商为“其他”且信用代码有值时，按 18 位 USCC 字符集校验。八类明细分别使用各自的字段和供应商。
+
+<a id="sample-1120500"></a>
+
+**样例数据**
+
+```json
+{
+  "networkSecurityProducts": [
+    {
+      "networkSecurityType": "防火墙",
+      "networkSecurityTypeValue": "",
+      "networkSecurityVendor": "其他",
+      "networkSecurityVendorValue": "深圳测试安全科技有限公司",
+      "networkSecurityCreditCode": "91440300MA5ABCDE01",
+      "isDomestic": "是"
+    }
+  ],
+  "endpointSecurityProducts": [
+    {
+      "endpointSecurityType": "终端检测与响应",
+      "endpointSecurityTypeValue": "",
+      "endpointSecurityVendor": "其他",
+      "endpointSecurityVendorValue": "深圳测试安全科技有限公司",
+      "endpointSecurityCreditCode": "91440300MA5ABCDE01",
+      "isDomestic": "是"
+    }
+  ],
+  "dataSecurityProducts": [
+    {
+      "dataSecurityType": "数据库审计",
+      "dataSecurityTypeValue": "",
+      "dataSecurityVendor": "其他",
+      "dataSecurityVendorValue": "深圳测试安全科技有限公司",
+      "dataSecurityCreditCode": "91440300MA5ABCDE01",
+      "isDomestic": "是"
+    }
+  ],
+  "developmentSecurityProducts": [
+    {
+      "developmentSecurityType": "源代码安全检测",
+      "developmentSecurityTypeValue": "",
+      "developmentSecurityVendor": "其他",
+      "developmentSecurityVendorValue": "深圳测试安全科技有限公司",
+      "developmentSecurityCreditCode": "91440300MA5ABCDE01",
+      "isDomestic": "是"
+    }
+  ],
+  "cloudSecurityProducts": [
+    {
+      "cloudSecurityType": "云安全资源池",
+      "cloudSecurityTypeValue": "",
+      "cloudSecurityVendor": "其他",
+      "cloudSecurityVendorValue": "上海测试安全科技有限公司",
+      "cloudSecurityCreditCode": "91310115MA1ABCDE02",
+      "isDomestic": "是"
+    }
+  ],
+  "applicationSecurityProducts": [
+    {
+      "applicationSecurityType": "Web应用防火墙",
+      "applicationSecurityTypeValue": "",
+      "applicationSecurityVendor": "其他",
+      "applicationSecurityVendorValue": "深圳测试安全科技有限公司",
+      "applicationSecurityCreditCode": "91440300MA5ABCDE01",
+      "isDomestic": "是"
+    }
+  ],
+  "securityManagementOperationProducts": [
+    {
+      "securityManagementOperationType": "安全运营平台",
+      "securityManagementOperationTypeValue": "",
+      "securityManagementOperationVendor": "其他",
+      "securityManagementOperationVendorValue": "深圳测试安全科技有限公司",
+      "securityManagementOperationCreditCode": "91440300MA5ABCDE01",
+      "isDomestic": "是"
+    }
+  ],
+  "securityServices": [
+    {
+      "securityServiceType": "渗透测试",
+      "securityServiceTypeValue": "",
+      "securityServiceVendor": "其他",
+      "securityServiceVendorValue": "上海测试安全科技有限公司",
+      "securityServiceCreditCode": "91310115MA1ABCDE02",
+      "isDomestic": "是"
+    }
+  ]
+}
+```
 
 <a id="form-1060000"></a>
 
@@ -564,6 +877,133 @@ data：`List<ImportantSystemInfo>`；数组；DTO：[ImportantSystemInfo.java](.
 
 同城和异地灾备机房、云平台名称的候选项包含“无”。
 
+<a id="sample-1060000"></a>
+
+**样例数据**
+
+```json
+[
+  {
+    "name": "基金投资交易系统",
+    "category": "交易系统",
+    "businessType": "基金投资交易",
+    "businessTypeValue": "",
+    "critical": "否",
+    "realTimeSystem": "是",
+    "protectionLevel": "三级",
+    "certificateNo": "TEST-MLPS-2024-001",
+    "onlineDate": "2022-03",
+    "devMode": "联合开发",
+    "vendorName": "深圳测试科技有限公司",
+    "vendorCode": "91440300MA5ABCDE01",
+    "majorChangeCount": "2",
+    "changeCount": "5",
+    "emergencyChangeCount": "1",
+    "productionChangeSuccessCount": "5",
+    "mainRoom": "深圳示例主机房",
+    "localDrRoom": "深圳示例同城灾备机房",
+    "localDrCapacity": "80.00%",
+    "remoteDrRoom": "无",
+    "remoteDrCapacity": "无",
+    "backupType": "全量,增量",
+    "backupTypeValue": "",
+    "backupFrequency": "每日",
+    "backupVerifyFrequency": "每月",
+    "backupLevel": "三级",
+    "faultResponseLevel": "三级",
+    "faultRto": "60",
+    "faultRpo": "30",
+    "disasterResponseLevel": "三级",
+    "disasterRto": "1800",
+    "disasterRpo": "600",
+    "majorDisasterResponseLevel": "二级",
+    "majorDisasterRto": "7200",
+    "majorDisasterRpo": "1800",
+    "os": [
+      {
+        "dictValue": "Linux",
+        "actualValue": "",
+        "version": "Rocky Linux 9.4",
+        "isDomestic": "否"
+      }
+    ],
+    "db": [
+      {
+        "dictValue": "MySQL",
+        "actualValue": "",
+        "version": "8.0",
+        "isDomestic": "否"
+      }
+    ],
+    "middleware": [
+      {
+        "dictValue": "Nginx",
+        "actualValue": "",
+        "version": "1.26",
+        "isDomestic": "否"
+      }
+    ],
+    "cpu": [
+      {
+        "dictValue": "鲲鹏",
+        "actualValue": "",
+        "version": "鲲鹏920",
+        "isDomestic": "是"
+      }
+    ],
+    "cloudVendor": "基金生产私有云",
+    "serverVendor": [
+      {
+        "dictValue": "华为",
+        "actualValue": "",
+        "isDomestic": "是"
+      }
+    ],
+    "businessLogRetention": "365.00",
+    "systemLogRetention": "180.00",
+    "tradingSettlement": "是",
+    "systemCategories": [
+      "交易系统"
+    ],
+    "stressTestCount": "2",
+    "lastTestDate": "2026-09",
+    "peakOrderRateMax": "",
+    "peakOrderRateMaxStressTestResult": "",
+    "totalOrderMax": "",
+    "totalOrderMaxStressTestResult": "",
+    "totalTradeMax": "",
+    "totalTradeMaxStressTestResult": "",
+    "dailySettlementMax": "",
+    "dailySettlementMaxStressTestResult": "",
+    "dailyAccountOpenMax": "",
+    "dailyAccountOpenMaxStressTestResult": "",
+    "peakOrderRateMax2": "",
+    "peakOrderRateMax2StressTestResult": "",
+    "totalOrderMax2": "",
+    "totalOrderMax2StressTestResult": "",
+    "totalTradeMax2": "",
+    "totalTradeMax2StressTestResult": "",
+    "totalTradeMax3": "",
+    "totalTradeMax3StressTestResult": "",
+    "totalPositionMax": "",
+    "dailySettlementCapacityStressTestResult": "",
+    "dailyAccountOpenMax2": "",
+    "dailyAccountOpenMax2StressTestResult": "",
+    "vulnScanFrequency": "每月",
+    "vulnScanFrequencyValue": "",
+    "pentestFrequency": "每半年",
+    "pentestFrequencyValue": "",
+    "emergencyDrill": [
+      {
+        "drillDate": "2026-08",
+        "drillScope": "交易系统中断",
+        "drillScopeValue": ""
+      }
+    ]
+  }
+]
+```
+
 <a id="form-1080000"></a>
 
 ### 1080000 门户网站
@@ -586,6 +1026,31 @@ data：`List<WebsiteDTO>`；数组；DTO：[WebsiteDTO.java](../src/main/java/co
 - 已保存的门户网站记录使用旧值「整体外包」或「部分外包」时，仍按外包模式校验服务商信息。新填报的可选项取自字典。
 - 防篡改供应商代码为“自建”或“无”时跳过 USCC 校验，其他非空代码按 USCC 校验。
 - 当前 DTO 没有 URL 格式校验；前端仍应按真实网址需求提供适当输入约束。
+
+<a id="sample-1080000"></a>
+
+**样例数据**
+
+```json
+[
+  {
+    "url": "https://www.example.com",
+    "devMode": "外购",
+    "vendorName": "深圳测试科技有限公司",
+    "vendorCode": "91440300MA5ABCDE01",
+    "tamperProofVendorName": "深圳测试安全科技有限公司",
+    "tamperProofVendorCode": "91440300MA5ABCDE01"
+  },
+  {
+    "url": "https://investor.example.com",
+    "devMode": "完全自主开发",
+    "vendorName": "无",
+    "vendorCode": "无",
+    "tamperProofVendorName": "自建",
+    "tamperProofVendorCode": "自建"
+  }
+]
+```
 
 <a id="form-1090000"></a>
 
@@ -632,6 +1097,77 @@ data：`List<AiModelInfo>`；数组；DTO：[AiModelInfo.java](../src/main/java/
 - 三个日期均为 `yyyy-MM`；评估结论最多50字符；建设模式取自研、合作开发、外购等实际字典值。
 - `mainFunction`、`scenario` 和 `appMode` 保存为字符串数组，提交时每个数组至少包含一项，每项非空且最多 500 字符。下载时同一字段的选项在一个单元格内用「、」连接。
 
+<a id="sample-1090000"></a>
+
+**样例数据**
+
+```json
+[
+  {
+    "appName": "基金投研知识助手",
+    "name": "测试投研语言模型",
+    "buildMode": "自研",
+    "isDomestic": "",
+    "vendorName": "无",
+    "vendorCode": "无",
+    "mainFunction": [
+      "人机对话"
+    ],
+    "mainFunctionValue": "",
+    "scenario": [
+      "投资研究"
+    ],
+    "scenarioValue": "",
+    "appMode": [
+      "内部使用"
+    ],
+    "serviceScale": "0-1万人",
+    "tradingExecution": "否",
+    "customerCount": "",
+    "onlineDate": "2026-03",
+    "securityAssessmentDone": "否",
+    "evaluationOrg": "",
+    "evaluationOrgCode": "",
+    "evaluationDate": "",
+    "evaluationResult": "",
+    "filed": "否",
+    "filingNo": "",
+    "filingDate": ""
+  },
+  {
+    "appName": "基金合规审阅助手",
+    "name": "测试合规语言模型",
+    "buildMode": "合作开发",
+    "isDomestic": "是",
+    "vendorName": "深圳测试科技有限公司",
+    "vendorCode": "91440300MA5ABCDE01",
+    "mainFunction": [
+      "文字生成"
+    ],
+    "mainFunctionValue": "",
+    "scenario": [
+      "合规管理"
+    ],
+    "scenarioValue": "",
+    "appMode": [
+      "人机协同"
+    ],
+    "serviceScale": "0-1万人",
+    "tradingExecution": "否",
+    "customerCount": "",
+    "onlineDate": "2026-06",
+    "securityAssessmentDone": "是",
+    "evaluationOrg": "测试基金公司模型评估工作组",
+    "evaluationOrgCode": "91440300MA5ABCDE01",
+    "evaluationDate": "2026-05",
+    "evaluationResult": "通过内部评估，生成内容必须经合规人员复核",
+    "filed": "是",
+    "filingNo": "TEST-AI-2026-002",
+    "filingDate": "2026-05"
+  }
+]
+```
+
 <a id="form-1100000"></a>
 
 ### 1100000 重要及核心数据
@@ -673,6 +1209,43 @@ data：`List<ImportantDataInfo>`；数组；DTO：[ImportantDataInfo.java](../sr
 
 数据名称 `data[].name`（`1100101`）变更后，前端清空旧分类，通过 `IndicatorDataController.lookupDataType` 调用 `POST /api/data-report/data/getDataTypeByName`，请求体为 `{ "dataName": "所选数据名称" }`。接口按名称匹配 `CORE_DATA_CATEGORY` 字典项，返回其父级分类名称。前端将该名称作为字符串回填到 `data[].category`（`1100102`），未匹配时可手工选择分类。
 
+<a id="sample-1100000"></a>
+
+**样例数据**
+
+```json
+[
+  {
+    "name": "基金投资交易数据",
+    "nameValue": "",
+    "category": "业务活动类",
+    "totalGb": "2048.50",
+    "personalInfoTotal": "无",
+    "storageSystems": [
+      {
+        "systemName": "基金投资交易系统",
+        "protectionLevel": "三级"
+      }
+    ],
+    "cloudPlatform": "私有云",
+    "storageLocation": "境内",
+    "interactionDetails": [
+      {
+        "interaction": "无交互",
+        "otherDataProcessor": ""
+      }
+    ],
+    "exportSecurityAssessmentFiled": "否",
+    "exportSecurityAssessmentDate": "",
+    "riskAssessmentDone": "是",
+    "riskAssessmentDate": "2026-08",
+    "riskAssessmentOrg": "深圳测试安全评估有限公司",
+    "riskAssessmentOrgCode": "91440300MA5ABCDE01",
+    "riskAssessmentResult": "风险可控，已完成访问权限与备份恢复验证"
+  }
+]
+```
+
 <a id="form-2010100"></a>
 
 ### 2010100 网络安全等级保护
@@ -698,6 +1271,33 @@ data：`LevelProtectionDTO`；单对象；DTO：[LevelProtectionDTO.java](../src
 - 定级日期、测评报告日期使用 `yyyy-MM` 格式，测评报告日期也可填“无”。
 - 每条明细使用单个字符串 `filedSystemName`。该字段与 `classificationLevel` 共同作为商用密码应用安全评估的系统名单来源。
 
+<a id="sample-2010100"></a>
+
+**样例数据**
+
+```json
+{
+  "coversAllInformationSystems": "是",
+  "systemNameLv0": "",
+  "levelProtectionSystems": [
+    {
+      "filedSystemName": "基金投资交易系统",
+      "filingCertificateNo": "TEST-MLPS-2024-001",
+      "classificationLevel": "三级",
+      "classificationDate": "2024-01",
+      "assessmentReportDate": "2026-06"
+    },
+    {
+      "filedSystemName": "基金份额登记系统TA",
+      "filingCertificateNo": "TEST-MLPS-2024-002",
+      "classificationLevel": "三级",
+      "classificationDate": "2024-04",
+      "assessmentReportDate": "2026-07"
+    }
+  ]
+}
+```
+
 <a id="form-2010200"></a>
 
 ### 2010200 商用密码应用安全评估
@@ -722,6 +1322,29 @@ data：`List<CryptoAssessmentDTO>`；数组；DTO：[CryptoAssessmentDTO.java](.
 - 其他状态的三项明细不保存，Excel 对应列留空，指标转换省略 `2010203` 至 `2010205`。
 - 评估机构、日期最多500字符，结果最多100字符；填写日期时，保存和提交均使用 `yyyy-MM`。
 
+<a id="sample-2010200"></a>
+
+**样例数据**
+
+```json
+[
+  {
+    "systemName": "基金投资交易系统",
+    "assessmentDone": "完成系统商用密码评估，测评机构出具针对系统的商用密码应用安全性评估报告",
+    "assessmentOrg": "深圳测试商用密码评估有限公司",
+    "assessmentResult": "符合要求，已完成密码应用整改复核",
+    "assessmentDate": "2026-08"
+  },
+  {
+    "systemName": "基金份额登记系统TA",
+    "assessmentDone": "完成系统商用密码评估，测评机构出具针对系统的商用密码应用安全性评估报告",
+    "assessmentOrg": "上海测试商用密码评估有限公司",
+    "assessmentResult": "基本符合要求，已建立持续改进计划",
+    "assessmentDate": "2026-09"
+  }
+]
+```
+
 <a id="form-2010300"></a>
 
 ### 2010300 关基保护评估情况
@@ -738,6 +1361,20 @@ data：`List<CriticalAssessmentDTO>`；数组；DTO：[CriticalAssessmentDTO.jav
 
 - 三个字段提交全部必填；评估日期为 `yyyy-MM`；结果最多100字符。
 - 分类是否适用由机构关基状态决定，不根据基金公司类型自动推断。
+
+<a id="sample-2010300"></a>
+
+**样例数据**
+
+```json
+[
+  {
+    "assessmentOrg": "深圳测试关基安全评估有限公司",
+    "assessmentResult": "演示场景评估通过，访问控制与监测预警措施有效",
+    "assessmentDate": "2026-07"
+  }
+]
+```
 
 <a id="form-2010400"></a>
 
@@ -767,6 +1404,36 @@ data：`CyberDrillDTO`；对象；DTO：[CyberDrillDTO.java](../src/main/java/co
 - Excel 分别导出参加状态和演习明细。整改情况列在文本方式下输出文本，附件方式下留空。选择「否」时仅导出参加状态。
 - 指标转换将 `2010406` 转换一次，每条明细的 `2010405` 与其他明细指标使用同一个 `parentId`。文本方式写入 `indicatorValue=txt` 和文本 `remark`，附件方式写入 `indicatorValue=file` 和文件 ID `remark`。
 
+<a id="sample-2010400"></a>
+
+**样例数据**
+
+```json
+{
+  "participated": "是",
+  "drillDetails": [
+    {
+      "drillLevel": "行业级",
+      "drillPeriod": "2026-06-15-2026-06-19",
+      "drillResult": "演示成绩95分，未发生核心业务中断",
+      "issues": "发现两项低风险配置问题",
+      "rectificationType": "txt",
+      "rectification": "已完成配置加固并通过复测",
+      "rectificationAttachment": null
+    },
+    {
+      "drillLevel": "省级",
+      "drillPeriod": "2026-09-07-2026-09-11",
+      "drillResult": "演示成绩98分，告警响应满足预定目标",
+      "issues": "发现一项安全告警规则覆盖不足",
+      "rectificationType": "txt",
+      "rectification": "已补充告警规则并完成验证",
+      "rectificationAttachment": null
+    }
+  ]
+}
+```
+
 <a id="form-2010500"></a>
 
 ### 2010500 信息技术审计
@@ -787,6 +1454,27 @@ data：`List<RiskAuditDTO>`；数组；DTO：[RiskAuditDTO.java](../src/main/jav
 - `period` 为两个年月用 U+2014 分隔；JSON 示例为 `"2026-01\u20142026-09"`，解析后使用该字符。
 - 校验实际年月且开始不晚于结束；不要用 ASCII `-`、斜杠或“至”替代分隔符。
 
+<a id="sample-2010500"></a>
+
+**样例数据**
+
+```json
+[
+  {
+    "type": "内部审计",
+    "scope": "全面审计",
+    "scopeValue": "",
+    "period": "2026-01—2026-06"
+  },
+  {
+    "type": "外部审计",
+    "scope": "其他",
+    "scopeValue": "基金投资交易与份额登记系统的数据安全专项审计",
+    "period": "2026-07—2026-09"
+  }
+]
+```
+
 <a id="form-2020100"></a>
 
 ### 2020100 年度重大变更计划
@@ -805,6 +1493,31 @@ data：`List<ChangePlanDTO>`；数组；DTO：[ChangePlanDTO.java](../src/main/j
 
 - 每条五个字段提交全部必填；`content` 最多100字符。
 - 指标 `2020105`（`period`）使用 `DATE_YYYY_MM`。前端按月选择，保存和提交校验均使用单个 `yyyy-MM` 字符串，例如 `"2026-07"`。
+
+<a id="sample-2020100"></a>
+
+**样例数据**
+
+```json
+[
+  {
+    "name": "基金投资交易系统",
+    "critical": "否",
+    "type": "升级改造",
+    "typeValue": "",
+    "content": "升级订单处理组件，扩容交易节点并完善交易链路监控。",
+    "period": "2026-07"
+  },
+  {
+    "name": "基金份额登记系统TA",
+    "critical": "否",
+    "type": "迁移",
+    "typeValue": "",
+    "content": "迁移至基金生产私有云，完成数据核对、灾备同步与回退验证。",
+    "period": "2026-08"
+  }
+]
+```
 
 <a id="form-2020200"></a>
 
@@ -828,6 +1541,35 @@ data：`List<ChangeRecordDTO>`；数组；DTO：[ChangeRecordDTO.java](../src/ma
 - `actualPeriod` 为 `yyyy-MM-dd-yyyy-MM-dd`，校验真实日期且开始不晚于结束。
 - `yearStartPlannedChange` 为是否是年初计划变更事项，不是旧版计划日期字段。
 
+<a id="sample-2020200"></a>
+
+**样例数据**
+
+```json
+[
+  {
+    "yearStartPlannedChange": "是",
+    "type": "升级改造",
+    "typeValue": "",
+    "name": "基金投资交易系统",
+    "summary": "按年度计划升级订单处理组件并扩容交易节点，提升高峰交易处理能力。",
+    "result": "变更成功，交易核对与性能验证通过，未触发回退。",
+    "emergency": "否",
+    "actualPeriod": "2026-07-18-2026-07-19"
+  },
+  {
+    "yearStartPlannedChange": "是",
+    "type": "迁移",
+    "typeValue": "",
+    "name": "基金份额登记系统TA",
+    "summary": "按年度计划迁移至基金生产私有云，完成生产数据核对及灾备同步。",
+    "result": "迁移成功，批量处理、份额核对和备份恢复验证通过。",
+    "emergency": "否",
+    "actualPeriod": "2026-08-15-2026-08-16"
+  }
+]
+```
+
 <a id="form-3010000"></a>
 
 ### 3010000 其他
@@ -849,6 +1591,23 @@ data：`List<WarnNoticeAttachmentDto>`；数组；DTO：[WarnNoticeAttachmentDto
 - 字段中文名按字段含义补充，原类未提供 `@Schema` 或 `@IndicatorCode`；`fileSize` 是 `Long`，对应 JSON 数字，不是字符串。
 - 附件ID、文件ID和地址使用实际上传服务返回值，不自行生成文件路径冒充上传结果。
 
+
+<a id="sample-3010000"></a>
+
+**样例数据**
+
+```json
+[
+  {
+    "attachmentId": "ATT-2026-001",
+    "fileId": "FILE-2026-001",
+    "fileName": "信息安全整改说明.pdf",
+    "fileType": "application/pdf",
+    "fileSize": 245760,
+    "fileUrl": "/api/file/download/FILE-2026-001"
+  }
+]
+```
 
 <!-- FORM_DETAILS_END -->
 

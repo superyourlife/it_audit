@@ -159,8 +159,7 @@
   const currentPage = ref(1);
   const pageSize = ref(10);
   const pageSizes = [10, 20, 50, 100];
-  const getRowKey = (row: InternetAssetRow) =>
-    row.recordId || `org:${row.orgCode}:${row.reportYear}`;
+  const getRowKey = (row: InternetAssetRow) => `org:${row.orgCode}:${row.reportYear}`;
   const buildQueryParams = (pageNum = currentPage.value, size = pageSize.value) => ({
     reportYear: queryModel.reportYear || undefined,
     orgNameOrCode: queryModel.keyword.trim() || undefined,
@@ -208,7 +207,7 @@
     }
     router.push({
       path: "/information-technology-ledger/views/institution-internet-asset-ledger/InternetAssetDetail",
-      query: { orgCode: row.orgCode, reportYear: row.reportYear, recordId: row.recordId },
+      query: { orgCode: row.orgCode, reportYear: row.reportYear },
     });
   };
   const loadFilterOptions = async () => {

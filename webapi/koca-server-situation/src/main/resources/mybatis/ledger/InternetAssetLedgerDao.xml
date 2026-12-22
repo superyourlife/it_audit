@@ -29,7 +29,7 @@
         <if test="orgCode != null and orgCode != ''">
           AND d.ORG_CODE = #{orgCode}
         </if>
-        GROUP BY d.ORG_CODE, d.REPORT_YEAR, d.PARENT_ID,
+        GROUP BY d.ORG_CODE, d.REPORT_YEAR, d.REPORT_PERIOD, d.REPORT_VERSION, d.PARENT_ID,
             CASE WHEN NULLIF(TRIM(d.PARENT_ID), '') IS NULL THEN d.ID ELSE NULL END
     </sql>
 
@@ -71,16 +71,49 @@
         </where>
     </sql>
 
+    <!-- The two lists can have different parents. Rank each nonblank field independently before paging. -->
+    <sql id="InstitutionRows">
+        SELECT MIN(RECORD_ID) AS RECORD_ID, ORG_CODE, REPORT_YEAR, ORG_NAME, CSRC_REGION_NAME, ORG_TYPE,
+            CASE WHEN COUNT(INTERNET_ADDRESS_SEGMENT) > 0 THEN CONCAT(
+                MAX(CASE WHEN ADDRESS_RANK = 1 THEN INTERNET_ADDRESS_SEGMENT END),
+                CASE WHEN COUNT(INTERNET_ADDRESS_SEGMENT) > 1 THEN '等' ELSE '' END) END AS INTERNET_ADDRESS_SEGMENT,
+            CASE WHEN COUNT(INTERNET_DOMAIN) > 0 THEN CONCAT(
+                MAX(CASE WHEN DOMAIN_RANK = 1 THEN INTERNET_DOMAIN END),
+                CASE WHEN COUNT(INTERNET_DOMAIN) > 1 THEN '等' ELSE '' END) END AS INTERNET_DOMAIN
+        FROM (
+            SELECT records.*,
+                ROW_NUMBER() OVER (PARTITION BY ORG_CODE ORDER BY
+                    CASE WHEN INTERNET_ADDRESS_SEGMENT IS NULL THEN 1 ELSE 0 END, RECORD_ID) AS ADDRESS_RANK,
+                ROW_NUMBER() OVER (PARTITION BY ORG_CODE ORDER BY
+                    CASE WHEN INTERNET_DOMAIN IS NULL THEN 1 ELSE 0 END, RECORD_ID) AS DOMAIN_RANK
+            FROM (<include refid="LedgerRows"/>) records
+        ) ranked
+        GROUP BY ORG_CODE, REPORT_YEAR, ORG_NAME, CSRC_REGION_NAME, ORG_TYPE
+        ORDER BY ORG_CODE
+    </sql>
+
     <select id="selectPage" parameterType="com.szkingdom.module.ledger.vo.request.InternetAssetLedgerPageRequest" resultMap="InternetAssetLedgerVoMap">
-        <include refid="LedgerRows"/>
-        ORDER BY o.org_code, r.RECORD_ID
+        <include refid="InstitutionRows"/>
     </select>
 
-    <select id="selectForExport" parameterType="com.szkingdom.module.ledger.vo.request.InternetAssetLedgerQueryRequest" resultMap="InternetAssetLedgerVoMap">
+    <sql id="DetailRows">
         SELECT records.* FROM (<include refid="LedgerRows"/>) records
-        <if test="recordId != null">
-            WHERE records.RECORD_ID = #{recordId}
-        </if>
-        ORDER BY records.ORG_CODE, records.RECORD_ID
+        WHERE records.RECORD_ID IS NOT NULL
+        <if test="recordId != null">AND records.RECORD_ID = #{recordId}</if>
+        ORDER BY records.RECORD_ID
+    </sql>
+
+    <select id="selectDetails" resultMap="InternetAssetLedgerVoMap">
+        <include refid="DetailRows"/>
+    </select>
+
+    <select id="selectForExport" resultMap="InternetAssetLedgerVoMap">
+        <choose>
+            <when test="recordId != null"><include refid="DetailRows"/></when>
+            <otherwise>
+                <include refid="LedgerRows"/>
+                ORDER BY o.org_code, r.RECORD_ID
+            </otherwise>
+        </choose>
     </select>
 </mapper>

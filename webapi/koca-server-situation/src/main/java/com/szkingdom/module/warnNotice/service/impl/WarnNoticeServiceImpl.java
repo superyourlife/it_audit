@@ -216,11 +216,16 @@ public class WarnNoticeServiceImpl implements WarnNoticeService {
     @Transactional(rollbackFor = Exception.class)
     public String forward(WarnNoticeSendDto request) {
         if(CollectionUtils.isEmpty(request.getTargetOrgs())) throw new BizException("200001", "下发对象不能为空");
-        WarnNotice notice = requireNotice(request.getNoticeId());
+        String noticeId = request.getNoticeId();
+        if (StringUtils.isBlank(noticeId)) throw new BizException("200001", "通报ID不能为空");
+        // 先锁主单再读取接收范围，避免多个核心机构并发转发时重复创建同一回执。
+        WarnNotice notice = warnNoticeDao.lockNoticeForForward(noticeId);
+        if (notice == null) throw new BizException("200001", "通报不存在");
         requireForwardableNotice(notice);
-        createReceipts(request.getNoticeId(),request.getTargetOrgs(),"1");
+        List<WarnNoticeOrgDto> targets = newForwardTargets(noticeId, request.getTargetOrgs());
+        createReceipts(noticeId, targets, FLAG_YES);
 
-        warnNoticeDao.updateReceiptFeedbackStatus(request.getNoticeId(),request.getOrgCode(),FEEDBACK_FORWARD);
+        warnNoticeDao.updateReceiptFeedbackStatus(noticeId, request.getOrgCode(), FEEDBACK_FORWARD);
         return "1";
     }
 
@@ -610,23 +615,33 @@ public class WarnNoticeServiceImpl implements WarnNoticeService {
         return CollectionUtils.isEmpty(result) ? Collections.emptyList() : result;
     }
 
+    private List<WarnNoticeOrgDto> newForwardTargets(String noticeId, List<WarnNoticeOrgDto> orgs) {
+        Map<String, WarnNoticeOrgDto> targets = new LinkedHashMap<>();
+        for (WarnNoticeOrgDto org : orgs) {
+            if (org == null || StringUtils.isBlank(org.getOrgCode())) {
+                throw new BizException("200001", "转发机构编码不能为空");
+            }
+            targets.putIfAbsent(org.getOrgCode().trim().toUpperCase(Locale.ROOT), org);
+        }
+        OrgSearchRequest request = new OrgSearchRequest();
+        request.setHxOrg("1");
+        request.setPageNum(1);
+        request.setPageSize(1000);
+        for (WarningNoticeOrg core : noticeOrgDao.searchOrg(request)) {
+            targets.remove(StringUtils.trimToEmpty(core.getOrgCode()).toUpperCase(Locale.ROOT));
+        }
+        if (targets.isEmpty()) throw new BizException("200001", "不能选择核心机构作为转发对象");
+
+        // 监管直发和核心机构转发共用同一条回执，不覆盖已有的阅读、反馈及审核记录。
+        for (String code : warnNoticeDao.selectReceiptOrgCodes(noticeId)) {
+            targets.remove(StringUtils.trimToEmpty(code).toUpperCase(Locale.ROOT));
+        }
+        if (targets.isEmpty()) throw new BizException("200001", "所选机构均已接收该通报，无需重复转发");
+        return new ArrayList<>(targets.values());
+    }
+
     private void createReceipts(String noticeId, List<WarnNoticeOrgDto> orgs,String isForWard) {
         List<WarnNoticeReceipt> receipts = new ArrayList<>();
-        if(isForWard.equals("1")){
-            OrgSearchRequest request = new OrgSearchRequest();
-            request.setHxOrg("1");
-            request.setPageNum(1);
-            request.setPageSize(1000);
-            Set<String> codeSet = noticeOrgDao.searchOrg(request).stream().map(WarningNoticeOrg::getOrgCode).collect(Collectors.toSet());
-            if(!codeSet.isEmpty()){
-                List<WarnNoticeOrgDto> collect = orgs.stream().filter(t -> !codeSet.contains(t.getOrgCode())).collect(Collectors.toList());
-                if(CollectionUtils.isEmpty(collect)){
-                    throw new BizException("200001","不能选择核心机构作为转发对象");
-                }else {
-                    orgs = collect;
-                }
-            }
-        }
         for (WarnNoticeOrgDto org : orgs) {
             WarnNoticeReceipt receipt = new WarnNoticeReceipt();
             receipt.setReceiptId(nextId(ID_RECEIPT));

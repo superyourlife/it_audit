@@ -42,7 +42,7 @@
                 <kui-select
                   v-model="queryModel.feedbackStatus"
                   class="query-control"
-                  :options="feedbackStatusFilterOptions"
+                  :options="institutionFeedbackOptions"
                   placeholder="请选择"
                   multiple
                   collapse-tags
@@ -81,7 +81,7 @@
             <el-table-column label="通报标题" min-width="250" show-overflow-tooltip fixed="left">
               <template #default="{ row }">
                 <button type="button" class="title-link" @click="openDetail(row, 'readonly')">
-                  <span v-if="row.lastUrgeTime&&row.feedbackStatus!='SUBMITTED'" class="urge-label">【催办】</span>{{ row.title || "-" }}
+                  <span v-if="row.lastUrgeTime && !['SUBMITTED', 'PASS'].includes(institutionFeedbackStatus(row.feedbackStatus).value)" class="urge-label">【催办】</span>{{ row.title || "-" }}
                 </button>
               </template>
             </el-table-column>
@@ -110,22 +110,14 @@
             </el-table-column>
             <el-table-column label="状态" min-width="110">
               <template #default="{ row }">
-                <span :class="['status-line', row.feedbackStatus]"><i></i>{{ feedbackStatusText(row) }}</span>
+                <span :class="['status-line', institutionFeedbackStatus(row.feedbackStatus).value]"><i></i>{{ institutionFeedbackStatus(row.feedbackStatus).label }}</span>
               </template>
             </el-table-column>
-            <el-table-column label="操作" fixed="right" min-width="150">
+            <el-table-column label="操作" fixed="right" width="90">
               <template #default="{ row }">
-                <div class="row-actions">
-                  <button type="button" class="text-action" @click="openDetail(row, 'readonly')">
-                    <img class="action-icon" :src="detailsIcon" alt="" />查看
-                  </button>
-                  <button v-if="canForward(row)" type="button" class="text-action" @click="openDetail(row, 'forward')">
-                    <img class="action-icon" :src="forwardIcon" alt="" />转发
-                  </button>
-                  <button v-if="canProcess(row)" type="button" class="text-action" @click="openDetail(row, 'edit')">
-                    <img class="action-icon" :src="urgeIcon" alt="" />处理
-                  </button>
-                </div>
+                <button v-if="canHandleReceipt(row)" type="button" class="text-action" @click="openDetail(row, canForward(row) ? 'forward' : 'edit')">
+                  <img class="action-icon" :src="urgeIcon" alt="" />处理
+                </button>
               </template>
             </el-table-column>
           </el-table>
@@ -151,13 +143,12 @@
   import { useRoute, useRouter } from "vue-router";
   import { formatDateTimeText, normalizePageResult, queryInstitutionPage, queryInstitutionTypeSummary, unwrapResponseData } from "../services/api";
   import { currentOrgCode, isCoreInstitutionUser } from "../services/user";
-  import { feedbackStatusOptions, institutionNoticeTypeOptions, optionLabel, readStatusOptions, urgencyOptions } from "../constants/options";
+  import { institutionNoticeTypeOptions, optionLabel, readStatusOptions, urgencyOptions } from "../constants/options";
+  import { canHandleReceipt, expandFeedbackStatuses, institutionFeedbackOptions, institutionFeedbackStatus } from "../constants/institutionFeedback";
   import noticeIcon1 from "../images/Notice1.svg";
   import noticeIcon2 from "../images/Notice2.svg";
   import noticeIcon3 from "../images/Notice3.svg";
   import noticeIcon4 from "../images/Notice4.svg";
-  import detailsIcon from "../images/details.svg";
-  import forwardIcon from "../images/submitReview.svg";
   import urgeIcon from "../images/urge.svg";
 
   const router = useRouter();
@@ -191,10 +182,10 @@
   ]);
   const noticeTypeFilterOptions = [{ label: "全部", value: "" }, ...institutionNoticeTypeOptions];
   const urgencyFilterOptions = [{ label: "全部", value: "" }, ...urgencyOptions];
-  const feedbackStatusFilterOptions = feedbackStatusOptions;
 
   const buildQueryParams = (params: any = {}) => {
     const queryParams = { ...params, orgCode: currentOrgCode() };
+    queryParams.feedbackStatus = expandFeedbackStatuses(params.feedbackStatus || []);
     const range = queryParams.publishRange || queryModel.publishRange;
     const startDate = String(range?.[0] || "").slice(0, 10);
     const endDate = String(range?.[1] || "").slice(0, 10);
@@ -245,13 +236,6 @@
     isCoreInstitution.value
     && row.feedbackStatus === "PENDING"
     && row.noticeType === "TRADE_RISK";
-
-  const canProcess = (row) =>
-    row.customTask ? ["PENDING", "OVERDUE", "FORM_RETURN", "FORM_LATE"].includes(row.feedbackStatus) :
-      !["SUBMITTED", "OVERDUE", "FORWARD","PASS"].includes(row.feedbackStatus) && !canForward(row);
-
-  const feedbackStatusText = (row) =>
-    canForward(row) ? "待转发" : optionText(feedbackStatusOptions, row.feedbackStatus);
 
   const readStatusText = (row) => optionLabel(readStatusOptions, row.readTime ? "READ" : "UNREAD");
 
@@ -604,13 +588,6 @@
     --status-ring: rgba(36, 162, 96, 0.18);
     color: #24a260;
   }
-  .row-actions {
-    display: flex;
-    align-items: center;
-    gap: 10px;
-    white-space: nowrap;
-  }
-
   .text-action {
     display: inline-flex;
     align-items: center;

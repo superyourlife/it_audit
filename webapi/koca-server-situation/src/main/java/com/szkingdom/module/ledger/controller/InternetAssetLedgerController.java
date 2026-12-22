@@ -37,7 +37,7 @@ public class InternetAssetLedgerController {
     }
 
     @PostMapping("/detail")
-    @Operation(summary = "按年度、机构和资源记录标识查询单条互联网资产详情")
+    @Operation(summary = "按机构和年度查询互联网资产详情")
     public Result<InternetAssetLedgerVo> detail(@RequestBody InternetAssetLedgerQueryRequest request) {
         return new Result<>(internetAssetLedgerService.detail(request));
     }

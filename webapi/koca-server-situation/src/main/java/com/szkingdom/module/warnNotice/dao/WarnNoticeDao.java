@@ -29,6 +29,10 @@ public interface WarnNoticeDao {
 
     WarnNotice selectNoticeById(@Param("noticeId") String noticeId);
 
+    WarnNotice lockNoticeForForward(@Param("noticeId") String noticeId);
+
+    List<String> selectReceiptOrgCodes(@Param("noticeId") String noticeId);
+
     int insertNotice(WarnNotice notice);
 
     int updateNoticeForAudit(WarnNotice notice);

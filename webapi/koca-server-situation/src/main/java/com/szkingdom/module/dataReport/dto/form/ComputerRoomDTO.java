@@ -70,6 +70,7 @@ public class ComputerRoomDTO implements IndicatorValidatable {
     private void requirePresentDictionaryLevels(List<DictionaryLevel> values, String fieldName) {
         if (CollectionUtils.isEmpty(values)) {
             ReportFieldValidation.reject(fieldName, fieldName + "不能为空");
+            return;
         }
         for (DictionaryLevel value : values) {
             if (value == null || StringUtils.isBlank(value.getItemName())) {

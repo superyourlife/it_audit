@@ -140,10 +140,23 @@
           <section class="side-card">
             <div class="card-title">状态记录</div>
             <div class="status-timeline">
-              <div class="timeline-item blue"><i></i><b>通报创建完成</b><span>{{ formatDateTimeText(notice.createTime) }}</span></div>
-              <div v-if="detail.audits.length" class="timeline-item blue"><i></i><b>通报发布审核{{ auditStatusText }}</b><span>{{ formatDateTimeText(detail.audits[0]?.auditTime) }}</span></div>
-              <div class="timeline-item orange"><i></i><b>已下发至{{ receiptTotal.toLocaleString() }}家机构</b><span>{{ formatDateTimeText(notice.publishTime) }}</span></div>
-              <div class="timeline-item gray"><i></i><b>机构反馈跟踪</b><span>已反馈 {{ feedbackCount }} 家，逾期 {{ overdueCount }} 家</span></div>
+              <template v-if="tradeRiskTracking">
+                <div class="timeline-item blue"><i></i><b>通报创建完成</b><span>{{ formatDateTimeText(notice.createdAt || notice.createTime) }}</span></div>
+                <div :class="['timeline-item', tradeRiskTracking.forwarded ? 'blue' : 'orange']">
+                  <i></i><b>{{ tradeRiskTracking.forwarded ? "核心机构已转发" : "核心机构待转发" }}</b>
+                  <span v-if="tradeRiskTracking.forwarded">已转发至 {{ tradeRiskTracking.total }} 家经营机构</span>
+                </div>
+                <div :class="['timeline-item', tradeRiskTracking.forwarded ? 'orange' : 'gray']">
+                  <i></i><b>经营机构反馈跟踪</b>
+                  <span>已反馈 {{ tradeRiskTracking.submitted }} 家，逾期 {{ tradeRiskTracking.overdue }} 家</span>
+                </div>
+              </template>
+              <template v-else>
+                <div class="timeline-item blue"><i></i><b>通报创建完成</b><span>{{ formatDateTimeText(notice.createTime) }}</span></div>
+                <div v-if="detail.audits.length" class="timeline-item blue"><i></i><b>通报发布审核{{ auditStatusText }}</b><span>{{ formatDateTimeText(detail.audits[0]?.auditTime) }}</span></div>
+                <div class="timeline-item orange"><i></i><b>已下发至{{ receiptTotal.toLocaleString() }}家机构</b><span>{{ formatDateTimeText(notice.publishTime) }}</span></div>
+                <div class="timeline-item gray"><i></i><b>机构反馈跟踪</b><span>已反馈 {{ feedbackCount }} 家，逾期 {{ overdueCount }} 家</span></div>
+              </template>
             </div>
           </section>
 
@@ -423,6 +436,17 @@
   const readCount = computed(() => detail.allReceipts.filter((row) => Boolean(row.readTime)).length);
   const feedbackCount = computed(() => detail.allReceipts.filter((row) => customForm.value ? Boolean(row.submitTime) : row.feedbackStatus === "SUBMITTED").length);
   const overdueCount = computed(() => detail.allReceipts.filter((row) => ["OVERDUE","FORM_LATE"].includes(row.feedbackStatus)).length);
+  const tradeRiskTracking = computed(() => {
+    if (notice.value.noticeType !== "TRADE_RISK") return null;
+    const targets = detail.allReceipts.filter(row => String(row.isForWard) === "1");
+    return {
+      forwarded: targets.length > 0 || detail.allReceipts.some(row => row.feedbackStatus === "FORWARD"),
+      total: targets.length,
+      // 核心机构审核后状态变为 PASS / REJECT，仍属于已提交过反馈的经营机构。
+      submitted: targets.filter(row => row.submitTime || ["SUBMITTED", "PASS", "REJECT"].includes(row.feedbackStatus)).length,
+      overdue: targets.filter(row => row.feedbackStatus === "OVERDUE").length,
+    };
+  });
   const pendingCount = computed(() => Math.max(receiptTotal.value - feedbackCount.value, 0));
   const percentOf = (count: number) => receiptTotal.value ? Math.round((count / receiptTotal.value) * 100) : 0;
   const progressItems = computed(() => [

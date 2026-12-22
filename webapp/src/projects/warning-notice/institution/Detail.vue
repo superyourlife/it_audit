@@ -165,7 +165,7 @@
                     <td>{{ row.orgName || "-" }}</td>
                     <td><span class="status-tag org-tag">{{ forwardedOrgTypeText(row) }}</span></td>
                     <td><span :class="['status-tag', row.readTime ? 'green' : 'gray']">{{ optionText(readStatusOptions, row.readTime ? "READ" : "UNREAD") }}</span></td>
-                    <td><span :class="['status-tag', forwardedFeedbackTagClass(row.feedbackStatus)]">{{ optionText(feedbackStatusOptions, row.feedbackStatus) }}</span></td>
+                    <td><span :class="['status-tag', forwardedFeedbackTagClass(row.feedbackStatus)]">{{ institutionFeedbackStatus(row.feedbackStatus).label }}</span></td>
                     <td>{{ formatDateTimeText(row.submitTime) }}</td>
                     <td>
                       <button v-if="row.feedbackStatus != 'SUBMITTED'" type="button" class="text-action" @click="openForwardedReceiptDetail(row)">
@@ -229,12 +229,12 @@
     </kui-dialog>
     <kui-dialog class="dialog-qr" v-model="forwardConfirmVisible" title="转发确认" width="760px"  :show-footer="false" v-loading="forwardLoading">
       <div class="forward-confirm-body">
-        <p>确认后系统将把该{{ noticeTypeLabel }}通报下发至选定机构，并记录转发时间和操作人。</p>
+        <p>确认后系统将把该{{ noticeTypeLabel }}通报下发至选定机构，已接收该通报的机构不会重复下发。</p>
         <div class="forward-confirm-grid">
           <div><span>通报编号</span><b>{{ notice.noticeNo || "-" }}</b></div>
           <div><span>通报类型</span><b>{{ noticeTypeLabel }}</b></div>
           <div><span>下发截止时间</span><b>{{ formatDateTimeText(notice.deadlineTime) }}</b></div>
-          <div><span>预计机构数</span><b>{{ forwardTargetOrgs.length }} 家</b></div>
+          <div><span>已选机构数</span><b>{{ forwardTargetOrgs.length }} 家</b></div>
         </div>
       </div>
       <div class="forward-dialog-footer confirm-footer">
@@ -366,7 +366,8 @@
   import { currentOrgCode, currentOrgName, isCoreInstitutionUser } from "../services/user";
   import InstitutionForm from "../custom-form/InstitutionForm.vue";
   import type { NoticeForm } from "../custom-form/types";
-  import { auditResultOptions, conclusionOptions, feedbackStatusOptions, noticeTypeOptions, optionLabel, readStatusOptions, urgencyOptions } from "../constants/options";
+  import { auditResultOptions, conclusionOptions, noticeTypeOptions, optionLabel, readStatusOptions, urgencyOptions } from "../constants/options";
+  import { institutionFeedbackOptions, institutionFeedbackStatus } from "../constants/institutionFeedback";
 
   const route = useRoute();
   const router = useRouter();
@@ -421,11 +422,7 @@
   const showDisposalFeedback = computed(() =>
     !customForm.value && !(isCoreInstitution.value && notice.value?.noticeType === "TRADE_RISK"),
   );
-  const isPendingForward = computed(() =>
-    isCoreInstitution.value
-    && receipt.value?.feedbackStatus === "PENDING"
-    && notice.value?.noticeType === "TRADE_RISK",
-  );
+  const receiptStatus = computed(() => institutionFeedbackStatus(receipt.value?.feedbackStatus));
   const isForwarded = computed(() => receipt.value?.feedbackStatus === "FORWARD");
   const forwardedFeedbackDetailDisplay = computed(() => ({
     ...(forwardedFeedbackDetail.receipt || {}),
@@ -434,10 +431,7 @@
       readStatusOptions,
       forwardedFeedbackDetail.receipt?.readTime ? "READ" : "UNREAD",
     ),
-    feedbackStatus: optionLabel(
-      feedbackStatusOptions,
-      forwardedFeedbackDetail.receipt?.feedbackStatus,
-    ),
+    feedbackStatus: institutionFeedbackStatus(forwardedFeedbackDetail.receipt?.feedbackStatus).label,
     submitTime: formatDateTimeText(
       forwardedFeedbackDetail.feedback?.submitTime
       || forwardedFeedbackDetail.receipt?.submitTime,
@@ -472,7 +466,7 @@
     auditOpinion: "",
   });
   const forwardedReadStatusOptions = [{ label: "全部阅读状态", value: "" }, ...readStatusOptions];
-  const forwardedFeedbackStatusOptions = [{ label: "全部状态", value: "" }, ...feedbackStatusOptions];
+  const forwardedFeedbackStatusOptions = [{ label: "全部状态", value: "" }, ...institutionFeedbackOptions];
   const forwardedOrgTypeQueryText = (value: string) => {
     if (!value) {
       return "";
@@ -505,10 +499,8 @@
     { label: "阅读状态：", value: optionLabel(readStatusOptions, receipt.value?.readTime ? "READ" : "UNREAD") },
     {
       label: "通报状态：",
-      value: isPendingForward.value
-        ? "待转发"
-        : optionLabel(feedbackStatusOptions, receipt.value?.feedbackStatus),
-      status: receipt.value?.feedbackStatus || "PENDING",
+      value: receiptStatus.value.label,
+      status: receiptStatus.value.value,
     },
   ]);
 
@@ -655,8 +647,9 @@
     || row.orgType
     || "-";
 
-  const forwardedFeedbackTagClass = (value: string) => {
-    if (value === "SUBMITTED"||value==="FORWARD"||value==="PASS"||value==="COMPLETED") {
+  const forwardedFeedbackTagClass = (code: string) => {
+    const { value } = institutionFeedbackStatus(code);
+    if (value === "SUBMITTED" || value === "FORWARD" || value === "PASS") {
       return "green";
     }
     if (value === "OVERDUE"||value==="REJECT") {

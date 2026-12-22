@@ -1,5 +1,7 @@
 package com.szkingdom.module.ledger.vo.response;
 
+import com.fasterxml.jackson.annotation.JsonInclude;
+import java.util.List;
 import io.swagger.v3.oas.annotations.media.Schema;
 import lombok.Data;
 
@@ -7,7 +9,7 @@ import lombok.Data;
 @Schema(description = "机构互联网资产台账响应")
 public class InternetAssetLedgerVo {
 
-    @Schema(description = "当前KV资源记录标识，字符串避免大整数精度丢失；无资源的机构行为空")
+    @Schema(description = "机构首条资源标识，无资源时为空")
     private String recordId;
 
     @Schema(description = "当前年度内互联网资源的KV父记录ID，不作为跨版本稳定标识")
@@ -28,9 +30,17 @@ public class InternetAssetLedgerVo {
     @Schema(description = "机构基本信息表org_type对应的ORG_TYPE字典名称，字典缺失时返回编码")
     private String orgType;
 
-    @Schema(description = "本条互联网资源的出口地址")
+    @Schema(description = "互联网出口地址，汇总时多条追加“等”")
     private String internetAddressSegment;
 
     @Schema(description = "互联网主域名")
     private String internetDomain;
+
+    @JsonInclude(JsonInclude.Include.NON_NULL)
+    @Schema(description = "详情中的全部互联网出口地址")
+    private List<String> internetAddressSegments;
+
+    @JsonInclude(JsonInclude.Include.NON_NULL)
+    @Schema(description = "详情中的全部互联网主域名")
+    private List<String> internetDomains;
 }

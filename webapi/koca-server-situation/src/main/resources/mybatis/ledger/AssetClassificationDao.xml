@@ -516,7 +516,7 @@
         <if test="limit > 0">LIMIT #{limit} OFFSET #{offset}</if>
     </select>
     <select id="values" resultMap="Value">
-        SELECT f.*, CASE WHEN f.INDICATOR_CODE IN <include refid="RelationCodes"/> THEN b.PARENT_ID ELSE f.PARENT_ID END AS OWNER_PARENT_ID
+        SELECT f.*, CASE WHEN b.INDICATOR_CODE IS NOT NULL THEN b.PARENT_ID ELSE f.PARENT_ID END AS OWNER_PARENT_ID
         FROM <choose><when test="group.code == '1090000'">(<include refid="AiApplicationValues"/>)</when><otherwise>TSGZ_INDICATOR_DATA</otherwise></choose> f
         LEFT JOIN TSGZ_INDICATOR_DATA b ON f.INDICATOR_CODE IN <include refid="RelationCodes"/> AND <include refid="RelationLeafIdentity"/>
         WHERE f.REPORT_YEAR = #{reportYear}
@@ -542,6 +542,10 @@
                                    OR (f.INDICATOR_CODE != #{formFieldCode} AND COALESCE(f.PARENT_ID, '') = COALESCE(#{root.parentId}, '')))
                               </when>
                               <otherwise>((f.INDICATOR_CODE IN <include refid="RelationCodes"/> AND b.PARENT_ID = #{root.parentId})
+                                  <if test="group.code == '1100000'">
+                                      <!-- 旧版交互情况直接挂在重要数据条目下。 -->
+                                      OR (f.INDICATOR_CODE = '1100205' AND f.PARENT_ID = #{root.parentId})
+                                  </if>
                                   OR (f.INDICATOR_CODE NOT IN <include refid="RelationCodes"/> AND COALESCE(f.PARENT_ID, '') = COALESCE(#{root.parentId}, '')))</otherwise>
                           </choose>)
                           OR (f.INDICATOR_CODE IN ('1010101','1010104','1010107') AND f.PARENT_ID IS NULL))

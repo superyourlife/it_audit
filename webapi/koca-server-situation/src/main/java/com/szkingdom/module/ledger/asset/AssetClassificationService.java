@@ -211,6 +211,7 @@ public class AssetClassificationService {
         // Hidden version fields are needed to pair product names with their own version.
         if (group.code().equals("1060400")) dataCodes.addAll(RELATIONS.keySet().stream().filter(code -> code.startsWith("10604")).toList());
         if (group.code().equals("1060800")) dataCodes.addAll(List.of("1060801", "1060802"));
+        if (dataCodes.contains("1100205")) dataCodes.add("1100206");
         scope.setDataCodes(new ArrayList<>(dataCodes));
         scope.setNeedsDrillCount(group.code().equals("1060800") || (query.getFilters() != null
                 && query.getFilters().stream().anyMatch(filter -> filter != null && filter.code().equals("DRILL_COUNT"))));
@@ -495,11 +496,18 @@ public class AssetClassificationService {
         }
         if (group.code().equals("1100000")) {
             List<Map<String, String>> systems = new ArrayList<>();
+            List<String> interactions = new ArrayList<>();
             for (Map<String, Value> child : children.values()) {
                 if (child.containsKey("1100201") || child.containsKey("1100202")) systems.add(Map.of(
                         "systemName", rawValue(child.get("1100201")), "protectionLevel", rawValue(child.get("1100202"))));
+                String interaction = rawValue(child.get("1100205")).trim();
+                if (!interaction.isEmpty()) {
+                    String processor = rawValue(child.get("1100206")).trim();
+                    interactions.add(processor.isEmpty() ? interaction : interaction.replace("_", processor));
+                }
             }
             if (!systems.isEmpty()) row.getDetails().put("数据存储系统", systems);
+            if (!interactions.isEmpty()) row.getValues().put("1100205", List.of(String.join("，", interactions)));
         }
         if (group.code().equals("1060800")) {
             List<Map<String, Object>> drills = new ArrayList<>();

@@ -1390,6 +1390,50 @@ class AssetClassificationMapperTest {
         assertEquals(2, service.page(query).total());
     }
 
+    @Test void interactionsPairProcessorsByChildWithinEachImportantDataRecord() throws Exception {
+        sql("INSERT INTO TSGZ_INDICATOR VALUES ('1100205','与其他数据处理者的交互情况','1100200',5)");
+        sql("INSERT INTO TSGZ_INDICATOR VALUES ('1100206','其他数据处理者','1100200',6)");
+        kv("A", "2026", "v", "110000001", "1100101", "数据甲");
+        kv("A", "2026", "v", "110000001", "1100205001", null);
+        kv("A", "2026", "v", "1100205001", "1100205", "无交互");
+        kv("A", "2026", "v", "110000002", "1100101", "数据乙");
+        kv("A", "2026", "v", "110000002", "1100205002", null);
+        kv("A", "2026", "v", "110000002", "1100205003", null);
+        kv("A", "2026", "v", "1100205002", "1100205", "对外提供给_");
+        kv("A", "2026", "v", "1100205003", "1100205", "委托_处理");
+        // Processor rows intentionally arrive in the opposite order.
+        kv("A", "2026", "v", "1100205003", "1100206", "乙公司");
+        kv("A", "2026", "v", "1100205002", "1100206", "甲公司");
+        kv("A", "2026", "old", "1100205002", "1100206", "旧版本");
+        kv("B", "2026", "v", "110000002", "1100101", "数据丙");
+        kv("B", "2026", "v", "110000002", "1100205002", null);
+        kv("B", "2026", "v", "1100205002", "1100205", "与_共同处理");
+        kv("B", "2026", "v", "1100205002", "1100206", "丙公司");
+
+        var query = query("1100000", "2026");
+        Map<String, List<String>> interactions = new HashMap<>();
+        for (Row row : service.page(query).rows()) {
+            interactions.put(row.getValues().get("1100101").get(0), row.getValues().get("1100205"));
+        }
+        assertEquals(Map.of("数据甲", List.of("无交互"), "数据乙", List.of("对外提供给甲公司，委托乙公司处理"),
+                "数据丙", List.of("与丙公司共同处理")), interactions);
+
+        query.setVisibleCodes(List.of("1100205"));
+        try (var workbook = new org.apache.poi.xssf.usermodel.XSSFWorkbook(new java.io.ByteArrayInputStream(service.export(query).getContent()))) {
+            var cells = new ArrayList<String>();
+            workbook.getSheetAt(0).forEach(row -> cells.add(row.getCell(0).getStringCellValue()));
+            assertTrue(cells.contains("对外提供给甲公司，委托乙公司处理"));
+        }
+    }
+
+    @Test void historicalInteractionTextStillBelongsToItsOwnDataRecord() throws Exception {
+        sql("INSERT INTO TSGZ_INDICATOR VALUES ('1100205','与其他数据处理者的交互情况','1100200',5)");
+        kv("A", "2025", "v", "110000001", "1100101", "历史数据");
+        kv("A", "2025", "v", "110000001", "1100205", "委托甲公司处理");
+        var row = service.page(query("1100000", "2025")).rows().get(0);
+        assertEquals(List.of("委托甲公司处理"), row.getValues().get("1100205"));
+    }
+
     @Test void linkedStorageCriteriaMustMatchTheSameChildAndKeepDetailPairs() throws Exception {
         kv("A", "2026", "v", "data", "1100101", "重要数据");
         String first = related("A", "2026", "v", "data", "1100201", "系统甲", null);
@@ -1518,7 +1562,7 @@ class AssetClassificationMapperTest {
     void everyNestedLeafSupportsLinkedFilteringWithoutSnapshotTables(String code) throws Exception {
         String prefix = AssetClassificationCatalog.RELATIONS.get(code);
         String groupCode = prefix.startsWith("10604") ? "1060400" : switch (prefix) {
-            case "1020402" -> "1020400"; case "1120102" -> "1120100"; case "1100200" -> "1100000";
+            case "1020402" -> "1020400"; case "1120102" -> "1120100"; case "1100200", "1100205" -> "1100000";
             case "1060602" -> "1060600"; default -> "1060800";
         };
         Group group = AssetClassificationCatalog.resolve(groupCode);

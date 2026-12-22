@@ -281,7 +281,7 @@ public class AiModelInfo implements IndicatorValidatable {
     }
 
     private void validateOtherValueRequired(List<String> values, String otherValue, String fieldName) {
-        if (values.stream().anyMatch(AiModelInfo::isOtherOption)) {
+        if (CollectionUtils.isNotEmpty(values) && values.stream().anyMatch(AiModelInfo::isOtherOption)) {
             requirePresent(otherValue, fieldName);
         }
     }

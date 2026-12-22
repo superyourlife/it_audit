@@ -5,13 +5,17 @@ import com.szkingdom.module.dataReport.vo.response.ReportImportPreview;
 import com.szkingdom.module.dataReport.vo.response.ReportImportPreview.Problem;
 import org.apache.poi.ss.usermodel.*;
 import org.apache.poi.ss.util.CellReference;
+import org.apache.poi.xssf.usermodel.XSSFCell;
 import org.apache.poi.xssf.usermodel.XSSFWorkbook;
+import org.apache.xmlbeans.impl.values.XmlValueOutOfRangeException;
 import org.springframework.core.io.ClassPathResource;
 
 import java.io.IOException;
 import java.io.InputStream;
 import java.math.BigDecimal;
+import java.time.LocalDate;
 import java.time.YearMonth;
+import java.time.format.DateTimeParseException;
 import java.util.*;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
@@ -25,6 +29,7 @@ final class ReportImportSheets {
     private static final int STORAGE_LOCATION_COLUMN = 8;
     private static final String DEFAULT_STORAGE_LOCATION = "境内";
     private static final Set<String> AUXILIARY = Set.of("字典值", "字段说明", "_下拉列表");
+    private static final Pattern ISO_DATE_CELL = Pattern.compile("^\\d{4}-\\d{2}-\\d{2}(?:T.*)?$");
 
     // Column specifications use the stored DTO property, dictionary key and optional conversion.
     static final Spec ORG = spec("表1 机构基本信息", CATEGORY_ORG_BASIC, 3,
@@ -204,7 +209,7 @@ final class ReportImportSheets {
                         Cell cell = row.getCell(col);
                         Column field = spec.column(col);
                         boolean include = !"-".equals(field.field()) && scope.contains(fieldCategory(spec, col));
-                        if (include && cell != null && cell.getCellTypeEnum() == CellType.FORMULA
+                        if (include && cell != null && cellType(cell) == CellType.FORMULA
                                 && !(spec == DATA && col == 2)) formulas.add(col);
                         String value = include ? text(cell, field.conversion(), formatter) : "";
                         values.add(value);
@@ -267,22 +272,22 @@ final class ReportImportSheets {
         if (sheet == null) return;
         Row row = sheet.getRow(DEFAULT_STORAGE_ROW - 1);
         Cell cell = row == null ? null : row.getCell(STORAGE_LOCATION_COLUMN);
-        if (cell != null && cell.getCellTypeEnum() == CellType.STRING
-                && DEFAULT_STORAGE_LOCATION.equals(cell.getStringCellValue())) {
+        if (cell != null && cellType(cell) == CellType.STRING
+                && DEFAULT_STORAGE_LOCATION.equals(display(cell, new DataFormatter(Locale.ROOT)))) {
             cell.setCellType(CellType.BLANK);
         }
     }
 
     /** 以单元格显示值读取表头，空表头按空字符串参与比较。 */
     private static String header(Row row, int col, DataFormatter formatter) {
-        return row == null ? "" : formatter.formatCellValue(row.getCell(col));
+        return row == null ? "" : display(row.getCell(col), formatter);
     }
 
     /** 识别未知页签是否含有实际内容，公式及纯样式不计入。 */
     private static boolean hasContent(Sheet sheet, DataFormatter formatter) {
         for (Row row : sheet) {
             for (Cell cell : row) {
-                if (cell.getCellTypeEnum() != CellType.FORMULA && !formatter.formatCellValue(cell).isBlank()) return true;
+                if (cellType(cell) != CellType.FORMULA && !display(cell, formatter).isBlank()) return true;
             }
         }
         return false;
@@ -290,8 +295,12 @@ final class ReportImportSheets {
 
     /** 规范化日期、百分比等单元格值，保留 Excel 格式显示的编号前导零。 */
     private static String text(Cell cell, String conversion, DataFormatter formatter) {
-        if (cell == null || cell.getCellTypeEnum() == CellType.FORMULA) return "";
-        if (cell.getCellTypeEnum() == CellType.NUMERIC) {
+        if (cell == null) return "";
+        CellType type = cellType(cell);
+        if (type == CellType.FORMULA) return "";
+        String isoDate = isoDateValue(cell);
+        if (isoDate != null) return formatIsoDate(isoDate, conversion);
+        if (type == CellType.NUMERIC) {
             if (DateUtil.isCellDateFormatted(cell)) {
                 var date = cell.getDateCellValue().toInstant()
                         .atZone(java.time.ZoneId.systemDefault()).toLocalDate();
@@ -304,7 +313,53 @@ final class ReportImportSheets {
             if (display.matches("-?[0-9]+")) return display;
             return BigDecimal.valueOf(cell.getNumericCellValue()).stripTrailingZeros().toPlainString();
         }
-        return formatter.formatCellValue(cell).strip();
+        return display(cell, formatter).strip();
+    }
+
+    /** 读取单元格类型，兼容旧版 XMLBeans 无法枚举 OOXML 日期类型 d 的情况。 */
+    private static CellType cellType(Cell cell) {
+        if (cell == null) return CellType.BLANK;
+        try {
+            return cell.getCellTypeEnum();
+        } catch (XmlValueOutOfRangeException exception) {
+            if (cell instanceof XSSFCell) return CellType.STRING;
+            throw exception;
+        }
+    }
+
+    /** 读取 OOXML t="d" 日期单元格的原始 ISO 日期值，避免调用不支持 d 的单元格类型枚举。 */
+    private static String isoDateValue(Cell cell) {
+        if (!(cell instanceof XSSFCell xssfCell)) return null;
+        String raw = xssfCell.getRawValue();
+        if (raw == null || !ISO_DATE_CELL.matcher(raw).matches() || raw.length() < 10) return null;
+        try {
+            LocalDate.parse(raw.substring(0, 10));
+            return raw;
+        } catch (DateTimeParseException ignored) {
+            return null;
+        }
+    }
+
+    /** 将 OOXML ISO 日期转换成导入约定的日期或年月格式。 */
+    private static String formatIsoDate(String value, String conversion) {
+        if (!"date".equals(conversion) && !"month".equals(conversion)) return value.strip();
+        LocalDate date = LocalDate.parse(value.substring(0, 10));
+        return "month".equals(conversion) ? YearMonth.from(date).toString() : date.toString();
+    }
+
+    /** 以显示值读取普通单元格，同时绕过旧版 POI 对 t="d" 的枚举解析。 */
+    private static String display(Cell cell, DataFormatter formatter) {
+        if (cell == null) return "";
+        CellType type = cellType(cell);
+        if (type == CellType.FORMULA) return formatter.formatCellValue(cell);
+        String isoDate = isoDateValue(cell);
+        if (isoDate != null) return isoDate;
+        try {
+            return formatter.formatCellValue(cell);
+        } catch (XmlValueOutOfRangeException exception) {
+            return cell instanceof XSSFCell xssfCell && xssfCell.getRawValue() != null
+                    ? xssfCell.getRawValue() : "";
+        }
     }
 
     /** 把工作表行号和零基列索引转换为预检界面可显示的错误位置。 */

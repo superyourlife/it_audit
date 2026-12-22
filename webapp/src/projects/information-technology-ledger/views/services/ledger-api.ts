@@ -38,7 +38,6 @@ export const queryInternetAssetPage = (params: LedgerPageQuery) =>
 export const queryInternetAssetDetail = (params: {
   reportYear: string;
   orgCode: string;
-  recordId: string;
 }) => httpClient.post(`${ledgerBaseUrl}/internet-asset/detail`, params);
 export const exportInternetAsset = (params: Omit<LedgerPageQuery, "pageNum" | "pageSize">) =>
   postExport("internet-asset", params);
@@ -59,11 +58,15 @@ export interface InternetAssetRow {
 
 export interface InternetAssetDetailRow extends InternetAssetRow {
   recordId: string;
+  internetAddressSegments: string[];
+  internetDomains: string[];
 }
 
 export function normalizeInternetAssetDetail(res: unknown): InternetAssetDetailRow {
   const payload = unwrapResult(res);
   if (
+    !Array.isArray(payload?.internetAddressSegments) ||
+    !Array.isArray(payload?.internetDomains) ||
     typeof payload?.recordId !== "string" ||
     !/^[1-9]\d*$/.test(payload.recordId) ||
     typeof payload?.orgCode !== "string" ||

@@ -15,7 +15,10 @@ import org.apache.commons.lang3.StringUtils;
 import org.springframework.stereotype.Service;
 
 import java.util.ArrayList;
+import java.util.LinkedHashMap;
 import java.util.List;
+import java.util.function.Function;
+import java.util.stream.Collectors;
 
 @Service
 @RequiredArgsConstructor
@@ -43,13 +46,17 @@ public class InternetAssetLedgerServiceImpl implements InternetAssetLedgerServic
     public InternetAssetLedgerVo detail(InternetAssetLedgerQueryRequest request) {
         normalizeQueryRequest(request);
         request.setOrgCode(requireText(request.getOrgCode(), "机构代码不能为空"));
-        if (request.getRecordId() == null || request.getRecordId() <= 0) {
-            throw new BizException("200001", "互联网资源记录标识不能为空且必须为正数");
+        if (request.getRecordId() != null && request.getRecordId() <= 0) {
+            throw new BizException("200001", "互联网资源记录标识必须为正数");
         }
         applyExportAccessScope(request);
-        List<InternetAssetLedgerVo> rows = internetAssetLedgerDao.selectForExport(request);
+        request.setKeyword(null);
+        List<InternetAssetLedgerVo> rows = internetAssetLedgerDao.selectDetails(request);
         if (CollectionUtils.isEmpty(rows)) throw new BizException("200001", "机构互联网资产不存在或无权访问");
-        return rows.get(0);
+        InternetAssetLedgerVo detail = rows.get(0);
+        detail.setInternetAddressSegments(resourceValues(rows, InternetAssetLedgerVo::getInternetAddressSegment));
+        detail.setInternetDomains(resourceValues(rows, InternetAssetLedgerVo::getInternetDomain));
+        return detail;
     }
 
     @Override
@@ -112,16 +119,24 @@ public class InternetAssetLedgerServiceImpl implements InternetAssetLedgerServic
         if (CollectionUtils.isEmpty(rows)) {
             return result;
         }
-        for (InternetAssetLedgerVo row : rows) {
+        // 在应用层拼接，避免 GROUP_CONCAT 长度限制截断明细。
+        var byOrg = rows.stream().collect(Collectors.groupingBy(
+                InternetAssetLedgerVo::getOrgCode, LinkedHashMap::new, Collectors.toList()));
+        for (List<InternetAssetLedgerVo> resources : byOrg.values()) {
+            InternetAssetLedgerVo row = resources.get(0);
             result.add(List.of(
                     text(row.getOrgName()),
                     text(row.getCsrcRegionName()),
                     text(row.getOrgType()),
-                    text(row.getInternetAddressSegment()),
-                    text(row.getInternetDomain())
+                    String.join("、", resourceValues(resources, InternetAssetLedgerVo::getInternetAddressSegment)),
+                    String.join("、", resourceValues(resources, InternetAssetLedgerVo::getInternetDomain))
             ));
         }
         return result;
+    }
+
+    private List<String> resourceValues(List<InternetAssetLedgerVo> rows, Function<InternetAssetLedgerVo, String> field) {
+        return rows.stream().map(field).filter(StringUtils::isNotBlank).toList();
     }
 
     private String requireText(String value, String message) {

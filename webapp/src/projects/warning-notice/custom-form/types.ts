@@ -26,6 +26,9 @@ export interface NoticeForm {
   fields: FormField[];
 }
 export type FormRow = Record<string, string | string[]>;
+export function emptyNoticeForm(): NoticeForm {
+  return { filename: "", multiple: false, fields: [] };
+}
 export function newField(): FormField {
   return {
     id: "f" + Date.now().toString(36) + Math.random().toString(36).slice(2, 9),

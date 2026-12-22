@@ -253,8 +253,8 @@
   import { formatDateTimeText, getGroupDetail, getRegulatorDetail, normalizePageResult, publishNotice, queryGroupPage, searchOrg, searchRegulatorCcInfo, unwrapResponseData } from "../services/api";
   import AttachmentList from "../components/AttachmentList.vue";
   import FormDesigner from "../custom-form/FormDesigner.vue";
-  import type { NoticeForm } from "../custom-form/types";
-  const customForm = ref<NoticeForm | null>(null);
+  import { emptyNoticeForm } from "../custom-form/types";
+  const customForm = ref(emptyNoticeForm());
   const formLoading = ref(false);
   import { noticeTypeOptions, urgencyOptions } from "../constants/options";
   import { currentOrgCode, currentOrgName, currentRoleType } from "../services/user";
@@ -777,7 +777,7 @@
       return "请选择紧急程度";
     }
     if (formModel.noticeType === "OTHER") {
-      if (formLoading.value || !customForm.value) return "请先加载填报模板";
+      if (formLoading.value) return "正在解析填报模板，请稍后再试";
       const fields = customForm.value.fields;
       if (!fields.length || fields.some(f => !f.label.trim())) return "请至少配置一个字段，并填写每个字段的名称";
       if (new Set(fields.map(f => f.label.trim())).size !== fields.length) return "填报项名称不能重复";
@@ -811,7 +811,7 @@
     const detail = unwrapResponseData(res);
     if (detail.notice) {
       Object.assign(formModel, detail.notice);
-      customForm.value = detail.notice.customFormJson ? JSON.parse(detail.notice.customFormJson) : null;
+      customForm.value = detail.notice.customFormJson ? JSON.parse(detail.notice.customFormJson) : emptyNoticeForm();
       formModel.ccTargets = normalizeCcTargetNames(formModel.ccTargets);
       formModel.deadlineTime = formModel.deadlineTime ? String(formModel.deadlineTime).slice(0, 10) : "";
       formModel.targetOrgs = (detail.receipts || []).map((item) => ({
@@ -859,7 +859,7 @@
   };
 
   const resetNoticeForm = () => {
-    customForm.value = null;
+    customForm.value = emptyNoticeForm();
     Object.assign(formModel, {
       ...initialFormModel,
       ccTargets: [],
@@ -930,6 +930,8 @@
         await loadDetail(noticeId);
         if (route.query.copyId) {
           formModel.noticeId = "";
+          formModel.deadlineTime = initialFormModel.deadlineTime;
+          formModel.longTermFlag = initialFormModel.longTermFlag;
           await restoreCopiedTargetSelection();
         }
       }

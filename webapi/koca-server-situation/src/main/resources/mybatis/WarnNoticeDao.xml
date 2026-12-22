@@ -242,6 +242,17 @@
         where notice_id = #{noticeId}
     </select>
 
+    <select id="lockNoticeForForward" resultType="com.szkingdom.module.warnNotice.model.WarnNotice" useCache="false">
+        select notice_id noticeId, notice_type noticeType, custom_form customFormJson
+        from TSGZ_WARN_NOTICE
+        where notice_id = #{noticeId}
+        for update
+    </select>
+
+    <select id="selectReceiptOrgCodes" resultType="string">
+        select org_code from TSGZ_WARN_RECEIPT where notice_id = #{noticeId}
+    </select>
+
     <insert id="insertNotice" parameterType="com.szkingdom.module.warnNotice.model.WarnNotice">
         insert into TSGZ_WARN_NOTICE(
             notice_id, notice_no, title, notice_type, custom_form, urgency_level, feedback_required,
@@ -324,6 +335,7 @@
         select
             r.receipt_id receiptId,
             r.notice_id noticeId,
+            r.is_forward isForWard,
             n.notice_no noticeNo,
             n.title,
             n.notice_type noticeType,

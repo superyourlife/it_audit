@@ -6,7 +6,7 @@
         <div class="head-actions">
           <kui-button class="back-button" @click="goBack">返回列表</kui-button>
           <kui-button type="primary" :disabled="!row || detailLoading" @click="exportDetail">
-            <img class="button-icon" :src="exportIcon" alt="" />导出详情
+            <img class="button-icon" :src="exportIcon" alt="" />导出汇总
           </kui-button>
         </div>
       </header>
@@ -19,7 +19,9 @@
         <section v-for="item in row ? detailItems : []" :key="item.label" class="detail-section">
           <div class="section-row">
             <span><i></i>{{ item.label }}：</span>
-            <b :title="String(displayValue(item.value))">{{ displayValue(item.value) }}</b>
+            <ul>
+              <li v-for="(value, index) in item.values" :key="index">{{ value }}</li>
+            </ul>
           </div>
         </section>
       </main>
@@ -48,31 +50,29 @@
   const detailError = ref("");
   let requestId = 0;
   const detailItems = computed(() => [
-    { label: "机构名称", value: row.value?.orgName },
-    { label: "互联网出口地址", value: row.value?.internetAddressSegment },
-    { label: "互联网主域名", value: row.value?.internetDomain },
+    { label: "机构名称", values: [row.value?.orgName] },
+    { label: "互联网出口地址", values: row.value?.internetAddressSegments },
+    { label: "互联网主域名", values: row.value?.internetDomains },
   ]);
   const loadDetail = async () => {
     const id = ++requestId;
     row.value = undefined;
     detailError.value = "";
     detailLoading.value = false;
-    const { orgCode, reportYear, recordId } = route.query;
+    const { orgCode, reportYear } = route.query;
     if (
       typeof orgCode !== "string" ||
       !orgCode.trim() ||
       typeof reportYear !== "string" ||
-      !reportYear.trim() ||
-      typeof recordId !== "string" ||
-      !/^[1-9]\d*$/.test(recordId)
+      !reportYear.trim()
     ) {
-      detailError.value = "缺少有效的机构代码、填报年度或资源记录标识，请从列表重新打开";
+      detailError.value = "缺少有效的机构代码或填报年度，请从列表重新打开";
       return;
     }
     detailLoading.value = true;
     try {
       const result = normalizeInternetAssetDetail(
-        await queryInternetAssetDetail({ orgCode, reportYear, recordId }),
+        await queryInternetAssetDetail({ orgCode, reportYear }),
       );
       if (id === requestId) row.value = result;
     } catch {
@@ -81,15 +81,12 @@
       if (id === requestId) detailLoading.value = false;
     }
   };
-  watch(() => [route.query.orgCode, route.query.reportYear, route.query.recordId], loadDetail, {
+  watch(() => [route.query.orgCode, route.query.reportYear], loadDetail, {
     immediate: true,
   });
   onBeforeUnmount(() => {
     ++requestId;
   });
-  const displayValue = (value: unknown) =>
-    value === undefined || value === null || value === "" ? "" : value;
-
   const goBack = async () => {
     const currentTab = getCurrentTab();
     await router.push(
@@ -102,7 +99,6 @@
     await exportInternetAsset({
       reportYear: row.value.reportYear,
       orgCode: row.value.orgCode,
-      recordId: row.value.recordId,
     });
     ElMessage.success("导出成功");
   };
@@ -167,12 +163,13 @@
   }
   .section-row {
     display: flex;
-    align-items: center;
+    align-items: flex-start;
     min-height: 48px;
     padding: 0 14px;
     color: #263c57;
   }
   .section-row span {
+    min-height: 48px;
     display: flex;
     flex: none;
     align-items: center;
@@ -185,13 +182,21 @@
     border-radius: 2px;
     background: #3573f3;
   }
-  .section-row b {
+  .section-row ul {
+    flex: 1;
+    list-style: none;
+    margin: 0 0 0 8px;
     min-width: 0;
-    margin-left: 8px;
+    padding: 0;
+  }
+  .section-row li {
     padding: 12px 0;
     color: #3573f3;
     font-weight: 600;
     overflow-wrap: anywhere;
     white-space: pre-wrap;
+  }
+  .section-row li + li {
+    border-top: 1px solid #eef1f5;
   }
 </style>

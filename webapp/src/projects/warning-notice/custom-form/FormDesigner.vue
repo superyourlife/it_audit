@@ -4,21 +4,18 @@
       <el-button @click="downloadFormTemplate">下载默认模板</el-button>
       <el-button @click="input?.click()">上传 Excel 模板</el-button>
       <input ref="input" type="file" accept=".xlsx" hidden @change="upload" />
-      <span>{{ modelValue?.filename }}</span>
+      <span v-if="modelValue.filename">{{ modelValue.filename }}</span>
       <el-checkbox
-        v-if="modelValue"
         :model-value="modelValue.multiple"
         @update:model-value="setMultiple(Boolean($event))"
         >允许多条明细</el-checkbox
       >
-      <el-button v-if="modelValue" @click="preview = !preview">{{
+      <el-button :disabled="!modelValue.fields.length" @click="preview = !preview">{{
         preview ? "返回配置" : "机构端预览"
       }}</el-button>
     </div>
-    <el-button v-if="!modelValue && !busy" @click="init">加载默认模板</el-button>
-    <template v-if="modelValue">
-      <answer-rows v-if="preview" v-model="examples" :form="modelValue" />
-      <template v-else>
+    <answer-rows v-if="preview && modelValue.fields.length" v-model="examples" :form="modelValue" />
+    <template v-else>
         <div class="scroll"
           ><table
             ><thead
@@ -92,17 +89,16 @@
           @click="setFields([...modelValue.fields, newField()])"
           >新增字段</el-button
         >
-      </template>
     </template>
   </div>
 </template>
 <script setup lang="ts">
-  import { onMounted, ref } from "vue";
+  import { ref } from "vue";
   import { ElMessage, ElMessageBox } from "element-plus";
-  import { loadDefaultForm, downloadFormTemplate, parseFormTemplate } from "../services/api";
+  import { downloadFormTemplate, parseFormTemplate } from "../services/api";
   import { newField, fieldTypes, type FormField, type NoticeForm, type FormRow } from "./types";
   import AnswerRows from "./AnswerRows.vue";
-  const props = defineProps<{ modelValue: NoticeForm | null }>();
+  const props = defineProps<{ modelValue: NoticeForm }>();
   const emit = defineEmits<{
     (e: "update:modelValue", v: NoticeForm): void;
     (e: "loading", v: boolean): void;
@@ -113,47 +109,40 @@
     examples = ref<FormRow[]>([{}]);
   const bounds = ["min", "max"] as const;
   const setFields = (fields: FormField[]) => {
-    if (props.modelValue) emit("update:modelValue", { ...props.modelValue, fields });
+    emit("update:modelValue", { ...props.modelValue, fields });
     examples.value = [{}];
   };
   const edit = (f: FormField, patch: Partial<FormField>) =>
-    setFields(props.modelValue!.fields.map((x) => (x.id === f.id ? { ...f, ...patch } : x)));
+    setFields(props.modelValue.fields.map((x) => (x.id === f.id ? { ...f, ...patch } : x)));
   const setMultiple = (multiple: boolean) => {
-    emit("update:modelValue", { ...props.modelValue!, multiple });
+    emit("update:modelValue", { ...props.modelValue, multiple });
     examples.value = [{}];
   };
-  async function load(fn: () => Promise<NoticeForm>, onlyEmpty = false) {
-    busy.value = true;
-    emit("loading", true);
-    try {
-      const data = await fn();
-      if (!onlyEmpty || !props.modelValue) emit("update:modelValue", data);
-      examples.value = [{}];
-      preview.value = false;
-    } finally {
-      busy.value = false;
-      emit("loading", false);
-    }
-  }
-  const init = () => load(loadDefaultForm, true);
-  onMounted(() => {
-    if (!props.modelValue) init();
-  });
   async function upload(e: Event) {
     const el = e.target as HTMLInputElement,
       file = el.files?.[0];
     el.value = "";
     if (!file) return;
     if (
-      props.modelValue &&
+      props.modelValue.fields.length > 0 &&
       !(await ElMessageBox.confirm("将用文件第一行的字段替换当前配置，空列会跳过。是否继续？", "更换模板").then(
         () => true,
         () => false,
       ))
     )
       return;
-    await load(() => parseFormTemplate(file));
-    ElMessage.success("字段已导入，请核对字段类型和校验规则。不支持的 Excel 规则不会导入。");
+    busy.value = true;
+    emit("loading", true);
+    try {
+      const data = await parseFormTemplate(file);
+      emit("update:modelValue", { ...data, multiple: props.modelValue.multiple });
+      examples.value = [{}];
+      preview.value = false;
+      ElMessage.success("字段已导入，请核对字段类型和校验规则。不支持的 Excel 规则不会导入。");
+    } finally {
+      busy.value = false;
+      emit("loading", false);
+    }
   }
 </script>
 <style scoped>
