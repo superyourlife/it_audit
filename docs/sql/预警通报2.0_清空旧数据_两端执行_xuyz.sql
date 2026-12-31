@@ -1,0 +1,39 @@
+-- 预警通报 2.0：清空 1.0 的旧通报数据（2026-12-31 用户确认旧数据全部清空，不做转换）
+--
+-- 执行前：
+--   1. 备份下面涉及的表，清空后不能恢复。
+--   2. 证联网把 sync.enabled 改为 false 并重启，确认没有同步任务在运行。
+--   3. 停掉两边的 koca-server-situation，避免清理期间产生新通报。
+-- 证联网、互联网两边都要执行。只清一边，恢复同步后旧数据会从另一边同步回来。
+-- 清空后再执行 V1_0_5_20261231_140000__warn_notice_2_0_xuyz.sql。
+--
+-- 不清理：
+--   机构分组；TSGZ_WARN_ATTACHMENT 里其他模块的附件（只删 NOTICE、FEEDBACK 两类）；
+--   更早一版预警通报的 TB_IT_AUDIT_WN_* 表（页面已不使用）；存储上的附件文件和 koca_file_info。
+
+-- 1. 执行前看一下数量，附件确认只有 NOTICE、FEEDBACK 会被删
+SELECT COUNT(*) AS notice_count FROM TSGZ_WARN_NOTICE;
+SELECT biz_type, COUNT(*) AS attachment_count FROM TSGZ_WARN_ATTACHMENT GROUP BY biz_type;
+
+-- 2. 同步记录（没有执行过双网同步迁移的库没有 SYNC_ 开头的表，跳过这一段）
+--    附件表和其他模块共用，只删通报附件的记录，所以要在删附件之前执行
+DELETE FROM SYNC_ROW_STATE WHERE TABLE_NAME = 'TSGZ_WARN_ATTACHMENT'
+   AND PK_KEY IN (SELECT CONCAT('["', attachment_id, '"]') FROM TSGZ_WARN_ATTACHMENT WHERE biz_type IN ('NOTICE', 'FEEDBACK'));
+DELETE FROM SYNC_ERROR WHERE TABLE_NAME = 'TSGZ_WARN_ATTACHMENT'
+   AND PK_KEY IN (SELECT CONCAT('["', attachment_id, '"]') FROM TSGZ_WARN_ATTACHMENT WHERE biz_type IN ('NOTICE', 'FEEDBACK'));
+DELETE FROM SYNC_ROW_STATE WHERE TABLE_NAME IN ('TSGZ_WARN_NOTICE', 'TSGZ_WARN_RECEIPT', 'TSGZ_WARN_CC', 'TSGZ_WARN_AUDIT', 'TSGZ_WARN_FORM_EVENT');
+DELETE FROM SYNC_ERROR WHERE TABLE_NAME IN ('TSGZ_WARN_NOTICE', 'TSGZ_WARN_RECEIPT', 'TSGZ_WARN_CC', 'TSGZ_WARN_AUDIT', 'TSGZ_WARN_FORM_EVENT');
+DELETE FROM SYNC_DELETE_LOG WHERE TABLE_NAME IN ('TSGZ_WARN_NOTICE', 'TSGZ_WARN_RECEIPT', 'TSGZ_WARN_CC', 'TSGZ_WARN_AUDIT', 'TSGZ_WARN_FORM_EVENT');
+
+-- 3. 通报数据
+DELETE FROM TSGZ_WARN_ATTACHMENT WHERE biz_type IN ('NOTICE', 'FEEDBACK');
+DELETE FROM TSGZ_WARN_FORM_EVENT;
+DELETE FROM TSGZ_WARN_AUDIT;
+DELETE FROM TSGZ_WARN_CC;
+DELETE FROM TSGZ_WARN_RECEIPT;
+DELETE FROM TSGZ_WARN_NOTICE;
+COMMIT;
+
+-- 4. 执行后核对：通报为 0，附件里没有 NOTICE、FEEDBACK
+SELECT COUNT(*) AS notice_count FROM TSGZ_WARN_NOTICE;
+SELECT biz_type, COUNT(*) AS attachment_count FROM TSGZ_WARN_ATTACHMENT GROUP BY biz_type;

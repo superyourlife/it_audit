@@ -9,6 +9,8 @@ public class WarnNoticeAuditVo {
 
     private String auditId;
     private String noticeId;
+    private String receiptId;
+    private String auditType;
     private String auditResult;
     private String auditOpinion;
     private String auditorRole;

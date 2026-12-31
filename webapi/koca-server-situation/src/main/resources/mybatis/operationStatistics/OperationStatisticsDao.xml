@@ -53,7 +53,7 @@
         select n.notice_type noticeType, count(distinct n.notice_id) count
         from TSGZ_WARN_NOTICE n
         where n.publish_time &gt;= #{period.start} and n.publish_time &lt; #{period.endExclusive}
-          and n.notice_status in ('PUBLISHED', 'COMPLETED')
+          and n.notice_status in ('PUBLISHED', 'COMPLETED', 'ARCHIVED')
           and exists (
               select 1 from TSGZ_WARN_RECEIPT r
               join koca_org_info_base org on org.org_code = r.org_code

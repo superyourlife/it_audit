@@ -1,1822 +1,807 @@
 <template>
   <page-wrapper fixedHeight contentFullHeight>
-    <div class="warning-form" v-loading="pageLoading" element-loading-text="页面加载中...">
-      <div class="wn-form-head">
-        <h1>{{ formModel.noticeId ? "编辑通报" : "新建通报" }}</h1>
-        <div class="page-actions">
-          <kui-button @click="goBack" type="default">返回列表</kui-button>
-          <kui-button type="primary" :loading="publishLoading" @click="openPublish">发送通报</kui-button>
+    <div v-loading="pageLoading" class="wn-page" element-loading-text="页面加载中...">
+      <header class="wn-head">
+        <div>
+          <h1>{{ pageTitle }}</h1>
+          <p v-if="source">
+            首次下发：{{ source.noticeNo }}《{{ source.title }}》。本次使用新编号，类型不能修改。
+          </p>
+          <p v-else-if="isSchedule">到设定的时刻自动下发，每次生成一条新的通报。</p>
         </div>
-      </div>
+        <div class="wn-actions">
+          <el-button @click="back">返回列表</el-button>
+          <el-button v-if="!scheduleId" :loading="saving" :disabled="sending" @click="saveDraft"
+            >保存草稿</el-button
+          >
+          <el-button type="primary" :disabled="saving || formLoading" @click="openConfirm">{{
+            scheduleId ? "保存任务" : isSchedule ? "创建任务" : "发送通报"
+          }}</el-button>
+        </div>
+      </header>
 
-      <div class="form-layout">
-        <main class="form-main">
-          <section class="form-card notice-info-card">
-            <div class="card-title"><span class="title-mark"></span>通报信息</div>
+      <div class="wn-layout">
+        <main>
+          <section class="wn-card">
+            <div class="wn-title"><span>通报信息</span></div>
             <div class="form-grid">
-              <div class="form-item">
-                <label><span class="required">*</span>通报标题</label>
-                <kui-input v-model="formModel.title" placeholder="请输入通报标题" maxlength="200" show-word-limit />
+              <div class="field">
+                <label class="required">通报标题</label>
+                <el-input
+                  v-model="form.title"
+                  maxlength="200"
+                  show-word-limit
+                  placeholder="请输入通报标题"
+                />
+              </div>
+              <div class="field">
+                <label class="required">通报类型</label>
+                <el-select v-model="form.noticeType" :disabled="typeLocked">
+                  <el-option v-for="item in typeOptions" :key="item.value" v-bind="item" />
+                </el-select>
+              </div>
+              <div class="field">
+                <label :class="{ required: isEmergency }">预警等级</label>
+                <el-select
+                  v-model="form.urgencyLevel"
+                  :disabled="!isEmergency"
+                  :placeholder="isEmergency ? '请选择预警等级' : '--'"
+                >
+                  <el-option v-for="item in levelOptions" :key="item.value" v-bind="item" />
+                </el-select>
+                <p class="wn-hint">仅网络安全应急指挥需要选择。</p>
+              </div>
+              <div class="field">
+                <label class="required">是否要求机构反馈</label>
+                <el-radio-group v-model="form.feedbackRequired">
+                  <el-radio
+                    v-for="item in feedbackRequiredOptions"
+                    :key="item.value"
+                    :value="item.value"
+                    >{{ item.label }}</el-radio
+                  >
+                </el-radio-group>
+                <p class="wn-hint">选择“无需反馈”后，机构首次查看即完成。</p>
+              </div>
+              <div v-if="needsFeedback" class="field">
+                <label class="required">是否审核机构反馈内容</label>
+                <el-radio-group :model-value="feedbackAudit" @change="auditChoice = String($event)">
+                  <el-radio value="1">是</el-radio>
+                  <el-radio value="0">否</el-radio>
+                </el-radio-group>
+                <p class="wn-hint">选择“是”后，机构提交的反馈由本单位审核通过才算完成。</p>
+              </div>
+              <div v-if="form.noticeType !== 'TRADE_RISK'" class="field">
+                <label class="required">是否需要科技司审核</label>
+                <el-select v-model="form.techAuditRequired">
+                  <el-option label="发送后直接下发" value="0" />
+                  <el-option label="发送后先提交科技司审核" value="1" />
+                </el-select>
               </div>
 
-              <div class="form-item">
-                <label><span class="required">*</span>通报类型</label>
-                <kui-select v-model="formModel.noticeType" :options="noticeTypeOptions" placeholder="请选择通报类型" />
-              </div>
-
-              <div class="form-item">
-                <label><span class="required">*</span>紧急程度</label>
-                <kui-select v-model="formModel.urgencyLevel" :options="urgencyOptions" placeholder="请选择紧急程度" />
-              </div>
-
-              <div v-if="formModel.noticeType !== 'OTHER'" class="form-item">
-                <label><span class="required">*</span>是否要求机构反馈</label>
-                <kui-select v-model="formModel.feedbackRequired" :options="feedbackRequiredOptions" placeholder="请选择反馈要求" />
-              </div>
-
-              <div class="form-item deadline-item">
-                <label>反馈截止时间</label>
-                <div class="deadline-control">
-                  <kui-date
-                    v-model="formModel.deadlineTime"
-                    type="date"
+              <template v-if="isSchedule">
+                <div class="field">
+                  <label class="required">任务起止日期</label>
+                  <el-date-picker
+                    v-model="scheduleRange"
+                    type="daterange"
                     value-format="YYYY-MM-DD"
-                    placeholder="请选择反馈截止时间"
-                    :disabled="isLongTerm"
+                    start-placeholder="开始日期"
+                    end-placeholder="结束日期"
                   />
-                  <kui-checkbox v-model="isLongTerm" label="不设置截止日期（长期有效）" class="deadline-checkbox" />
                 </div>
-              </div>
-
-              <div class="form-item">
-                <label>是否需要科技司审核</label>
-                <kui-select
-                  v-model="specialNoticeSelection"
-                  :options="specialNoticeOptions"
-                  placeholder="请选择"
-                  clearable
-                />
-              </div>
-
-              <div class="form-item">
-                <label>一键抄送</label>
-                <kui-select
-                  v-model="formModel.ccTargets"
-                  :options="ccTargetOptions"
-                  placeholder="请选择抄送机构"
-                  multiple
-                  filterable
-                  clearable
-                />
-              </div>
-
-              <div class="form-item reminder-combined">
-                <label>自定义提醒</label>
-                <div class="reminder-controls">
-                  <div class="custom-remind-row">
-                    <kui-select v-model="formModel.customRemindType" :options="customRemindTypeOptions" placeholder="请选择" />
-                    <kui-input v-model="formModel.customRemindValue" type="number" placeholder="数值" />
-                    <kui-select v-model="formModel.customRemindUnit" :options="customRemindUnitOptions" placeholder="单位" />
+                <div class="field">
+                  <label class="required">下发频率</label>
+                  <div class="frequency">
+                    <span>每</span>
+                    <el-input-number
+                      v-model="schedule.periodInterval"
+                      :min="1"
+                      :max="999"
+                      :precision="0"
+                      controls-position="right"
+                      aria-label="间隔"
+                    />
+                    <el-select v-model="schedule.periodUnit" aria-label="周期">
+                      <el-option
+                        v-for="item in periodUnitOptions"
+                        :key="item.value"
+                        v-bind="item"
+                      />
+                    </el-select>
+                    <el-time-picker
+                      v-model="schedule.runTime"
+                      format="HH:mm"
+                      value-format="HH:mm"
+                      :clearable="false"
+                      aria-label="下发时间"
+                    />
                   </div>
-                  <label v-for="node in remindNodeOptions" :key="node.value" class="remind-node-option">
-                    <input type="checkbox" :checked="selectedRemindNodes.includes(node.value)" @change="toggleRemindNode(node.value)" />
-                    <span>{{ node.label }}</span>
-                  </label>
+                  <p v-if="firstRun" class="wn-hint">{{ runLabel }}：{{ firstRun }}</p>
+                </div>
+              </template>
+
+              <div v-if="needsFeedback" class="field">
+                <label :class="{ required: !isLongTerm }">{{
+                  isSchedule ? "单次反馈截止时间" : "反馈截止时间"
+                }}</label>
+                <el-date-picker
+                  v-model="form.deadlineTime"
+                  type="datetime"
+                  format="YYYY-MM-DD HH:mm"
+                  value-format="YYYY-MM-DD HH:mm:ss"
+                  placeholder="请选择日期和时间"
+                  :disabled="isLongTerm"
+                />
+                <el-checkbox v-model="isLongTerm">不设置截止日期（长期有效）</el-checkbox>
+                <p v-if="isSchedule && !isLongTerm" class="wn-hint">
+                  填写{{ runLabel }}的截止时间，后面每次按同样的时长计算{{ deadlineSpan }}。
+                </p>
+              </div>
+
+              <div class="field wide">
+                <label>提醒设置</label>
+                <div class="reminds">
+                  <el-checkbox :model-value="true" disabled
+                    >下发后 24 小时，提醒未读机构（必选）</el-checkbox
+                  >
+                  <el-checkbox-group v-if="needsFeedback && !isLongTerm" v-model="reminds">
+                    <el-checkbox value="BEFORE_24H">截止前 24 小时，提醒未反馈机构</el-checkbox>
+                    <el-checkbox value="BEFORE_1H">截止前 1 小时，提醒未反馈机构</el-checkbox>
+                  </el-checkbox-group>
                 </div>
               </div>
             </div>
           </section>
 
-          <section class="form-card">
-            <div class="card-title"><span class="title-mark"></span>通报正文</div>
-            <kui-input
-              v-model="formModel.content"
-              class="notice-content-editor"
-              type="textarea"
-              :rows="8"
-              maxlength="5000"
-              show-word-limit
-              placeholder="请输入通报正文"
-            />
+          <section v-if="canHaveForm" class="wn-card">
+            <div class="wn-title"
+              ><span>在线填报表单{{ form.noticeType === "OTHER" ? "" : "（选填）" }}</span>
+              <el-button v-if="customForm.fields.length" link type="danger" @click="clearForm"
+                >清除表单</el-button
+              ></div
+            >
+            <p v-if="isEmergency" class="wn-hint form-hint">
+              配置后，机构要同时提交处置反馈和在线表单；不配置时机构只提交处置反馈。
+            </p>
+            <form-designer v-model="customForm" @loading="formLoading = $event" />
           </section>
 
-          <section v-if="formModel.noticeType === 'OTHER'" class="form-card">
-            <div class="card-title"><span class="title-mark"></span>自定义表单</div>
-            <form-designer v-model="customForm" @loading="formLoading = $event"/>
+          <section class="wn-card">
+            <div class="wn-title"><span class="required">通报正文</span></div>
+            <rich-editor v-model="form.content" />
           </section>
 
-          <section class="form-card attachment-card">
-            <div class="card-title"><span class="title-mark"></span>附件</div>
-            <attachment-list v-model="formModel.attachments" />
+          <section class="wn-card">
+            <div class="wn-title"><span>附件</span></div>
+            <attachment-list v-model="form.attachments" />
           </section>
         </main>
 
-        <aside class="form-side">
-          <section class="form-card side-card target-section">
-            <div class="target-top">
-              <div class="card-title"><span class="title-mark"></span>下发对象</div>
-              <div class="target-tabs">
-              <button v-for="tab in targetTabs" :key="tab.value" type="button" :class="['target-tab', { active: targetTab === tab.value }]" @click="targetTab = tab.value">
-                {{ tab.label }}
-              </button>
-              </div>
+        <aside>
+          <section class="wn-card">
+            <div class="wn-title"
+              ><span>下发对象</span>
+              <el-button link type="primary" :loading="recognizing" @click="recognize(true)"
+                >从正文识别</el-button
+              ></div
+            >
+            <div class="receiver-tabs">
+              <button type="button" :class="{ active: !showCc }" @click="showCc = false"
+                >下发机构 {{ form.targetOrgs.length }}</button
+              >
+              <button type="button" :class="{ active: showCc }" @click="showCc = true"
+                >抄送机构 {{ form.ccOrgs.length }}</button
+              >
             </div>
-
-            <div class="target-body">
-              <div class="target-main">
-                <div v-show="targetTab === 'group'" class="tab-panel">
-                  <el-table v-loading="groupLoading" :data="groupList" class="plain-table" height="510" row-key="groupId">
-                    <el-table-column width="56">
-                      <template #header>
-                        <el-checkbox
-                          :model-value="allPageGroupsSelected"
-                          :indeterminate="somePageGroupsSelected && !allPageGroupsSelected"
-                          @change="toggleAllGroups"
-                        />
-                      </template>
-                      <template #default="{ row }">
-                        <el-checkbox :model-value="selectedGroupIds.includes(row.groupId)" @change="(checked) => toggleGroup(row, checked)" />
-                      </template>
-                    </el-table-column>
-                    <el-table-column prop="groupName" label="分组名称" min-width="220" />
-                    <el-table-column label="机构数量" min-width="160">
-                      <template #default="{ row }">{{ Number(row.orgCount || 0).toLocaleString() }}家</template>
-                    </el-table-column>
-                    <el-table-column label="分组标签" min-width="160">
-                      <template #default="{ row }">{{ groupTagLabel(row.groupTag) }}</template>
-                    </el-table-column>
-                    <el-table-column label="更新时间" min-width="180">
-                      <template #default="{ row }">{{ formatDateTimeText(row.updateTime || row.createTime) }}</template>
-                    </el-table-column>
-                  </el-table>
-                  <el-pagination
-                    v-model:current-page="groupCurrentPage"
-                    v-model:page-size="groupPageSize"
-                    class="pagination-bar"
-                    layout="total, sizes, prev, pager, next, jumper"
-                    :page-sizes="pageSizes"
-                    :total="groupTotal"
-                    @size-change="handleGroupPageSizeChange"
-                    @current-change="loadGroups"
-                  />
-                </div>
-
-                <div v-show="targetTab === 'search'" class="tab-panel">
-                  <div class="search-row target-search-row">
-                    <span>机构名称</span>
-                    <kui-input v-model="orgKeyword" placeholder="请输入" @keyup.enter="queryOrgResults" />
-                    <kui-button type="primary" @click="queryOrgResults">查询</kui-button>
-                  </div>
-                  <el-table :data="orgSearchResults" class="plain-table org-search-table" height="510" row-key="orgCode" empty-text="请输入关键词搜索机构">
-                    <el-table-column width="56">
-                      <template #header>
-                        <el-checkbox
-                          :model-value="allSearchOrgsSelected"
-                          :indeterminate="someSearchOrgsSelected && !allSearchOrgsSelected"
-                          @change="toggleAllSearchOrgs"
-                        />
-                      </template>
-                      <template #default="{ row }">
-                        <el-checkbox :model-value="isTargetSelected(row.orgCode)" @change="(checked) => toggleSearchOrg(row, checked)" />
-                      </template>
-                    </el-table-column>
-                    <el-table-column prop="orgName" label="机构名称" min-width="280" />
-                    <el-table-column label="机构类型" min-width="180">
-                      <template #default="{ row }">{{ row.orgType || "机构" }}</template>
-                    </el-table-column>
-                    <el-table-column prop="orgCode" label="统一编码" min-width="200" />
-                  </el-table>
-                </div>
-
-                <div v-show="targetTab === 'import'" class="tab-panel">
-                  <div class="import-paste-grid">
-                    <button type="button" class="upload-panel" @click="chooseOrgImportFile">
-                      <img class="upload-image" :src="uploadIcon" alt="" />
-                      <span>点击或拖拽上传机构名单 Excel</span>
-                      <small>需包含“机构名称”或“机构代码”列；当前可导入 csv/txt，Excel 可复制后粘贴解析</small>
-                    </button>
-                    <kui-input v-model="pasteText" class="paste-box" type="textarea" :rows="8" placeholder="请粘贴机构名称" />
-                  </div>
-                  <input ref="importInputRef" class="file-input" type="file" accept=".csv,.txt" @change="handleOrgFileChange" />
-                  <div class="import-actions">
-                    <kui-button type="primary" @click="parsePasteOrgs"><img class="button-icon" :src="parseIcon" alt="" />解析名单</kui-button>
-                    <kui-button @click="downloadOrgTemplate" plain><img class="button-icon" :src="downloadIcon" alt="" />下载模板</kui-button>
-                  </div>
-                  <el-table :data="importOrgResults" class="plain-table import-org-table" height="390" row-key="orgCode" empty-text="请上传或粘贴机构名单后解析">
-                    <el-table-column width="56">
-                      <template #header>
-                        <el-checkbox
-                          :model-value="allImportOrgsSelected"
-                          :indeterminate="someImportOrgsSelected && !allImportOrgsSelected"
-                          @change="toggleAllImportOrgs"
-                        />
-                      </template>
-                      <template #default="{ row }">
-                        <el-checkbox :model-value="isTargetSelected(row.orgCode)" @change="(checked) => toggleImportOrg(row, checked)" />
-                      </template>
-                    </el-table-column>
-                    <el-table-column prop="orgName" label="机构名称" min-width="280" />
-                    <el-table-column label="机构类型" min-width="180">
-                      <template #default="{ row }">{{ row.orgType || "机构" }}</template>
-                    </el-table-column>
-                    <el-table-column prop="orgCode" label="统一编码" min-width="200" />
-                  </el-table>
-                </div>
+            <org-picker
+              v-show="!showCc"
+              v-model="form.targetOrgs"
+              v-model:unmatched="unmatchedTargets"
+              :groups="orgGroups"
+              :exclude="excludeTargets"
+            />
+            <org-picker
+              v-show="showCc"
+              v-model="form.ccOrgs"
+              v-model:unmatched="unmatchedCcs"
+              :groups="orgGroups"
+              :extra="ccExtra"
+            />
+            <p v-if="showCc" class="wn-hint">抄送对象只查阅通报，不需要反馈。</p>
+          </section>
+          <section class="wn-card">
+            <div class="wn-title"><span>发送预览</span></div>
+            <dl class="preview">
+              <div v-for="[label, value] in preview" :key="label">
+                <dt>{{ label }}</dt>
+                <dd>{{ value }}</dd>
               </div>
-
-              <aside class="selected-summary">
-                <div class="selected-head">
-                  <span>已选汇总</span>
-                  <button type="button" @click="clearTargets">清空</button>
-                </div>
-                <div class="selected-tags">
-                  <span v-for="org in formModel.targetOrgs" :key="org.orgCode" class="selected-tag green">{{ org.orgName }}<button type="button" @click="removeTargetOrg(org)">×</button></span>
-                </div>
-              </aside>
-            </div>
+            </dl>
           </section>
         </aside>
       </div>
     </div>
 
-    <kui-dialog v-model="publishVisible" title="发布确认" width="560px" :loading="publishLoading" :ok-callback="handlePublish">
-      <kui-sform :model="publishPreview" :items="publishPreviewItems" />
-    </kui-dialog>
+    <el-dialog v-model="confirmVisible" :title="confirmTitle" width="560px" append-to-body>
+      <dl class="preview">
+        <div v-for="[label, value] in preview" :key="label">
+          <dt>{{ label }}</dt>
+          <dd>{{ value }}</dd>
+        </div>
+      </dl>
+      <el-alert
+        v-if="noAccountOrgs.length"
+        type="warning"
+        :closable="false"
+        class="no-account"
+        :title="`以下 ${noAccountOrgs.length} 家机构没有可接收的${accountName}账号，下发后暂时没有人能看到：`"
+        :description="noAccountOrgs.join('、')"
+      />
+      <template #footer>
+        <el-button @click="confirmVisible = false">取消</el-button>
+        <el-button type="primary" :loading="sending" @click="send">确认</el-button>
+      </template>
+    </el-dialog>
   </page-wrapper>
 </template>
 
 <script lang="ts" setup name="WarningNoticeRegulatorForm">
-  import { computed, onMounted, reactive, ref, watch } from "vue";
-  import { useRoute, useRouter } from "vue-router";
-  import { useTabs } from "@szkingdom.koca/template/hooks";
+  import { computed, reactive, ref } from "vue";
+  import { useRoute } from "vue-router";
   import { ElMessage, ElMessageBox } from "element-plus";
-  import { formatDateTimeText, getGroupDetail, getRegulatorDetail, normalizePageResult, publishNotice, queryGroupPage, searchOrg, searchRegulatorCcInfo, unwrapResponseData } from "../services/api";
   import AttachmentList from "../components/AttachmentList.vue";
+  import OrgPicker from "../components/OrgPicker.vue";
+  import RichEditor from "../components/RichEditor.vue";
   import FormDesigner from "../custom-form/FormDesigner.vue";
   import { emptyNoticeForm } from "../custom-form/types";
+  import {
+    feedbackRequiredOptions,
+    levelOptions,
+    noticeTypeOptions,
+    optionLabel,
+    periodUnitOptions,
+  } from "../constants/options";
+  import { useReturn, useRouteLoad } from "../hooks/useNoticePage";
+  import { useOrgGroups } from "../hooks/useOrgGroups";
+  import {
+    formatMinute,
+    getNoticeDetail,
+    getProfile,
+    getScheduleDetail,
+    queryOrgsWithoutAccount,
+    querySentOrgCodes,
+    recognizeOrgs,
+    saveNoticeDraft,
+    sendNotice,
+    updateSchedule,
+  } from "../services/api";
+  import type { Attachment, NoticePayload, Org, Profile, ScheduleSetting } from "../types";
+  import { firstRunTime, plainToHtml, spanText } from "../utils";
+
+  const PATH = "/warning-notice/regulator/Form";
+  const route = useRoute();
+  const orgGroups = useOrgGroups();
+
+  const blankForm = () => ({
+    noticeId: "",
+    title: "",
+    noticeType: "NETWORK_RISK",
+    urgencyLevel: "",
+    feedbackRequired: "REQUIRED",
+    longTermFlag: "0",
+    deadlineTime: "",
+    techAuditRequired: "0",
+    content: "",
+    targetOrgs: [] as Org[],
+    ccOrgs: [] as Org[],
+    attachments: [] as Attachment[],
+    sourceNoticeId: "",
+  });
+  const blankSchedule = (): ScheduleSetting => ({
+    periodUnit: "DAY",
+    periodInterval: 1,
+    runTime: "09:00",
+    startDate: "",
+    endDate: "",
+  });
+
+  const form = reactive(blankForm());
+  const schedule = reactive(blankSchedule());
+  const isSchedule = ref(false);
+  const scheduleId = ref("");
+  const runLabel = computed(() => (scheduleId.value ? "下次下发" : "第一次下发"));
+  /** 用户选择的“是否审核机构反馈”，没有选过时按默认值。 */
+  const auditChoice = ref("");
+  const reminds = ref<string[]>([]);
   const customForm = ref(emptyNoticeForm());
   const formLoading = ref(false);
-  import { noticeTypeOptions, urgencyOptions } from "../constants/options";
-  import { currentOrgCode, currentOrgName, currentRoleType } from "../services/user";
-  import uploadIcon from "../images/Upload.svg";
-  import parseIcon from "../images/Parse.svg";
-  import downloadIcon from "../images/Download.svg";
-
-  const route = useRoute();
-  const router = useRouter();
-  const { getCurrentTab, close } = useTabs(router);
-  const importInputRef = ref<HTMLInputElement>();
+  const profile = ref<Profile>({});
+  const source = ref<Record<string, any>>();
+  const typeLocked = ref(false);
+  const excludeTargets = ref<string[]>([]);
+  const unmatchedTargets = ref<string[]>([]);
+  const unmatchedCcs = ref<string[]>([]);
+  const showCc = ref(false);
   const pageLoading = ref(false);
-  const publishVisible = ref(false);
-  const publishLoading = ref(false);
-  const pasteText = ref("");
-  const targetTableKey = ref(0);
-  const targetTab = ref("group");
-  const orgKeyword = ref("");
-  const orgSearchResults = ref<any[]>([]);
-  const importOrgResults = ref<any[]>([]);
-  const groupList = ref<any[]>([]);
-  const selectedGroupRows = ref<any[]>([]);
-  const selectedGroupOrgCodes = new Map<string, Set<string>>();
-  const groupLoading = ref(false);
-  const groupCurrentPage = ref(1);
-  const groupPageSize = ref(10);
-  const groupTotal = ref(0);
-  const pageSizes = [10, 20, 50, 100];
-  const selectedGroupIds = ref<string[]>([]);
-  const selectedRemindNodes = ref<string[]>(["D7", "D3", "D1"]);
-  const ccTargetOptions = ref<{ label: string; value: string }[]>([]);
+  const saving = ref(false);
+  const sending = ref(false);
+  const recognizing = ref(false);
+  const confirmVisible = ref(false);
+  const noAccountOrgs = ref<string[]>([]);
 
-  const formModel = reactive({
-    noticeId: "",
-    title: "",
-    noticeType: "NETWORK_RISK",
-    urgencyLevel: "NORMAL",
-    feedbackRequired: "REQUIRED",
-    longTermFlag: "0",
-    deadlineTime: "",
-    techAuditRequired: "0",
-    ccTargets: [] as string[],
-    importantFlag: "0",
-    remindNodes: "D7,D3,D1",
-    customRemindType: "BEFORE_DEADLINE",
-    customRemindValue: "",
-    customRemindUnit: "HOUR",
-    customRemindContent: "",
-    content: "",
-    targetScopeDesc: "",
-    publisherRoleType: currentRoleType(),
-    publisherAgencyCode: currentOrgCode(),
-    publisherAgencyName: currentOrgName(),
-    targetOrgs: [] as any[],
-    attachments: [] as any[],
-  });
-
-  const initialFormModel = {
-    noticeId: "",
-    title: "",
-    noticeType: "NETWORK_RISK",
-    urgencyLevel: "NORMAL",
-    feedbackRequired: "REQUIRED",
-    longTermFlag: "0",
-    deadlineTime: "",
-    techAuditRequired: "0",
-    ccTargets: [] as string[],
-    importantFlag: "0",
-    remindNodes: "D7,D3,D1",
-    customRemindType: "BEFORE_DEADLINE",
-    customRemindValue: "",
-    customRemindUnit: "HOUR",
-    customRemindContent: "",
-    content: "",
-    targetScopeDesc: "",
-    publisherRoleType: currentRoleType(),
-    publisherAgencyCode: currentOrgCode(),
-    publisherAgencyName: currentOrgName(),
-    targetOrgs: [] as any[],
-    attachments: [] as any[],
-  };
-
-
-  const feedbackRequiredOptions = [
-    { label: "必须反馈", value: "REQUIRED" },
-    { label: "可选反馈", value: "OPTIONAL" },
-  ];
-
-  const remindNodeOptions = [
-    { label: "截止前 7 天", value: "D7", tag: "自动提醒", tagType: "" },
-    { label: "截止前 3 天", value: "D3", tag: "自动提醒", tagType: "" },
-    { label: "截止前 24 小时", value: "D1", tag: "重点提醒", tagType: "orange" },
-    { label: "截止前 2 小时", value: "H2", tag: "可选", tagType: "gray" },
-  ];
-
-  const customRemindTypeOptions = [
-    { label: "截止前", value: "BEFORE_DEADLINE" },
-    { label: "下发后", value: "AFTER_PUBLISH" },
-  ];
-
-  const customRemindUnitOptions = [
-    { label: "小时", value: "HOUR" },
-    { label: "天", value: "DAY" },
-  ];
-
-  const targetTabs = [
-    { label: "选择分组", value: "group" },
-    { label: "搜索机构", value: "search" },
-    { label: "导入/粘贴", value: "import" },
-  ];
-
+  const isEmergency = computed(() => form.noticeType === "NETWORK_EMERGENCY");
+  const needsFeedback = computed(() => form.feedbackRequired === "REQUIRED");
+  const canHaveForm = computed(
+    () => needsFeedback.value && (isEmergency.value || form.noticeType === "OTHER"),
+  );
   const isLongTerm = computed({
-    get: () => formModel.longTermFlag === "1",
+    get: () => form.longTermFlag === "1",
     set: (checked: boolean) => {
-      formModel.longTermFlag = checked ? "1" : "0";
-      if (checked) {
-        formModel.deadlineTime = "";
-      }
+      form.longTermFlag = checked ? "1" : "0";
+      if (checked) form.deadlineTime = "";
     },
   });
-
-  const specialNoticeOptions = [
-    { label: "发送后先提交科技司审核", value: "TECH_AUDIT" },
-  ];
-
-  const specialNoticeSelection = computed({
-    get: () => (formModel.techAuditRequired === "1" ? "TECH_AUDIT" : ""),
-    set: (value: string) => {
-      formModel.techAuditRequired = value === "TECH_AUDIT" ? "1" : "0";
+  /** 带在线表单的默认审核，其余默认不审核。 */
+  const feedbackAudit = computed(
+    () =>
+      auditChoice.value ||
+      (form.noticeType === "OTHER" || (canHaveForm.value && customForm.value.fields.length)
+        ? "1"
+        : "0"),
+  );
+  const scheduleRange = computed({
+    get: () => (schedule.startDate ? [schedule.startDate, schedule.endDate] : []),
+    set: (range: string[] | null) => {
+      [schedule.startDate, schedule.endDate] = range?.length ? range : ["", ""];
     },
   });
+  // 交易运行风险暂时只由中证技术下发
+  const typeOptions = computed(() =>
+    noticeTypeOptions.filter(
+      (item) =>
+        item.value !== "TRADE_RISK" ||
+        form.noticeType === "TRADE_RISK" ||
+        profile.value.units?.includes("ZZJS"),
+    ),
+  );
+  const ccExtra = computed<Org[]>(() =>
+    profile.value.units?.includes("KJS")
+      ? []
+      : [{ orgCode: "KJS", orgName: "科技司", orgType: "监管单位" }],
+  );
+  const firstRunDate = computed(() => (isSchedule.value ? firstRunTime(schedule) : undefined));
+  const firstRun = computed(() => (firstRunDate.value ? formatMinute(firstRunDate.value) : ""));
+  const deadlineSpan = computed(() => {
+    const span =
+      firstRunDate.value && form.deadlineTime
+        ? new Date(form.deadlineTime.replace(" ", "T")).getTime() - firstRunDate.value.getTime()
+        : 0;
+    return span > 0 ? `（下发后 ${spanText(span)}）` : "";
+  });
+  const pageTitle = computed(() => {
+    if (scheduleId.value) return "编辑定时任务";
+    if (isSchedule.value) return "新建定时任务";
+    if (form.sourceNoticeId && source.value) return "再次下发";
+    return form.noticeId ? "编辑通报" : "新建通报";
+  });
+  const confirmTitle = computed(() => (isSchedule.value ? "定时任务确认" : "发送确认"));
+  const accountName = computed(() =>
+    form.noticeType === "TRADE_RISK" ? "交易监测运维" : "运维人员",
+  );
+  const preview = computed<[string, string][]>(() => {
+    const rows: [string, string][] = [
+      ["下发单位", profile.value.unitName || "--"],
+      ["通报类型", optionLabel(noticeTypeOptions, form.noticeType)],
+      [
+        "预警等级",
+        isEmergency.value && form.urgencyLevel
+          ? optionLabel(levelOptions, form.urgencyLevel)
+          : "--",
+      ],
+      ["下发机构", `${form.targetOrgs.length} 家`],
+      ["抄送机构", `${form.ccOrgs.length} 家`],
+      ["附件数量", `${form.attachments.length} 个`],
+      ["反馈要求", optionLabel(feedbackRequiredOptions, form.feedbackRequired)],
+      [
+        "反馈截止",
+        !needsFeedback.value
+          ? "无需反馈"
+          : isLongTerm.value
+            ? "长期有效"
+            : isSchedule.value && deadlineSpan.value
+              ? deadlineSpan.value.slice(1, -1)
+              : formatMinute(form.deadlineTime),
+      ],
+      [
+        "科技司审核",
+        form.techAuditRequired === "1" && form.noticeType !== "TRADE_RISK" ? "需要" : "不需要",
+      ],
+    ];
+    if (isSchedule.value) rows.push([runLabel.value, firstRun.value || "--"]);
+    return rows;
+  });
 
-  const optionLabel = (options: any[], value: string) => options.find((item) => item.value === value)?.label || value || "-";
-  const urgencyLabel = computed(() => optionLabel(urgencyOptions, formModel.urgencyLevel));
-  const feedbackRequiredLabel = computed(() => optionLabel(feedbackRequiredOptions, formModel.feedbackRequired));
-  const deadlinePreview = computed(() => (isLongTerm.value ? "长期有效" : formModel.deadlineTime || "未设置"));
+  function reset() {
+    Object.assign(form, blankForm());
+    Object.assign(schedule, blankSchedule());
+    isSchedule.value = false;
+    scheduleId.value = "";
+    auditChoice.value = "";
+    reminds.value = [];
+    customForm.value = emptyNoticeForm();
+    source.value = undefined;
+    typeLocked.value = false;
+    excludeTargets.value = [];
+    unmatchedTargets.value = [];
+    unmatchedCcs.value = [];
+    showCc.value = false;
+    noAccountOrgs.value = [];
+  }
 
-  const publishPreview = computed(() => ({
-    orgCount: formModel.targetOrgs.length,
-    feedbackRequired: formModel.noticeType === "OTHER" ? "在线填报" : feedbackRequiredLabel.value,
-    deadlineTime: deadlinePreview.value,
-    urgencyLevel: urgencyLabel.value,
-    attachmentCount: formModel.attachments.length,
-  }));
-
-  const publishPreviewItems = [
-    { prop: "orgCount", label: "下发机构数" },
-    { prop: "feedbackRequired", label: "反馈要求" },
-    { prop: "deadlineTime", label: "反馈截止" },
-    { prop: "urgencyLevel", label: "紧急程度" },
-    { prop: "attachmentCount", label: "附件数量" },
-  ];
-
-  const normalizeList = (res: any) => {
-    const payload = unwrapResponseData(res);
-    if (Array.isArray(payload)) {
-      return payload;
-    }
-    const rows = payload.data || payload.list || payload.records || payload.rows || [];
-    return Array.isArray(rows) ? rows : [];
+  const queryText = (key: string) => {
+    const value = route.query[key];
+    return String((Array.isArray(value) ? value[0] : value) ?? "");
   };
 
-  const groupTagLabels: Record<string, string> = { SYSTEM: "系统", CUSTOM: "自定义", SPECIAL: "专项" };
-  const groupTagLabel = (value = "") => groupTagLabels[value] || value || "-";
-  const allPageGroupsSelected = computed(() => groupList.value.length > 0 && groupList.value.every((group) => selectedGroupIds.value.includes(group.groupId)));
-  const somePageGroupsSelected = computed(() => groupList.value.some((group) => selectedGroupIds.value.includes(group.groupId)));
+  const parse = <T,>(json: string | undefined, fallback: T): T =>
+    json ? (JSON.parse(json) as T) : fallback;
 
-  const loadGroups = async (pageNum = groupCurrentPage.value, size = groupPageSize.value) => {
-    groupLoading.value = true;
+  /** 把已有通报的内容填进表单。 */
+  function fill(notice: Record<string, any>, attachments: Attachment[] = []) {
+    Object.assign(form, {
+      title: notice.title || "",
+      noticeType: notice.noticeType || form.noticeType,
+      urgencyLevel: notice.urgencyLevel || "",
+      feedbackRequired: notice.feedbackRequired || "REQUIRED",
+      longTermFlag: notice.longTermFlag || "0",
+      deadlineTime: notice.deadlineTime ? `${formatMinute(notice.deadlineTime)}:00` : "",
+      techAuditRequired: notice.techAuditRequired || "0",
+      content: notice.content || "",
+      targetOrgs: parse<Org[]>(notice.targetJson, []),
+      ccOrgs: parse<Org[]>(notice.ccJson, []),
+      attachments,
+    });
+    auditChoice.value =
+      notice.feedbackRequired === "OPTIONAL" ? "" : notice.feedbackAuditRequired || "";
+    reminds.value = String(notice.remindNodes || "")
+      .split(",")
+      .filter(Boolean);
+    customForm.value = parse(notice.customFormJson, emptyNoticeForm());
+  }
+
+  async function loadNotice(noticeId: string) {
+    const detail = await getNoticeDetail(noticeId);
+    const { notice } = detail;
+    fill(notice, detail.noticeAttachments);
+    form.noticeId = noticeId;
+    if (notice.scheduleJson) {
+      isSchedule.value = true;
+      Object.assign(schedule, JSON.parse(notice.scheduleJson));
+    }
+    if (notice.sourceNoticeId) {
+      typeLocked.value = true;
+      if (notice.sourceType === "REISSUE") await loadSource(notice.sourceNoticeId);
+    }
+    // 华清推送的草稿，下发对象默认取正文里写的机构
+    if (notice.dataSource === "HUAQING" && !form.targetOrgs.length) await recognize(false);
+  }
+
+  /** 首次下发的通报，以及已经收到过的单位。 */
+  async function loadSource(noticeId: string) {
+    const detail = await getNoticeDetail(noticeId);
+    source.value = detail.notice;
+    form.sourceNoticeId = noticeId;
+    typeLocked.value = true;
+    const sent = (detail.children || [])
+      .filter(
+        (item: any) =>
+          item.sourceType === "REISSUE" &&
+          ["PUBLISHED", "COMPLETED", "ARCHIVED"].includes(item.noticeStatus),
+      )
+      .map((item: any) => String(item.noticeId));
+    excludeTargets.value = await querySentOrgCodes([noticeId, ...sent]);
+    return detail;
+  }
+
+  async function load() {
+    reset();
+    pageLoading.value = true;
     try {
-      const res = await queryGroupPage({ pageNum, pageSize: size });
-      const pageResult = normalizePageResult(res);
-      groupList.value = pageResult.rows;
-      groupTotal.value = pageResult.total;
-      groupCurrentPage.value = pageNum;
-      groupPageSize.value = size;
-    } finally {
-      groupLoading.value = false;
-    }
-  };
-
-  const handleGroupPageSizeChange = (size: number) => loadGroups(1, size);
-
-  const queryOrgResults = async () => {
-    if (!orgKeyword.value) {
-      ElMessage.warning("请输入机构名称或机构编码");
-      return;
-    }
-    const res = await searchOrg({ keyword: orgKeyword.value, roleType: currentRoleType() });
-    orgSearchResults.value = normalizeList(res);
-  };
-
-  const isTargetSelected = (orgCode: string) => formModel.targetOrgs.some((item) => item.orgCode === orgCode);
-  const allSearchOrgsSelected = computed(() => orgSearchResults.value.length > 0 && orgSearchResults.value.every((org) => isTargetSelected(org.orgCode)));
-  const someSearchOrgsSelected = computed(() => orgSearchResults.value.some((org) => isTargetSelected(org.orgCode)));
-  const allImportOrgsSelected = computed(() => importOrgResults.value.length > 0 && importOrgResults.value.every((org) => isTargetSelected(org.orgCode)));
-  const someImportOrgsSelected = computed(() => importOrgResults.value.some((org) => isTargetSelected(org.orgCode)));
-
-
-  const appendTargetOrg = (org) => {
-    if (!org.orgCode) {
-      return false;
-    }
-    const exists = isTargetSelected(org.orgCode);
-    if (!exists) {
-      formModel.targetOrgs.push({
-        orgCode: org.orgCode,
-        orgName: org.orgName,
-        orgType: org.orgType || "",
-        csrcRegionName: org.csrcRegionName || "",
-      });
-      refreshTargetTable();
-      return true;
-    }
-    return false;
-  };
-
-  const appendGroupOrgs = async (group, showMessage = true) => {
-    if (!group.groupId) {
-      return;
-    }
-    const res = await getGroupDetail(group.groupId);
-    const detail = unwrapResponseData(res);
-    const orgs = detail.orgs || [];
-    selectedGroupOrgCodes.set(group.groupId, new Set(orgs.map((org) => org.orgCode).filter(Boolean)));
-    let added = 0;
-    orgs.forEach((org) => {
-      if (appendTargetOrg(org)) {
-        added += 1;
-      }
-    });
-    if (!selectedGroupIds.value.includes(group.groupId)) {
-      selectedGroupIds.value.push(group.groupId);
-      selectedGroupRows.value.push(group);
-    }
-    if (showMessage) {
-      ElMessage.success(`已从分组加入 ${added} 个机构`);
-    }
-  };
-
-  const removeGroupOrgs = async (group) => {
-    let orgCodes = selectedGroupOrgCodes.get(group.groupId);
-    if (!orgCodes) {
-      const res = await getGroupDetail(group.groupId);
-      const detail = unwrapResponseData(res);
-      orgCodes = new Set((detail.orgs || []).map((org) => org.orgCode).filter(Boolean));
-    }
-    selectedGroupOrgCodes.delete(group.groupId);
-    const retainedOrgCodes = new Set<string>();
-    selectedGroupIds.value.forEach((groupId) => {
-      selectedGroupOrgCodes.get(groupId)?.forEach((orgCode) => retainedOrgCodes.add(orgCode));
-    });
-    formModel.targetOrgs = formModel.targetOrgs.filter((org) => !orgCodes?.has(org.orgCode) || retainedOrgCodes.has(org.orgCode));
-    refreshTargetTable();
-  };
-
-  const toggleGroup = async (group, checked: boolean | string | number) => {
-    if (Boolean(checked)) {
-      await appendGroupOrgs(group);
-      return;
-    }
-    selectedGroupIds.value = selectedGroupIds.value.filter((groupId) => groupId !== group.groupId);
-    selectedGroupRows.value = selectedGroupRows.value.filter((item) => item.groupId !== group.groupId);
-    await removeGroupOrgs(group);
-  };
-
-  const toggleAllGroups = async (checked: boolean | string | number) => {
-    if (Boolean(checked)) {
-      const unselectedGroups = groupList.value.filter((group) => !selectedGroupIds.value.includes(group.groupId));
-      await Promise.all(unselectedGroups.map((group) => appendGroupOrgs(group, false)));
-      ElMessage.success(`已选择当前页 ${unselectedGroups.length} 个分组`);
-      return;
-    }
-    const currentGroups = groupList.value.filter((group) => selectedGroupIds.value.includes(group.groupId));
-    const currentGroupIds = new Set(currentGroups.map((group) => group.groupId));
-    selectedGroupIds.value = selectedGroupIds.value.filter((groupId) => !currentGroupIds.has(groupId));
-    selectedGroupRows.value = selectedGroupRows.value.filter((group) => !currentGroupIds.has(group.groupId));
-    await Promise.all(currentGroups.map((group) => removeGroupOrgs(group)));
-  };
-
-
-  const clearTargets = () => {
-    selectedGroupIds.value = [];
-    selectedGroupRows.value = [];
-    selectedGroupOrgCodes.clear();
-    formModel.targetOrgs.splice(0);
-    refreshTargetTable();
-  };
-
-  const removeTargetOrg = (row) => {
-    const index = formModel.targetOrgs.findIndex((item) => item.orgCode === row?.orgCode);
-    if (index === -1) {
-      return;
-    }
-    formModel.targetOrgs.splice(index, 1);
-    refreshTargetTable();
-  };
-
-  const toggleSearchOrg = (org, checked: boolean | string | number) => {
-    if (Boolean(checked)) {
-      appendTargetOrg(org);
-      return;
-    }
-    removeTargetOrg(org);
-  };
-
-  const toggleAllSearchOrgs = (checked: boolean | string | number) => {
-    if (Boolean(checked)) {
-      orgSearchResults.value.forEach((org) => appendTargetOrg(org));
-      return;
-    }
-    orgSearchResults.value.forEach((org) => removeTargetOrg(org));
-  };
-
-  const toggleImportOrg = (org, checked: boolean | string | number) => {
-    toggleSearchOrg(org, checked);
-  };
-
-  const toggleAllImportOrgs = (checked: boolean | string | number) => {
-    if (Boolean(checked)) {
-      importOrgResults.value.forEach((org) => appendTargetOrg(org));
-      return;
-    }
-    importOrgResults.value.forEach((org) => removeTargetOrg(org));
-  };
-
-  const refreshTargetTable = () => {
-    targetTableKey.value += 1;
-  };
-
-  const toggleRemindNode = (value: string) => {
-    if (selectedRemindNodes.value.includes(value)) {
-      selectedRemindNodes.value = selectedRemindNodes.value.filter((item) => item !== value);
-      return;
-    }
-    selectedRemindNodes.value = [...selectedRemindNodes.value, value];
-  };
-
-  const chooseOrgImportFile = () => {
-    importInputRef.value?.click();
-  };
-
-  const handleOrgFileChange = async () => {
-    const file = importInputRef.value?.files?.[0];
-    if (!file) {
-      return;
-    }
-    if (!/\.(csv|txt)$/i.test(file.name)) {
-      ElMessage.warning("当前支持 csv/txt 导入，Excel 文件可直接复制后粘贴解析");
-      importInputRef.value!.value = "";
-      return;
-    }
-    const text = await file.text();
-    await parseOrgText(text);
-    importInputRef.value!.value = "";
-  };
-
-  const parsePasteOrgs = async () => {
-    await parseOrgText(pasteText.value);
-    pasteText.value = "";
-  };
-
-  const downloadOrgTemplate = () => {
-    const template = "机构编码\t机构名称\t机构类型\n100001\t中信证券股份有限公司\t证券公司";
-    const blob = new Blob([`\ufeff${template}`], { type: "application/vnd.ms-excel;charset=utf-8" });
-    const link = document.createElement("a");
-    link.href = URL.createObjectURL(blob);
-    link.download = "下发机构名单模板.xls";
-    link.click();
-    URL.revokeObjectURL(link.href);
-  };
-
-  const parseOrgText = async (text: string) => {
-    const lines = text
-      .split(/\r?\n/)
-      .map((line) => line.trim())
-      .filter(Boolean);
-    const parsedOrgs: any[] = [];
-    let skipped = 0;
-    for (const line of lines) {
-      const org = await parseOrgLine(line);
-      if (org?.orgCode) {
-        if (!parsedOrgs.some((item) => item.orgCode === org.orgCode)) {
-          parsedOrgs.push(org);
+      profile.value = await getProfile();
+      const noticeId = queryText("noticeId");
+      const copyId = queryText("copyId");
+      const sourceId = queryText("sourceId");
+      scheduleId.value = queryText("scheduleId");
+      if (noticeId) {
+        await loadNotice(noticeId);
+      } else if (copyId) {
+        const detail = await getNoticeDetail(copyId);
+        fill({ ...detail.notice, deadlineTime: "", longTermFlag: "0" }, detail.noticeAttachments);
+      } else if (sourceId) {
+        const detail = await loadSource(sourceId);
+        fill(
+          {
+            title: detail.notice.title,
+            noticeType: detail.notice.noticeType,
+            content: detail.notice.content,
+            feedbackRequired: "OPTIONAL",
+          },
+          detail.noticeAttachments,
+        );
+      } else if (scheduleId.value) {
+        const detail = await getScheduleDetail(scheduleId.value);
+        fill(detail.notice, detail.attachments);
+        isSchedule.value = true;
+        const { periodUnit, periodInterval, runTime, startDate, endDate } = detail.schedule;
+        Object.assign(schedule, { periodUnit, periodInterval, runTime, startDate, endDate });
+        // 保存的是首次下发的截止时间，编辑时换算成下一次的
+        if (detail.notice.deadlineMinutes && firstRunDate.value) {
+          const due = firstRunDate.value.getTime() + detail.notice.deadlineMinutes * 60000;
+          form.deadlineTime = `${formatMinute(new Date(due))}:00`;
         }
+        if (detail.notice.sourceNoticeId) await loadSource(detail.notice.sourceNoticeId);
       } else {
-        skipped += 1;
+        isSchedule.value = queryText("mode") === "schedule";
+        prefill();
       }
+    } finally {
+      pageLoading.value = false;
     }
-    importOrgResults.value = parsedOrgs;
-    ElMessage.success(`已解析 ${parsedOrgs.length} 个机构${skipped ? `，跳过 ${skipped} 条` : ""}，请勾选后加入汇总`);
-  };
+  }
 
-  const parseOrgLine = async (line: string) => {
-    let cells = line
-      .split(/\t|,|，|;|；/)
-      .map((item) => item.trim())
-      .filter(Boolean);
-    if (cells.length === 1) {
-      cells = line.split(/\s+/).map((item) => item.trim()).filter(Boolean);
+  /** 其他模块（如专用软件漏洞）跳转过来时，用地址参数预填。 */
+  function prefill() {
+    const keys = [
+      "title",
+      "noticeType",
+      "feedbackRequired",
+      "longTermFlag",
+      "deadlineTime",
+      "techAuditRequired",
+    ] as const;
+    for (const key of keys) {
+      const value = queryText(key);
+      if (value) form[key] = value;
     }
-    if (cells.length >= 2) {
-      return {
-        orgCode: cells[0],
-        orgName: cells[1],
-        orgType: cells[2] || "",
-        csrcRegionName: cells[3] || "",
-      };
+    form.content = plainToHtml(queryText("content"));
+  }
+
+  async function recognize(byUser: boolean) {
+    recognizing.value = true;
+    try {
+      const { orgs = [], unmatched = [] } = await recognizeOrgs({ content: form.content });
+      const known = new Set([
+        ...form.targetOrgs.map((org) => org.orgCode),
+        ...excludeTargets.value,
+      ]);
+      const fresh = orgs.filter((org) => !known.has(org.orgCode));
+      form.targetOrgs = [...form.targetOrgs, ...fresh];
+      unmatchedTargets.value = unmatched;
+      showCc.value = false;
+      if (!byUser) return;
+      if (orgs.length || unmatched.length) ElMessage.success(`新加入 ${fresh.length} 家机构`);
+      else ElMessage.info("正文里没有找到“涉及机构：”后面的机构名单");
+    } finally {
+      recognizing.value = false;
     }
-    const keyword = cells[0] || line;
-    const res = await searchOrg({ keyword, roleType: currentRoleType() });
-    return normalizeList(res)[0] || null;
-  };
+  }
 
-  const syncRemindNodes = () => {
-    formModel.remindNodes = selectedRemindNodes.value.join(",");
-  };
+  async function clearForm() {
+    const yes = await ElMessageBox.confirm("清除已配置的全部字段？", "清除表单").then(
+      () => true,
+      () => false,
+    );
+    if (yes) customForm.value = emptyNoticeForm();
+  }
 
-  const openPublish = () => {
-    const message = validateNotice(true);
+  function payload(): NoticePayload {
+    const { noticeId, sourceNoticeId, deadlineTime, urgencyLevel, ...rest } = form;
+    return {
+      ...rest,
+      noticeId: noticeId || undefined,
+      sourceNoticeId: sourceNoticeId || undefined,
+      deadlineTime: deadlineTime || undefined,
+      urgencyLevel: isEmergency.value ? urgencyLevel : undefined,
+      feedbackAuditRequired: feedbackAudit.value,
+      remindNodes: isLongTerm.value ? "" : reminds.value.join(","),
+      customForm:
+        canHaveForm.value && customForm.value.fields.length ? customForm.value : undefined,
+      schedule: isSchedule.value ? { ...schedule } : undefined,
+    };
+  }
+
+  /** 只检查漏填，具体规则由后端判断。 */
+  function problem() {
+    if (!form.title.trim()) return "请填写通报标题";
+    if (isEmergency.value && !form.urgencyLevel) return "请选择预警等级";
+    if (isSchedule.value && !schedule.startDate) return "请选择任务起止日期";
+    if (isSchedule.value && !firstRunDate.value)
+      return "在任务起止日期内没有可执行的时间，请调整定时设置";
+    if (needsFeedback.value && !isLongTerm.value && !form.deadlineTime)
+      return "请选择反馈截止时间，或勾选长期有效";
+    if (form.noticeType === "OTHER" && canHaveForm.value && !customForm.value.fields.length)
+      return "请上传 Excel 模板并确认在线填报表单";
+    if (!form.content) return "请填写通报正文";
+    return form.targetOrgs.length ? "" : "请选择下发对象";
+  }
+
+  async function saveDraft() {
+    if (!form.title.trim()) {
+      ElMessage.warning("请填写通报标题");
+      return;
+    }
+    saving.value = true;
+    try {
+      const result = await saveNoticeDraft(payload());
+      form.noticeId = String(result.noticeId);
+      ElMessage.success(`草稿已保存，编号 ${result.noticeNo}`);
+    } finally {
+      saving.value = false;
+    }
+  }
+
+  async function openConfirm() {
+    const message = problem();
     if (message) {
       ElMessage.warning(message);
       return;
     }
-    publishVisible.value = true;
-  };
+    noAccountOrgs.value = [];
+    confirmVisible.value = true;
+    if (["DATA_QUALITY", "TRADE_RISK"].includes(form.noticeType))
+      noAccountOrgs.value = await queryOrgsWithoutAccount(form.noticeType, form.targetOrgs);
+  }
 
-  const handlePublish = async () => {
-    if (publishLoading.value) {
-      return;
-    }
-    publishLoading.value = true;
+  async function send() {
+    if (sending.value) return;
+    sending.value = true;
     try {
-      const res = await publishNotice(buildNoticePayload());
-      const publishResult = unwrapResponseData(res);
-      const noticeId = publishResult?.noticeId ?? publishResult;
-      formModel.noticeId = typeof noticeId === "string" || typeof noticeId === "number" ? String(noticeId) : formModel.noticeId;
-      publishVisible.value = false;
-      if (publishResult?.warningMessage) {
-        await ElMessageBox.alert(publishResult.warningMessage, "发送提示", { type: "warning" });
+      if (scheduleId.value) {
+        await updateSchedule(scheduleId.value, payload());
+        ElMessage.success("定时任务已保存，从下一次下发开始生效");
       } else {
-        ElMessage.success("通报已发布");
+        const result = await sendNotice(payload());
+        if (result.scheduleId)
+          ElMessage.success(`定时任务已创建，第一次下发时间 ${formatMinute(result.nextRunAt)}`);
+        else
+          ElMessage.success(
+            result.noticeStatus === "PENDING_AUDIT" ? "已提交科技司审核" : "通报已下发",
+          );
       }
-      await closeCurrentAndReturn();
+      confirmVisible.value = false;
+      await back();
     } finally {
-      publishLoading.value = false;
+      sending.value = false;
     }
-  };
+  }
 
-  const buildNoticePayload = () => {
-    syncRemindNodes();
-    const targetOrgs = formModel.targetOrgs.map((org) => ({
-      orgCode: org.orgCode,
-      orgName: org.orgName,
-      orgType: org.orgType || "",
-      csrcRegionName: org.csrcRegionName || "",
-    }));
-    return {
-      ...formModel,
-      customForm: formModel.noticeType === "OTHER" ? customForm.value : undefined,
-      feedbackRequired: formModel.noticeType === "OTHER" ? "REQUIRED" : formModel.feedbackRequired,
-      targetOrgs,
-      ccTargets: [...formModel.ccTargets],
-      targetScopeDesc: resolveTargetScopeDesc(),
-      publisherRoleType: currentRoleType(),
-      publisherAgencyCode: currentOrgCode(),
-      publisherAgencyName: currentOrgName(),
-      customRemindValue: formModel.customRemindValue ? Number(formModel.customRemindValue) : undefined,
-      deadlineTime: isLongTerm.value ? undefined : formatDeadlineTime(formModel.deadlineTime),
-    };
-  };
-
-  const resolveTargetScopeDesc = () => {
-    const groupNames = Array.from(new Set(selectedGroupRows.value.map((group) => String(group.groupName || "").trim()).filter(Boolean)));
-    if (groupNames.length) {
-      return groupNames.join("、");
-    }
-    return formModel.targetOrgs.length ? "自定义" : "";
-  };
-
-  const formatDeadlineTime = (value: string) => {
-    const deadline = String(value || "").trim();
-    if (!deadline) {
-      return undefined;
-    }
-    return deadline.length <= 10 ? `${deadline} 23:59:59` : deadline;
-  };
-
-  const normalizeCcTargetNames = (value: any) => {
-    const values = Array.isArray(value)
-      ? value
-      : String(value || "").split(/,|，|;|；|\n/);
-    return Array.from(new Set(values
-      .map((item: any) => String(item?.ccTargetName ?? item?.orgName ?? item?.institutionName ?? item?.name ?? item?.label ?? item?.value ?? item ?? "").trim())
-      .filter(Boolean)));
-  };
-
-  const loadCcTargetOptions = async () => {
-    try {
-      const res = await searchRegulatorCcInfo();
-      const payload = unwrapResponseData(res);
-      const rows = Array.isArray(payload)
-        ? payload
-        : payload?.data || payload?.list || payload?.records || payload?.rows || [];
-      ccTargetOptions.value = normalizeCcTargetNames(rows).map((name) => ({ label: name, value: name }));
-    } catch (error) {
-      ccTargetOptions.value = [];
-      console.error("获取抄送机构失败:", error);
-    }
-  };
-
-  const validateNotice = (forPublish: boolean) => {
-    if (!String(formModel.title || "").trim()) {
-      return "请输入通报标题";
-    }
-    if (!String(formModel.noticeType || "").trim()) {
-      return "请选择通报类型";
-    }
-    if (!String(formModel.urgencyLevel || "").trim()) {
-      return "请选择紧急程度";
-    }
-    if (formModel.noticeType === "OTHER") {
-      if (formLoading.value) return "正在解析填报模板，请稍后再试";
-      const fields = customForm.value.fields;
-      if (!fields.length || fields.some(f => !f.label.trim())) return "请至少配置一个字段，并填写每个字段的名称";
-      if (new Set(fields.map(f => f.label.trim())).size !== fields.length) return "填报项名称不能重复";
-    }
-    if (formModel.noticeType !== "OTHER" && !String(formModel.feedbackRequired || "").trim()) {
-      return "请选择反馈要求";
-    }
-    if (forPublish && !formModel.targetOrgs.length) {
-      return "请至少选择一个下发机构";
-    }
-    if (!isLongTerm.value) {
-      if (forPublish && !formModel.deadlineTime) {
-        return "请选择反馈截止时间或勾选长期有效";
-      }
-      if (formModel.deadlineTime) {
-        const deadlineText = String(formModel.deadlineTime);
-        const deadline = new Date(`${deadlineText}${deadlineText.length <= 10 ? " 23:59:59" : ""}`.replace(/-/g, "/"));
-        if (Number.isNaN(deadline.getTime())) {
-          return "反馈截止时间格式不正确";
-        }
-        if (deadline.getTime() <= Date.now()) {
-          return "反馈截止时间必须晚于当前时间";
-        }
-      }
-    }
-    return "";
-  };
-
-  const loadDetail = async (noticeId: string) => {
-    const res = await getRegulatorDetail(noticeId);
-    const detail = unwrapResponseData(res);
-    if (detail.notice) {
-      Object.assign(formModel, detail.notice);
-      customForm.value = detail.notice.customFormJson ? JSON.parse(detail.notice.customFormJson) : emptyNoticeForm();
-      formModel.ccTargets = normalizeCcTargetNames(formModel.ccTargets);
-      formModel.deadlineTime = formModel.deadlineTime ? String(formModel.deadlineTime).slice(0, 10) : "";
-      formModel.targetOrgs = (detail.receipts || []).map((item) => ({
-        orgCode: item.orgCode,
-        orgName: item.orgName,
-        orgType: item.orgType,
-        csrcRegionName: item.csrcRegionName || "",
-      }));
-      refreshTargetTable();
-      formModel.attachments = detail.noticeAttachments || [];
-      selectedRemindNodes.value = formModel.remindNodes ? formModel.remindNodes.split(",").filter(Boolean) : [];
-    }
-  };
-
-  const restoreCopiedTargetSelection = async () => {
-    const scopeDesc = String(formModel.targetScopeDesc || "").trim();
-    const groupNames = scopeDesc === "自定义"
-      ? []
-      : scopeDesc.split(/[、,，;；]/).map((name) => name.trim()).filter(Boolean);
-
-    if (!groupNames.length) {
-      targetTab.value = "search";
-      orgSearchResults.value = formModel.targetOrgs.map((org) => ({ ...org }));
-      return;
-    }
-
-    const res = await queryGroupPage({ pageNum: 1, pageSize: 5000 });
-    const allGroups = normalizePageResult(res).rows;
-    const groupNameSet = new Set(groupNames);
-    const matchedGroups = allGroups.filter((group) => groupNameSet.has(String(group.groupName || "").trim()));
-    if (!matchedGroups.length) {
-      targetTab.value = "search";
-      orgSearchResults.value = formModel.targetOrgs.map((org) => ({ ...org }));
-      return;
-    }
-
-    targetTab.value = "group";
-    selectedGroupRows.value = matchedGroups;
-    selectedGroupIds.value = matchedGroups.map((group) => group.groupId);
-    await Promise.all(matchedGroups.map(async (group) => {
-      const detailRes = await getGroupDetail(group.groupId);
-      const detail = unwrapResponseData(detailRes);
-      selectedGroupOrgCodes.set(group.groupId, new Set((detail.orgs || []).map((org) => org.orgCode).filter(Boolean)));
-    }));
-  };
-
-  const resetNoticeForm = () => {
-    customForm.value = emptyNoticeForm();
-    Object.assign(formModel, {
-      ...initialFormModel,
-      ccTargets: [],
-      targetOrgs: [],
-      attachments: [],
-    });
-    refreshTargetTable();
-    selectedGroupIds.value = [];
-    selectedGroupRows.value = [];
-    selectedGroupOrgCodes.clear();
-    selectedRemindNodes.value = ["D7", "D3", "D1"];
-    orgSearchResults.value = [];
-    importOrgResults.value = [];
-    orgKeyword.value = "";
-    pasteText.value = "";
-  };
-
-  const routeQueryText = (key: string) => {
-    const value = route.query[key];
-    if (Array.isArray(value)) {
-      return String(value[0] ?? "");
-    }
-    return value == null ? "" : String(value);
-  };
-
-  /** 从其他模块跳转时，允许通过 query 预填新建通报字段。 */
-  const applyRoutePrefill = () => {
-    const title = routeQueryText("title");
-    if (title) formModel.title = title;
-    const noticeType = routeQueryText("noticeType");
-    if (noticeType) formModel.noticeType = noticeType;
-    const urgencyLevel = routeQueryText("urgencyLevel");
-    if (urgencyLevel) formModel.urgencyLevel = urgencyLevel;
-    const feedbackRequired = routeQueryText("feedbackRequired");
-    if (feedbackRequired) formModel.feedbackRequired = feedbackRequired;
-    const longTermFlag = routeQueryText("longTermFlag");
-    if (longTermFlag) formModel.longTermFlag = longTermFlag;
-    const deadlineTime = routeQueryText("deadlineTime");
-    if (deadlineTime) formModel.deadlineTime = deadlineTime;
-    const techAuditRequired = routeQueryText("techAuditRequired");
-    if (techAuditRequired) formModel.techAuditRequired = techAuditRequired;
-    const content = routeQueryText("content");
-    if (content) formModel.content = content;
-  };
-
-  const closeCurrentAndReturn = async () => {
-    const currentTab = getCurrentTab();
-    const returnPath = String(route.query.returnPath || "/warning-notice/regulator/List");
-    await router.push(returnPath);
-    if (currentTab) {
-      await close(currentTab);
-    }
-  };
-
-  const goBack = async () => {
-    await closeCurrentAndReturn();
-  };
-
-  const loadRouteDetail = async (showLoading = true) => {
-    if (showLoading) {
-      pageLoading.value = true;
-    }
-    try {
-      resetNoticeForm();
-      applyRoutePrefill();
-      const noticeId = (route.query.noticeId || route.query.copyId) as string;
-      if (noticeId) {
-        await loadDetail(noticeId);
-        if (route.query.copyId) {
-          formModel.noticeId = "";
-          formModel.deadlineTime = initialFormModel.deadlineTime;
-          formModel.longTermFlag = initialFormModel.longTermFlag;
-          await restoreCopiedTargetSelection();
-        }
-      }
-    } finally {
-      if (showLoading) {
-        pageLoading.value = false;
-      }
-    }
-  };
-
-  onMounted(async () => {
-    pageLoading.value = true;
-    try {
-      await Promise.all([loadGroups(), loadCcTargetOptions(), loadRouteDetail(false)]);
-    } finally {
-      pageLoading.value = false;
-    }
-  });
-
-  watch(() => route.fullPath, () => loadRouteDetail());
+  const resetRoute = useRouteLoad(PATH, load);
+  const goBack = useReturn("/warning-notice/regulator/List");
+  async function back() {
+    // 页签缓存还在时，下次进入要重新加载，不留上一条的内容
+    resetRoute();
+    await goBack();
+  }
 </script>
 
 <style lang="scss" scoped>
-  .warning-form {
-    height: 100%;
-    overflow: auto;
-  }
-
-  .wn-form-head {
-    display: flex;
-    align-items: flex-start;
-    justify-content: space-between;
-    gap: 16px;
-    margin-bottom: 14px;
-  }
-
-  .wn-breadcrumb {
-    margin-bottom: 6px;
-    color: #6b7280;
-    font-size: 13px;
-  }
-
-  .wn-form-head h1 {
-    margin: 0;
-    color: #1f2937;
-    font-size: 24px;
-    font-weight: 700;
-  }
-
-  .wn-form-head p {
-    margin: 8px 0 0;
-    color: #5b6b7f;
-    line-height: 22px;
-  }
-
-  .page-actions {
-    display: flex;
-    flex-wrap: wrap;
-    justify-content: flex-end;
-    gap: 8px;
-  }
-
-  .form-layout {
-    display: grid;
-    grid-template-columns: minmax(0, 1fr) 380px;
-    gap: 16px;
-    align-items: start;
-  }
-
-  .form-main,
-  .form-side {
-    display: grid;
-    gap: 14px;
-  }
-
-  .form-side {
-    position: sticky;
-    top: 0;
-  }
-
-  .form-card {
-    border: 1px solid #e5e7eb;
-    border-radius: 6px;
-    background: #fff;
-    padding: 16px;
-  }
-
-  .side-card {
-    padding: 14px;
-  }
-
-  .card-title {
-    display: flex;
-    align-items: center;
-    gap: 8px;
-    margin-bottom: 14px;
-    color: #1f2937;
-    font-size: 16px;
-    font-weight: 700;
-  }
-
-  .title-mark {
-    width: 4px;
-    height: 16px;
-    border-radius: 2px;
-    background: #2454d6;
-  }
+  @import "../styles/notice.scss";
 
   .form-grid {
     display: grid;
     grid-template-columns: repeat(2, minmax(0, 1fr));
-    gap: 16px;
+    gap: 18px 24px;
   }
 
-  .form-item {
-    display: grid;
-    gap: 8px;
+  .field {
     min-width: 0;
+
+    &.wide {
+      grid-column: 1 / -1;
+    }
+
+    > label:first-child {
+      display: block;
+      margin-bottom: 8px;
+      color: #303133;
+    }
+
+    :deep(.el-select),
+    :deep(.el-date-editor) {
+      width: 100%;
+      box-sizing: border-box;
+    }
   }
 
-  .form-item.wide {
-    grid-column: 1 / -1;
-  }
-
-  .form-item label,
-  .special-top label {
-    color: #374151;
-    font-weight: 700;
-  }
-
-  .required {
-    margin-right: 2px;
+  .required::after {
+    margin-left: 3px;
     color: #e5484d;
+    content: "*";
   }
 
-  .field-hint,
-  .panel-note,
-  .empty-note {
-    color: #60758f;
-    font-size: 12px;
-    line-height: 18px;
-  }
-
-  .pill-row {
+  .frequency {
     display: grid;
+    grid-template-columns: auto minmax(80px, 1fr) minmax(70px, 1fr) minmax(100px, 1.2fr);
     gap: 8px;
-  }
-
-  .pill-row.two {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-  }
-
-  .pill-row.four {
-    grid-template-columns: repeat(4, minmax(0, 1fr));
-  }
-
-  .option-pill,
-  .target-tab,
-  .group-item {
-    border: 1px solid #d7deea;
-    border-radius: 6px;
-    background: #fff;
-    color: #374151;
-    cursor: pointer;
-    font-weight: 700;
-  }
-
-  .option-pill {
-    min-height: 38px;
-  }
-
-  .option-pill.active,
-  .target-tab.active,
-  .group-item.active {
-    border-color: #2454d6;
-    background: #eef4ff;
-    color: #2454d6;
-  }
-
-  .deadline-checkbox {
-    margin-top: 2px;
-  }
-
-  .special-top {
-    display: grid;
-    gap: 6px;
-    margin-bottom: 16px;
-  }
-
-  .reminder-grid {
-    align-items: start;
-  }
-
-  .select-list,
-  .group-list,
-  .org-result-list {
-    display: grid;
-    gap: 8px;
-  }
-
-  .select-item {
-    display: flex;
     align-items: center;
-    justify-content: space-between;
-    gap: 8px;
-    min-height: 42px;
-    padding: 10px 12px;
-    border: 1px solid #d7deea;
-    border-radius: 6px;
-    background: #fff;
-    color: #374151;
-    cursor: pointer;
-  }
 
-  .select-item.active {
-    border-color: #2454d6;
-    background: #eef4ff;
-  }
-
-  .select-item input {
-    margin-right: 6px;
-  }
-
-  .tag {
-    display: inline-flex;
-    align-items: center;
-    min-height: 22px;
-    padding: 0 8px;
-    border-radius: 4px;
-    background: #eef4ff;
-    color: #2454d6;
-    font-size: 12px;
-    font-weight: 700;
-    white-space: nowrap;
-  }
-
-  .reminder-combined {
-    grid-column: 1 / -1;
-    min-width: 0;
-  }
-
-  .reminder-controls {
-    display: flex;
-    align-items: center;
-    flex-wrap: nowrap;
-    gap: 8px;
-    min-width: 0;
-  }
-
-  .reminder-controls .custom-remind-row {
-    display: grid;
-    grid-template-columns: 100px 72px 82px;
-    flex: none;
-    gap: 8px;
-    width: auto;
-    margin-bottom: 0;
-  }
-
-  .remind-node-option {
-    display: inline-flex;
-    align-items: center;
-    gap: 5px;
-    color: #606266 !important;
-    cursor: pointer;
-    font-weight: 400 !important;
-    white-space: nowrap;
-  }
-
-  .remind-node-option input {
-    width: 14px;
-    height: 14px;
-    margin: 0;
-    accent-color: #3573f3;
-  }
-
-  .tag.orange {
-    background: #fff5e6;
-    color: #d97706;
-  }
-
-  .tag.gray {
-    background: #f1f5f9;
-    color: #64748b;
-  }
-
-  .tag.green {
-    background: #eaf8ef;
-    color: #20945a;
-  }
-
-  .custom-remind-row {
-    display: grid;
-    grid-template-columns: minmax(0, 1fr) 82px 92px;
-    gap: 8px;
-    width: 100%;
-    min-width: 0;
-    margin-bottom: 10px;
-  }
-
-  .custom-remind-row > *,
-  .custom-remind-row :deep(.el-select),
-  .custom-remind-row :deep(.el-input),
-  .custom-remind-row :deep(.el-input__wrapper) {
-    width: 100% !important;
-    min-width: 0;
-  }
-
-  .custom-remind-content,
-  .notice-content-editor {
-    display: block;
-    width: 100%;
-  }
-
-  .custom-remind-content :deep(textarea) {
-    width: 100% !important;
-    min-height: 112px !important;
-  }
-
-  .notice-content-editor :deep(.el-textarea),
-  .notice-content-editor :deep(textarea) {
-    width: 100% !important;
-  }
-
-  .notice-content-editor :deep(textarea) {
-    min-height: 210px !important;
-    line-height: 22px;
-  }
-
-  .target-tabs {
-    display: grid;
-    grid-template-columns: repeat(3, minmax(0, 1fr));
-    gap: 6px;
-    margin-bottom: 12px;
-  }
-
-  .target-tab {
-    min-height: 34px;
-    font-size: 13px;
-  }
-
-  .tab-panel {
-    display: grid;
-    gap: 10px;
-    margin-bottom: 14px;
-  }
-
-  .group-list {
-    max-height: 210px;
-    overflow: auto;
-  }
-
-  .group-item {
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    gap: 8px;
-    min-height: 40px;
-    padding: 8px 10px;
-    text-align: left;
-  }
-
-  .group-item span {
-    overflow: hidden;
-    text-overflow: ellipsis;
-    white-space: nowrap;
-  }
-
-  .group-item b {
-    color: #2454d6;
-    font-size: 12px;
-    white-space: nowrap;
-  }
-
-  .full-btn {
-    width: 100%;
-  }
-
-  .search-row {
-    display: grid;
-    grid-template-columns: minmax(0, 1fr) 68px;
-    gap: 8px;
-  }
-
-  .org-search-list {
-    max-height: 230px;
-    overflow: auto;
-  }
-
-  .org-search-item {
-    align-items: center;
-  }
-
-  .org-search-item span:first-child {
-    min-width: 0;
-    color: #1f2937;
-    font-weight: 700;
-  }
-
-  .org-search-item small {
-    display: block;
-    margin-top: 4px;
-    color: #64748b;
-    font-weight: 400;
-  }
-
-  .upload-panel {
-    display: flex;
-    flex-direction: column;
-    align-items: center;
-    justify-content: center;
-    gap: 6px;
-    min-height: 118px;
-    width: 100%;
-    padding: 14px;
-    border: 1px dashed #b7c6dd;
-    border-radius: 6px;
-    background: #f8fbff;
-    color: #374151;
-    cursor: pointer;
-    text-align: center;
-  }
-
-  .upload-icon {
-    color: #2454d6;
-    font-size: 24px;
-    line-height: 24px;
-  }
-
-  .upload-image {
-    width: 42px;
-    height: 42px;
-  }
-
-  .button-icon {
-    width: 14px;
-    height: 14px;
-    margin-right: 4px;
-    flex: none;
-  }
-
-  .upload-panel small {
-    color: #64748b;
-    font-size: 12px;
-    line-height: 18px;
-  }
-
-  .paste-box {
-    display: block;
-    width: 100%;
-    margin-top: 0;
-  }
-
-  .paste-box :deep(textarea) {
-    width: 100% !important;
-    min-height: 92px !important;
-  }
-
-  .import-actions {
-    display: grid;
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-    gap: 8px;
-  }
-
-  .selected-head {
-    display: flex;
-    justify-content: space-between;
-    margin: 12px 0 8px;
-    color: #374151;
-    font-weight: 700;
-  }
-
-  .selected-head b,
-  .primary-text {
-    color: #2454d6;
-  }
-
-  .target-table {
-    max-height: 300px;
-    overflow: auto;
-  }
-
-  .file-input {
-    display: none;
-  }
-
-  .preview-card {
-    margin-bottom: 24px;
-  }
-
-  .preview-grid {
-    display: grid;
-    gap: 8px;
-  }
-
-  .preview-grid div {
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    gap: 8px;
-    min-height: 36px;
-    padding: 8px 10px;
-    border-radius: 6px;
-    background: #f8fafc;
-  }
-
-  .preview-grid span {
-    color: #60758f;
-  }
-
-  .preview-grid b {
-    color: #1f2937;
-  }
-
-  .preview-grid .danger {
-    color: #e5484d;
-  }
-
-  @media (max-width: 1180px) {
-    .form-layout {
-      grid-template-columns: 1fr;
-    }
-
-    .form-side {
-      position: static;
+    :deep(.el-input-number) {
+      width: 100%;
     }
   }
 
-  @media (max-width: 760px) {
-
-    .wn-form-head {
-      flex-direction: column;
-    }
-
-    .page-actions {
-      justify-content: flex-start;
-    }
-
-    .form-grid,
-    .pill-row.four,
-    .custom-remind-row {
-      grid-template-columns: 1fr;
-    }
-  }
-
-  /* 页面结构与下发对象区域对齐 notice-management/create-notice */
-
-  .wn-form-head {
-    align-items: center;
-    min-height: 56px;
-    margin-bottom: 10px;
-    padding: 0 20px;
-    background: #fff;
-  }
-
-  .wn-form-head h1 {
-    font-size: 20px;
-    font-weight: 600;
-  }
-
-  .form-layout,
-  .form-main,
-  .form-side {
-    display: contents;
-  }
-
-  .form-card {
-    margin-bottom: 10px;
-    padding: 18px 20px 16px;
-    border: 0;
-    border-radius: 0;
-  }
-
-  .card-title {
-    position: relative;
-    margin-bottom: 14px;
-    padding-left: 10px;
-    color: #303133;
-    font-size: 15px;
-    font-weight: 600;
-  }
-
-  .title-mark {
-    position: absolute;
-    left: 0;
-    top: 3px;
-    width: 3px;
-    height: 14px;
-    border-radius: 0;
-    background: #3573f3;
-  }
-
-  .merged-special {
-    margin-top: 12px;
-    padding-top: 0;
-    border-top: 0;
-  }
-
-  .notice-info-card > .form-grid,
-  .notice-info-card .reminder-grid {
-    column-gap: 38px;
-    row-gap: 12px;
-  }
-
-  .notice-info-card .form-item {
-    display: grid;
-    grid-template-columns: 118px minmax(0, 1fr);
-    align-items: center;
-    gap: 8px;
-  }
-
-  .notice-info-card .form-item > label {
-    justify-self: end;
-    color: #606266;
-    font-weight: 400;
-    white-space: nowrap;
-  }
-
-  .notice-info-card .form-item > .field-hint,
-  .notice-info-card .form-item > .custom-remind-content {
-    grid-column: 2;
-  }
-
-  .notice-info-card .field-hint {
-    margin-top: -3px;
-  }
-
-  .notice-info-card :deep(.el-input),
-  .notice-info-card :deep(.el-select),
-  .notice-info-card :deep(.el-date-editor),
-  .notice-info-card :deep(.kui-select) {
-    width: 100%;
-  }
-
-  .deadline-control {
-    display: flex;
-    align-items: center;
-    gap: 10px;
-    min-width: 0;
-  }
-
-  .deadline-control > :first-child {
-    flex: 1;
-    min-width: 0;
-  }
-
-  .deadline-checkbox {
-    flex: none;
-    margin-top: 0;
-    white-space: nowrap;
-  }
-
-  .attachment-card {
-    position: relative;
-  }
-
-  .attachment-card :deep(.attachment-toolbar) {
-    position: absolute;
-    top: 16px;
-    right: 20px;
-    z-index: 1;
-  }
-
-  .attachment-card :deep(.attachment-grid),
-  .attachment-card :deep(.attachment-empty) {
-    margin-top: 4px;
-  }
-
-  .reminder-grid .select-list {
+  .reminds {
     display: flex;
     flex-wrap: wrap;
-    gap: 18px;
+    gap: 0 30px;
   }
 
-  .reminder-grid .select-item {
-    min-height: 32px;
-    padding: 0;
-    border: 0;
+  .form-hint {
+    margin: -6px 0 12px;
   }
 
-  .target-section {
-    margin-bottom: 0;
-  }
-
-  .target-top {
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    margin-bottom: 14px;
-  }
-
-  .target-search-row {
-    display: flex;
-    align-items: center;
-    justify-content: flex-start;
-    gap: 8px;
-  }
-
-  .target-search-row > span {
-    flex: none;
-  }
-
-  .target-search-row > :deep(.el-input),
-  .target-search-row > :deep(.kui-input) {
-    flex: none;
-    width: 320px;
-  }
-
-  .target-top .card-title {
-    margin-bottom: 0;
-  }
-
-  .target-tabs {
-    display: flex;
-    gap: 0;
-    margin-bottom: 0;
-    overflow: hidden;
-    border-radius: 4px;
-  }
-
-  .target-tab {
-    position: relative;
-    min-height: 28px;
-    padding: 0 16px;
-    margin-left: -1px;
-    border-color: #dcdfe6;
-    border-radius: 0;
-    background: #fff;
-    color: #909399;
-    font-size: 14px;
-    font-weight: 400;
-  }
-
-  .target-tab:first-child {
-    margin-left: 0;
-    border-radius: 4px 0 0 4px;
-  }
-
-  .target-tab:last-child {
-    border-radius: 0 4px 4px 0;
-  }
-
-  .target-tab.active {
-    z-index: 1;
-    border-color: #3573f3;
-    background: #fff;
-    color: #3573f3;
-  }
-
-  .target-body {
+  .receiver-tabs {
     display: grid;
-    grid-template-columns: minmax(0, 1fr) 378px;
-    gap: 22px;
-  }
-
-  .target-main {
-    min-width: 0;
-  }
-
-  .tab-panel {
-    margin-bottom: 0;
-  }
-
-  .pagination-bar {
-    justify-content: flex-end;
-    height: 50px;
-  }
-
-  .selected-summary {
-    min-height: 558px;
-    border: 1px solid #dcdfe6;
-    border-radius: 8px;
-    background: #fff;
-  }
-
-  .selected-head {
-    align-items: center;
-    min-height: 42px;
-    margin: 0;
-    padding: 0 16px;
-    border-bottom: 1px solid #ebeef5;
-    font-weight: 500;
-  }
-
-  .selected-head button,
-  .selected-tag button {
-    padding: 0;
-    border: 0;
-    background: transparent;
-    color: inherit;
-    cursor: pointer;
-    font: inherit;
-  }
-
-  .selected-head button {
-    color: #3573f3;
-  }
-
-  .selected-tags {
-    display: flex;
-    flex-wrap: wrap;
-    align-content: flex-start;
+    grid-template-columns: 1fr 1fr;
     gap: 8px;
-    padding: 16px;
+    margin-bottom: 10px;
+
+    button {
+      height: 34px;
+      border: 1px solid #dfe6f1;
+      border-radius: 4px;
+      background: #f9fbfe;
+      color: #606266;
+      font: inherit;
+      cursor: pointer;
+
+      &.active {
+        border-color: #3573f3;
+        background: #edf4ff;
+        color: #2b5fc4;
+        font-weight: 700;
+      }
+    }
   }
 
-  .selected-tag {
-    display: inline-flex;
-    align-items: center;
-    gap: 6px;
-    min-height: 26px;
-    padding: 0 8px;
-    border-radius: 2px;
-    font-size: 13px;
-  }
-
-  .selected-tag.blue {
-    background: #eaf2ff;
-    color: #3573f3;
-  }
-
-  .selected-tag.green {
-    background: #e7f7ef;
-    color: #24a260;
-  }
-
-  .search-row {
-    grid-template-columns: auto minmax(240px, 420px) 68px;
-    align-items: center;
-    justify-content: start;
-    margin-bottom: 14px;
-  }
-
-  .org-search-list {
-    min-height: 460px;
-    max-height: 510px;
-    padding: 8px;
-    border: 1px solid #ebeef5;
-  }
-
-  .import-paste-grid {
+  .preview {
     display: grid;
     grid-template-columns: repeat(2, minmax(0, 1fr));
-    gap: 16px;
-  }
-
-  .import-paste-grid .upload-panel,
-  .import-paste-grid .paste-box :deep(textarea) {
-    min-height: 220px !important;
-  }
-
-  .import-actions {
-    display: flex;
     gap: 8px;
+    margin: 0;
+
+    > div {
+      padding: 8px 12px;
+      border: 1px solid #e4e9f2;
+      border-radius: 4px;
+      background: #f9fbfe;
+    }
+
+    dt {
+      color: #7b8794;
+      font-size: 12px;
+      line-height: 18px;
+    }
+
+    dd {
+      margin: 0;
+      color: #1f2937;
+      font-weight: 700;
+      line-height: 22px;
+      overflow-wrap: anywhere;
+    }
+  }
+
+  .no-account {
     margin-top: 12px;
+    max-height: 200px;
+    overflow: auto;
   }
 
-  .import-org-table {
-    width: 100%;
-    margin-top: 14px;
-  }
-
-  :deep(.plain-table th.el-table__cell) {
-    height: 38px;
-    padding: 0;
-    background: #f7f7f8;
-    color: #303133;
-    font-weight: 600;
-  }
-
-  :deep(.plain-table .el-table__cell) {
-    padding: 6px 0;
-    border-bottom-color: #e8edf5;
-  }
-
-  @media (max-width: 1100px) {
-    .target-body {
-      grid-template-columns: 1fr;
-    }
-
-    .selected-summary {
-      min-height: 180px;
-    }
-
-    .notice-info-card .form-item {
-      grid-template-columns: 100px minmax(0, 1fr);
+  @media (max-width: 900px) {
+    .form-grid {
+      grid-template-columns: minmax(0, 1fr);
     }
   }
 </style>

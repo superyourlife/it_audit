@@ -7,20 +7,20 @@ import java.time.LocalDateTime;
 @Data
 public class WarnNoticeFeedback {
 
-    private String feedbackId;
     private String receiptId;
-    private String noticeId;
-    private String orgCode;
-    private String orgName;
+    private Integer revision;
     private String disposeConclusion;
-    private LocalDateTime finishTime;
     private String contactName;
     private String contactPhone;
     private String feedbackContent;
+    private String incidentContact;
+    private String incidentTimePlace;
+    private String incidentSummary;
+    private String customRowsJson;
     private String submitUserId;
     private String submitUserName;
-    private String feedBackStatus;
     private LocalDateTime submitTime;
-    private LocalDateTime createdAt;
-    private LocalDateTime updatedAt;
+    /** 提交后的办理状态：REVIEW 或 DONE。 */
+    private String feedBackStatus;
+    private LocalDateTime doneTime;
 }

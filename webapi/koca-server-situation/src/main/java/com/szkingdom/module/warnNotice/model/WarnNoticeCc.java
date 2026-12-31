@@ -9,6 +9,9 @@ public class WarnNoticeCc {
 
     private String ccId;
     private String noticeId;
-    private String ccTargetCode;
+    /** 抄送单位：KJS、ZJJ_辖区或机构编码。 */
+    private String targetCode;
+    private String targetName;
+    private String audience;
     private LocalDateTime createdAt;
 }

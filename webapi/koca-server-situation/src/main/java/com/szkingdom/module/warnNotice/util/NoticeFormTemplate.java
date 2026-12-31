@@ -21,7 +21,6 @@ public final class NoticeFormTemplate {
     }
     public static NoticeForm defaults() {
         NoticeForm form = parse(new ByteArrayInputStream(bytes()), NAME);
-        form.getFields().get(0).setMax("100");
         String[] instructions = {"填写当前有效的立项文件中的项目全称。","按照项目主要服务的业务范围选择类别。",
             "选择填报当日的项目实施阶段。","填写已完成工作量占计划总工作量的比例，填 0 到 100 的数字。",
             "填写项目预计总投入，单位为万元。","填写当前计划的项目完成日期。日期尚未确定时可先留空。"};

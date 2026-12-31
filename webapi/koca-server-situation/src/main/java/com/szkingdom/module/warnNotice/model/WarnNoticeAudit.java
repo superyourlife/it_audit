@@ -16,4 +16,6 @@ public class WarnNoticeAudit {
     private String auditorAgencyCode;
     private String auditorAgencyName;
     private LocalDateTime auditTime;
+    private String auditType;
+    private String receiptId;
 }

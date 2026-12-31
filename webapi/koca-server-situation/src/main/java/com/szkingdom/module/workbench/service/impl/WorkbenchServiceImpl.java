@@ -12,6 +12,7 @@ import com.szkingdom.koca.core.exception.BizException;
 import com.szkingdom.module.dataReport.service.IndicatorDataService;
 import com.szkingdom.module.softwarevulnerability.constant.VulnRoleConstants;
 import com.szkingdom.module.softwarevulnerability.util.VulnContext;
+import com.szkingdom.module.warnNotice.util.WarnNoticeRules;
 import com.szkingdom.module.workbench.constant.WorkbenchConstants;
 import com.szkingdom.module.workbench.service.WarningCardStatuses;
 import com.szkingdom.module.workbench.dao.WorkbenchDao;
@@ -43,6 +44,7 @@ public class WorkbenchServiceImpl implements WorkbenchService {
      */
     private static final List<String> WARNING_NOTICE_TYPES = List.of(
         "NETWORK_RISK",
+        "NETWORK_EMERGENCY",
         "THREAT_INTEL",
         "SOFTWARE_VULN",
         "MINISTRY_NOTICE",
@@ -55,7 +57,8 @@ public class WorkbenchServiceImpl implements WorkbenchService {
      * 通报类型编码与中文名称映射。
      */
     private static final Map<String, String> WARNING_NOTICE_TYPE_NAMES = Map.of(
-        "NETWORK_RISK", "网络安全风险",
+        "NETWORK_RISK", "日常网络安全风险",
+        "NETWORK_EMERGENCY", "网络安全应急指挥",
         "THREAT_INTEL", "威胁情报",
         "SOFTWARE_VULN", "行业专用软件漏洞",
         "MINISTRY_NOTICE", "其他部委通报事项",
@@ -105,12 +108,12 @@ public class WorkbenchServiceImpl implements WorkbenchService {
      */
     @Override
     public List<WorkbenchWarningNoticeTypeSummaryVo> queryWarningNoticeTypeSummary() {
-        // 第一步：根据当前登录角色解析查询范围；机构名称为空表示科技司全量口径。
-        String publisherAgencyName = resolveWarningNoticePublisherAgencyName();
+        // 第一步：根据当前登录角色解析查询范围；为空表示科技司全量口径。
+        String publisherUnit = resolveWarningNoticePublisherUnit();
 
         // 第二步：查询当前范围内的已发布通报类型数量。
         List<WorkbenchWarningNoticeTypeSummaryVo> rows =
-            workbenchDao.selectWarningNoticeTypeSummary(publisherAgencyName, WarningCardStatuses.forCurrentUser());
+            workbenchDao.selectWarningNoticeTypeSummary(publisherUnit, WarningCardStatuses.forCurrentUser());
 
         // 第三步：按固定业务类型顺序组装结果，并补齐没有数据的零值卡片。
         Map<String, Long> countByType = new LinkedHashMap<>();
@@ -209,9 +212,10 @@ public class WorkbenchServiceImpl implements WorkbenchService {
      *
      * @return 证监局辖区名称；科技司或管理员返回 null，表示统计全量
      */
-    private String resolveWarningNoticePublisherAgencyName() {
-        // 通报数据的 publisher_agency_name 使用“上海”“北京”等 idIssAgcy 值。
-        return resolveRegulatorRegion("当前用户无权查看工作台通报统计");
+    private String resolveWarningNoticePublisherUnit() {
+        // 证监局只统计本单位下发的通报。
+        String region = resolveRegulatorRegion("当前用户无权查看工作台通报统计");
+        return region == null ? null : WarnNoticeRules.bureauCode(region);
     }
 
     /**

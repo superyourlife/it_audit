@@ -32,7 +32,7 @@
 | `accountCount` | long | 范围内查询时现存用户总数，包含停用、锁定等状态，不限制创建日期 |
 | `newAccountCount` | long | 上述账号中`create_date`落在期间内的数量 |
 
-通报通过`TSGZ_WARN_RECEIPT`关联`TSGZ_WARN_NOTICE`，按通知的`publish_time`筛选，包含`PUBLISHED`、`COMPLETED`状态；按接收机构过滤，以`notice_id`去重。同一通知发给多个范围内机构仍计一次，重复回执不增加数量。辖区按接收机构的当前辖区过滤，不按发布方过滤。固定补齐现有8种类型的零值；未知历史类型保留原编码及数量。
+通报通过`TSGZ_WARN_RECEIPT`关联`TSGZ_WARN_NOTICE`，按通知的`publish_time`筛选，包含`PUBLISHED`、`COMPLETED`、`ARCHIVED`状态；按接收机构过滤，以`notice_id`去重。同一通知发给多个范围内机构仍计一次，重复回执不增加数量。辖区按接收机构的当前辖区过滤，不按发布方过滤。固定补齐现有10种类型的零值；未知历史类型保留原编码及数量。
 
 账号创建日期与下载时间由KOCA框架以字符串写入，默认格式分别为`yyyyMMdd`、`yyyyMMdd HHmmss`；查询兼容带横线或斜线的日期前缀。审计`operate_date`及通知`publish_time`使用时间参数比较。下载`operator`与审计`operate_user_code`均对应`user_no`，不以用户名或登录代码匹配。
 

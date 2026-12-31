@@ -23,7 +23,8 @@ public class WorkbenchOverviewService {
     private static final StatisticsScope ALL_INSTITUTIONS = new StatisticsScope(false, null, null);
     private static final Map<String, String> TYPES = new LinkedHashMap<>();
     static {
-        TYPES.put("NETWORK_RISK", "网络安全风险");
+        TYPES.put("NETWORK_RISK", "日常网络安全风险");
+        TYPES.put("NETWORK_EMERGENCY", "网络安全应急指挥");
         TYPES.put("THREAT_INTEL", "威胁情报");
         TYPES.put("SOFTWARE_VULN", "行业专用软件漏洞");
         TYPES.put("MINISTRY_NOTICE", "其他部委通报事项");

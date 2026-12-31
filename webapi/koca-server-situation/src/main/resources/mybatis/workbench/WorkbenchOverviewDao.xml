@@ -17,11 +17,12 @@
                (select count(distinct r.org_code) from TSGZ_WARN_RECEIPT r
                 where r.notice_id = n.notice_id and r.read_time is not null) readCount,
                (select count(distinct r.org_code) from TSGZ_WARN_RECEIPT r
-                where r.notice_id = n.notice_id and r.feedback_status in ('SUBMITTED','FORM_REVIEW','FORM_RETURN','FORM_LATE','FORM_PASS')) feedbackCount,
+                where r.notice_id = n.notice_id and r.submit_time is not null) feedbackCount,
                (select count(distinct r.org_code) from TSGZ_WARN_RECEIPT r
-                where r.notice_id = n.notice_id and r.feedback_status in ('OVERDUE','FORM_LATE')) overdueCount
+                where r.notice_id = n.notice_id and r.feedback_status = 'PENDING' and n.notice_status = 'PUBLISHED'
+                  and n.feedback_required = 'REQUIRED' and n.long_term_flag != '1' and n.deadline_time &lt; now()) overdueCount
         from TSGZ_WARN_NOTICE n
-        where n.notice_status in ('PENDING_AUDIT', 'AUDIT_REJECTED', 'PUBLISHED', 'COMPLETED')
+        where n.notice_status in ('PENDING_AUDIT', 'AUDIT_REJECTED', 'PUBLISHED', 'COMPLETED', 'ARCHIVED')
         order by coalesce(n.publish_time, n.updated_at, n.created_at) desc, n.notice_id desc
         limit 4
     </select>

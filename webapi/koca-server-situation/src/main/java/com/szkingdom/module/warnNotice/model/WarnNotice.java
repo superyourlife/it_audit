@@ -35,4 +35,22 @@ public class WarnNotice {
     private String createdUserName;
     private LocalDateTime createdAt;
     private LocalDateTime updatedAt;
+
+    /** 下发单位：KJS、ZZJS、ZJJ_辖区。 */
+    private String publisherUnit;
+    private String feedbackAuditRequired;
+    /** 下发对象、抄送对象名单（WarnNoticeOrgDto 数组）。草稿和待审核时只有名单，实际下发时才生成回执。 */
+    private String targetJson;
+    private String ccJson;
+    /** 草稿上的定时设置（WarnScheduleSetting）。 */
+    private String scheduleJson;
+    private String sourceNoticeId;
+    private String sourceType;
+    private String scheduleId;
+    private Integer deadlineMinutes;
+    private String dataSource;
+    private LocalDateTime completedAt;
+    private LocalDateTime archivedAt;
+    private String archiveType;
+    private String archivedBy;
 }

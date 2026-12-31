@@ -32,22 +32,17 @@ const warningNotice: AppRouteModule[] = [
         meta: { title: "机构分组管理" },
       },
       {
-        path: "/warning-notice/regulator/CarbonCopy",
-        name: "WarningNoticeRegulatorCarbonCopy",
-        component: () => import("/@/projects/warning-notice/regulator/CarbonCopy.vue"),
-        meta: { title: "抄送通报" },
+        path: "/warning-notice/regulator/ScheduleDetail",
+        name: "WarningNoticeScheduleDetail",
+        component: () => import("/@/projects/warning-notice/regulator/ScheduleDetail.vue"),
+        meta: { title: "定时任务详情", hideMenu: true },
       },
       {
-        path: "/warning-notice/workflow/Form",
-        name: "WarningNoticeWorkflowForm",
-        component: () => import("/@/projects/warning-notice/workflow/Form.vue"),
-        meta: {
-          title: "预警通报流程表单",
-          hideMenu: true,
-          hideTab: true,
-          ignoreAuth: true,
-          layout: "fullcontent",
-        },
+        // 抄送查收已并入“我的通报”，保留原地址给已有菜单使用
+        path: "/warning-notice/regulator/CarbonCopy",
+        name: "WarningNoticeRegulatorCarbonCopy",
+        component: () => import("/@/projects/warning-notice/institution/NoticeList.vue"),
+        meta: { title: "通报查收" },
       },
       {
         path: "/warning-notice/institution/NoticeList",

@@ -107,7 +107,7 @@ class OperationStatisticsMapperTest {
     @Test
     void receivedNoticesAreDeduplicatedAcrossInstitutionsAndIncludeCompletedTasks() throws Exception {
         execute("insert into TSGZ_WARN_NOTICE values ('N1','NETWORK_RISK','2026-11-01 00:00:00','PUBLISHED'),"
-            + "('N2','NETWORK_RISK','2026-11-05 00:00:00','COMPLETED'),"
+            + "('N2','NETWORK_RISK','2026-11-05 00:00:00','ARCHIVED'),"
             + "('N3','OTHER','2026-11-06 00:00:00','PUBLISHED'),"
             + "('N4','OTHER','2026-12-01 00:00:00','PUBLISHED'),"
             + "('N5','OTHER','2026-11-06 00:00:00','DRAFT'),"

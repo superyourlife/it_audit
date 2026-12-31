@@ -28,11 +28,11 @@ public interface WorkbenchDao {
     /**
      * 按发布范围统计已发布通报类型。
      *
-     * @param publisherAgencyName 证监局辖区名称；为空时统计科技司全量数据
+     * @param publisherUnit 下发单位（ZJJ_辖区）；为空时统计全量数据
      * @return 各通报类型数量
      */
     List<WorkbenchWarningNoticeTypeSummaryVo> selectWarningNoticeTypeSummary(
-        @Param("publisherAgencyName") String publisherAgencyName, @Param("statuses") List<String> statuses);
+        @Param("publisherUnit") String publisherUnit, @Param("statuses") List<String> statuses);
 
     /**
      * 查询机构档案和关基机构数量。

@@ -112,7 +112,10 @@
             class="warning-card"
           >
             <span class="warning-name">{{ card.label }}</span>
-            <span class="warning-count"><b>{{ card.current }}</b></span>
+            <span class="warning-count"
+              ><b :class="{ todo: card.todo > 0 }">{{ card.todo }}</b
+              ><i>/{{ card.total }}</i></span
+            >
           </div>
         </div>
 
@@ -120,46 +123,44 @@
           <el-table-column prop="noticeNo" label="通报编号" min-width="180" class-name="nowrap-cell" fixed="left"/>
           <el-table-column label="通报标题" min-width="250" show-overflow-tooltip fixed="left">
             <template #default="{ row }">
-              <kui-button type="text" class="title-link" @click="handleWarning(row, 'readonly')">
-                <span v-if="row.lastUrgeTime && !['SUBMITTED', 'PASS'].includes(institutionFeedbackStatus(row.feedbackStatus).value)" class="urge-label">【催办】</span>{{ row.title || "-" }}
+              <kui-button type="text" class="title-link" @click="openWarning(row)">
+                <span v-if="row.lastUrgeTime && canHandle(row)" class="urge-label">【催办】</span>{{ row.title || "-" }}
               </kui-button>
             </template>
           </el-table-column>
           <el-table-column label="通报类型" min-width="180" class-name="nowrap-cell">
+            <template #default="{ row }"
+              ><notice-tag kind="type" :value="receiverNoticeType(row.noticeType)"
+            /></template>
+          </el-table-column>
+          <el-table-column label="预警等级" min-width="100">
+            <template #default="{ row }"
+              ><notice-tag kind="level" :value="row.urgencyLevel"
+            /></template>
+          </el-table-column>
+          <el-table-column label="下发时间" min-width="160">
+            <template #default="{ row }">{{ formatMinute(row.publishTime) }}</template>
+          </el-table-column>
+          <el-table-column label="截止时间" min-width="160">
             <template #default="{ row }">
-              <span :class="['type-tag', noticeTypeClass(row.noticeType)]">{{ optionLabel(institutionNoticeTypeOptions, row.noticeType) }}</span>
+              <span :class="{ overdue: row.feedbackStatus === 'OVERDUE' }">{{ deadlineText(row, formatMinute) }}</span>
             </template>
           </el-table-column>
-          <el-table-column label="紧急程度" min-width="120">
-            <template #default="{ row }">
-              <span :class="['urgency-text', row.urgencyLevel]">{{ optionLabel(urgencyOptions, row.urgencyLevel) }}</span>
-            </template>
+          <el-table-column label="阅读状态" min-width="100">
+            <template #default="{ row }"
+              ><notice-tag kind="read" :value="row.readTime ? 'READ' : 'UNREAD'"
+            /></template>
           </el-table-column>
-          <el-table-column label="下发时间" min-width="180">
-            <template #default="{ row }">{{ formatDateTimeText(row.publishTime) }}</template>
+          <el-table-column label="状态" min-width="110">
+            <template #default="{ row }"
+              ><notice-tag kind="receipt" :value="row.feedbackStatus"
+            /></template>
           </el-table-column>
-          <el-table-column label="截止时间" min-width="180">
+          <el-table-column label="操作" min-width="100" fixed="right">
             <template #default="{ row }">
-              <span :class="{ overdue: row.feedbackStatus === 'OVERDUE' }">{{ formatDateText(row.deadlineTime) }}</span>
-            </template>
-          </el-table-column>
-          <el-table-column label="阅读状态" min-width="120">
-            <template #default="{ row }">
-              <span :class="['read-status', row.readTime ? 'read' : 'unread']">{{ readStatusText(row) }}</span>
-            </template>
-          </el-table-column>
-          <el-table-column label="状态" min-width="120">
-            <template #default="{ row }">
-              <span :class="['status-line', institutionFeedbackStatus(row.feedbackStatus).value]"><i></i>{{ institutionFeedbackStatus(row.feedbackStatus).label }}</span>
-            </template>
-          </el-table-column>
-          <el-table-column label="操作" min-width="150" fixed="right">
-            <template #default="{ row }">
-              <div class="row-actions">
-                <kui-button type="text" class="text-action" @click="handleWarning(row, 'readonly')"><img class="action-icon" :src="detailsIcon" alt="" />查看</kui-button>
-                <kui-button v-if="canForward(row)" type="text" class="text-action" @click="handleWarning(row, 'forward')"><img class="action-icon" :src="forwardIcon" alt="" />转发</kui-button>
-                <kui-button v-if="canProcess(row)" type="text" class="text-action" @click="handleWarning(row, 'edit')"><img class="action-icon" :src="handleIcon" alt="" />处理</kui-button>
-              </div>
+              <kui-button type="text" class="text-action" @click="openWarning(row)">
+                <img class="action-icon" :src="canHandle(row) ? handleIcon : detailsIcon" alt="" />{{ canHandle(row) ? "处理" : "查看" }}
+              </kui-button>
             </template>
           </el-table-column>
         </el-table>
@@ -229,18 +230,25 @@
   import { httpClient } from "@szkingdom.koca/template/utils/http/request";
   import AttachmentList from "/@/projects/warning-notice/components/AttachmentList.vue";
   import detailsIcon from "../../images/details.svg";
-  import forwardIcon from "../../images/submitReview.svg";
   import handleIcon from "../../images/urge.svg";
+  import NoticeTag from "/@/projects/warning-notice/components/NoticeTag.vue";
   import {
     formatDateTimeText,
+    formatMinute,
     normalizePageResult,
     queryInstitutionPage,
     queryInstitutionTypeSummary,
     unwrapResponseData,
   } from "/@/projects/warning-notice/services/api";
-  import { currentOrgCode, isCoreInstitutionUser } from "/@/projects/warning-notice/services/user";
-  import { institutionNoticeTypeOptions, noticeTypeOptions, optionLabel, readStatusOptions, urgencyOptions } from "/@/projects/warning-notice/constants/options";
-  import { canHandleReceipt, institutionFeedbackStatus } from "/@/projects/warning-notice/constants/institutionFeedback";
+  import { currentOrgCode } from "/@/projects/warning-notice/services/user";
+  import {
+    canHandle,
+    deadlineText,
+    institutionNoticeTypeOptions,
+    optionLabel,
+    readStatusOptions,
+    receiverNoticeType,
+  } from "/@/projects/warning-notice/constants/options";
   import {
     getInstitutionWorkNoticeDetail,
     normalizeReportFormOptions,
@@ -273,7 +281,9 @@
   interface WarningCard {
     label: string;
     value: string;
-    current: number;
+    /** 待处理、已逾期、被驳回的数量。 */
+    todo: number;
+    total: number;
   }
 
   const router = useRouter();
@@ -281,7 +291,6 @@
   const activeTab = ref<ActiveTab>("fill");
   const noticeRows = ref<WorkNoticeRow[]>([]);
   const warningRows = ref<any[]>([]);
-  const isCoreInstitution = computed(() => isCoreInstitutionUser());
   const noticeUnreadCount = ref(0);
   const noticeLoading = ref(false);
   const warningLoading = ref(false);
@@ -294,7 +303,7 @@
   const warningPageSize = ref(10);
   const warningTotal = ref(0);
   const pageSizes = [10, 20, 50];
-  const warningTypeSummary = ref<Record<string, number>>({});
+  const warningTypeSummary = ref<Record<string, { todo: number; total: number }>>({});
   const fillOverviewLoading = ref(false);
   const latestReportYear = ref("");
   const fillOverview = reactive<Record<string, any>>({});
@@ -332,10 +341,6 @@
   const reportModeLabels = reactive<Record<string, string>>({});
   const reportModeText = (value: any) => reportModeLabels[String(value || "")] || String(value || "-");
   const fillValue = (value: any) => value === undefined || value === null || value === "" ? "-" : String(value);
-  const formatDateText = (value: any) => {
-    const text = formatDateTimeText(value);
-    return text === "-" ? text : text.slice(0, 10);
-  };
   const fillInfoItems = computed(() => {
     const items = [
       { label: "机构名称:", value: fillValue(fillOverview.orgFullName) },
@@ -370,9 +375,9 @@
   ];
 
   const warningCards = computed<WarningCard[]>(() =>
-    noticeTypeOptions
+    institutionNoticeTypeOptions
       .filter((item) => item.value !== "DATA_QUALITY")
-      .map((item) => ({ ...item, current: warningTypeSummary.value[item.value] ?? 0 })),
+      .map((item) => ({ ...item, ...(warningTypeSummary.value[item.value] ?? { todo: 0, total: 0 }) })),
   );
 
   const loadReportModeLabels = async () => {
@@ -466,16 +471,10 @@
 
   const loadWarningSummary = async () => {
     try {
-      const res = await queryInstitutionTypeSummary({ orgCode: currentOrgCode(),searchType:'workBench' });
-      const payload = unwrapResponseData(res);
-      const rows = Array.isArray(payload) ? payload : normalizePageResult(res).rows;
-      const summary: Record<string, number> = {};
-      rows.forEach((row: any) => {
-        if (row?.noticeType) {
-          summary[row.noticeType] = Number(row.typeCount || 0);
-        }
-      });
-      warningTypeSummary.value = summary;
+      const rows = await queryInstitutionTypeSummary();
+      warningTypeSummary.value = Object.fromEntries(
+        rows.map((row) => [row.noticeType, { todo: row.todoCount, total: row.typeCount }]),
+      );
     } catch {
       warningTypeSummary.value = {};
     }
@@ -485,7 +484,6 @@
     warningLoading.value = true;
     try {
       const res = await queryInstitutionPage({
-        orgCode: currentOrgCode(),
         pageNum: warningCurrentPage.value,
         pageSize: warningPageSize.value,
       });
@@ -588,18 +586,13 @@
     }
   };
 
-  const handleWarning = (row: any, mode: "readonly" | "edit" | "forward" = "edit") => {
+  const openWarning = (row: any) => {
     if (!row?.receiptId) {
       return;
     }
     router.push({
       path: "/warning-notice/institution/Detail",
-      query: {
-        receiptId: row.receiptId,
-        mode,
-        from: "Workbench",
-        returnPath: route.fullPath,
-      },
+      query: { receiptId: row.receiptId, returnPath: route.path },
     });
   };
 
@@ -616,43 +609,19 @@
     };
     return map[value] || "pending";
   };
-  const canForward = (row: any) =>
-    isCoreInstitution.value
-    && row.feedbackStatus === "PENDING"
-    && row.noticeType === "TRADE_RISK";
-  const canProcess = (row: any) => canHandleReceipt(row) && !canForward(row);
-  const readStatusText = (row: any) => optionLabel(readStatusOptions, row.readTime ? "READ" : "UNREAD");
-  const noticeTypeClass = (value = "") => {
-    const map: Record<string, string> = {
-      NETWORK_RISK: "blue",
-      THREAT_INTEL: "orange",
-      SOFTWARE_VULN: "red",
-      MINISTRY_NOTICE: "gray",
-      TRADE_RISK: "purple",
-      APP_SECURITY: "violet",
-      ZERO_REPORT: "green",
-      OTHER: "gray",
-    };
-    return map[value] || "blue";
-  };
-
   watch(activeTab, (tab) => {
     if (tab === "notice" && !noticeRows.value.length) {
       loadNoticeRows();
     }
   });
 
-  watch(() => route.query.refresh, (value) => {
-    if (value) {
-      Promise.all([loadWarningSummary(), loadWarningRows()]);
-    }
-  });
-
+  // 从通报详情返回时刷新数量和状态；首次进入由 onMounted 加载
+  let mounted = false;
   onActivated(() => {
-    if (window.sessionStorage.getItem("warning-notice:refresh-source") === "Workbench") {
-      window.sessionStorage.removeItem("warning-notice:refresh-source");
+    if (mounted) {
       Promise.all([loadWarningSummary(), loadWarningRows()]);
     }
+    mounted = true;
   });
 
   onMounted(loadWorkbench);
@@ -843,18 +812,10 @@
 
   .urge-label,
   .rejected-label,
-  .urgency-text.URGENT,
-  .urgency-text.CRITICAL,
   .overdue {
     color: #e5484d;
   }
 
-  .row-actions {
-    display: flex;
-    align-items: center;
-    gap: 10px;
-    white-space: nowrap;
-  }
 
   .text-action:disabled {
     color: #c0c4cc;
@@ -940,6 +901,14 @@
     font-size: 20px;
     font-weight: 700;
   }
+  .warning-count b.todo {
+    color: #e5484d;
+  }
+  .warning-count i {
+    color: #909399;
+    font-size: 14px;
+    font-style: normal;
+  }
 
   .workbench-table {
     width: calc(100% - 48px);
@@ -1006,84 +975,18 @@
   .audit-status.overdue { --audit-status-color: #9b6bca; --audit-status-dot: #9b6bca; --audit-status-bg: #eee2f8; }
   .audit-status.sealed { --audit-status-color: #606a75; --audit-status-dot: #606a75; --audit-status-bg: #e1e5ea; }
 
-  .type-tag {
-    display: inline-flex;
-    align-items: center;
-    height: 24px;
-    padding: 0 8px;
-    border-radius: 2px;
-    line-height: 24px;
-  }
 
-  .type-tag.blue {
-    background: #e8f0ff;
-    color: #3573f3;
-  }
 
-  .type-tag.red {
-    background: #ffe9e9;
-    color: #d14343;
-  }
 
-  .type-tag.orange {
-    background: #fff2e2;
-    color: #c76a18;
-  }
 
-  .type-tag.purple {
-    background: #efe9ff;
-    color: #7d4ce6;
-  }
 
-  .type-tag.violet {
-    background: #eeeefe;
-    color: #5f63d9;
-  }
 
-  .type-tag.green {
-    background: #e4f6e9;
-    color: #28a464;
-  }
 
-  .type-tag.gray {
-    background: #eef4f8;
-    color: #60758c;
-  }
 
-  .status-line {
-    display: inline-flex;
-    align-items: center;
-    gap: 8px;
-    --status-ring: rgba(96, 102, 112, 0.16);
-    color: #606266;
-  }
 
-  .status-line i {
-    width: 8px;
-    height: 8px;
-    border-radius: 50%;
-    background: currentColor;
-    box-shadow: 0 0 0 3px var(--status-ring);
-  }
 
-  .status-line.PENDING {
-    --status-ring: rgba(201, 133, 18, 0.2);
-    color: #c98512;
-  }
 
-  .status-line.OVERDUE,
-  .status-line.REJECT {
-    --status-ring: rgba(229, 72, 77, 0.18);
-    color: #e5484d;
-  }
 
-  .status-line.SUBMITTED,
-  .status-line.FORWARD,
-  .status-line.PASS,
-  .status-line.COMPLETED {
-    --status-ring: rgba(36, 162, 96, 0.18);
-    color: #24a260;
-  }
 
   .notice-dialog-section {
     padding: 2px 0 8px;

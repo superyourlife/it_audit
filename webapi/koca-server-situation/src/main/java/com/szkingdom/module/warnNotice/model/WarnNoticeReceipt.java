@@ -27,4 +27,6 @@ public class WarnNoticeReceipt {
     private String isForWard;//是否为转发机构
     private LocalDateTime createdAt;
     private LocalDateTime updatedAt;
+    /** 限定可见角色，为空不限。 */
+    private String audience;
 }

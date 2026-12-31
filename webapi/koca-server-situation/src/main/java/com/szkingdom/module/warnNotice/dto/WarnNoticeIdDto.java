@@ -7,6 +7,6 @@ public class WarnNoticeIdDto {
 
     private String noticeId;
     private String receiptId;
-    private String orgCode;
-    private String isForWard;
+    private String opinionId;
+    private String scheduleId;
 }

@@ -61,9 +61,11 @@ public final class SyncRegistry {
         all.add(stream("TSGZ_DATA_REPORT_IMPORT_LOG", "IMPORT_ID", "CONFIRMED_AT").created("CONFIRMED_AT").build());
         all.add(stream("TSGZ_DATA_REPORT_IMPORT_BATCH", "IMPORT_ID", "UPDATED_AT").created("CREATED_AT").build());
 
-        // 预警通报（新版）
+        // 预警通报（新版）。定时任务表 TSGZ_WARN_SCHEDULE 只在证联网使用，不同步
         all.add(stream("TSGZ_WARN_ATTACHMENT", "ATTACHMENT_ID", "CREATED_AT").created("CREATED_AT").fileRef("FILE_ID").build());
         all.add(stream("TSGZ_WARN_CC", "CC_ID", "UPDATED_AT").created("CREATED_AT").build());
+        all.add(stream("TSGZ_WARN_REMIND", "REMIND_ID", "UPDATED_AT").created("CREATED_AT").build());
+        all.add(stream("TSGZ_WARN_OPINION", "OPINION_ID", "UPDATED_AT").created("CREATED_AT").build());
         all.add(stream("TSGZ_WARN_AUDIT", "AUDIT_ID", "AUDIT_TIME").created("AUDIT_TIME").build());
         all.add(stream("TSGZ_WARN_FORM_EVENT", "EVENT_ID", "EVENT_TIME").created("EVENT_TIME").build());
         all.add(stream("TSGZ_WARN_RECEIPT", "RECEIPT_ID", "UPDATED_AT").created("CREATED_AT").build());

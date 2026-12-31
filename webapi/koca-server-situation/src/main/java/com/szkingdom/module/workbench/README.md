@@ -34,12 +34,12 @@ workbench/
 
 `POST /api/workbench/warning-notice/type-summary`
 
-统计 `TSGZ_WARN_NOTICE` 中 `notice_status = 'PUBLISHED'` 的通报，固定返回 8 类卡片数据：
+统计 `TSGZ_WARN_NOTICE` 中 `notice_status = 'PUBLISHED'` 的通报，固定返回 9 类卡片数据：
 
 - 科技司、平台管理员：统计全量已发布通报；
 - 证监局：通过 `IndicatorDataService#getCurrentUserRegionQuery()` 获取辖区，统计
-  `publisher_role_type = '证监局'` 且 `publisher_agency_name` 与辖区精确匹配的通报；
-- 未出现的通报类型补零，未知类型不进入固定 8 类统计。
+  下发单位 `publisher_unit` 为 `ZJJ_辖区` 的通报；
+- 未出现的通报类型补零，未知类型不进入固定 9 类统计。
 
 `POST /api/workbench/technology-asset/summary`
 

@@ -18,7 +18,8 @@ public class OperationStatisticsService {
     private final StatisticsScopeResolver scopeResolver;
     private static final Map<String, String> NOTICE_TYPES = new LinkedHashMap<>();
     static {
-        NOTICE_TYPES.put("NETWORK_RISK", "网络安全风险");
+        NOTICE_TYPES.put("NETWORK_RISK", "日常网络安全风险");
+        NOTICE_TYPES.put("NETWORK_EMERGENCY", "网络安全应急指挥");
         NOTICE_TYPES.put("THREAT_INTEL", "威胁情报");
         NOTICE_TYPES.put("SOFTWARE_VULN", "行业专用软件漏洞");
         NOTICE_TYPES.put("MINISTRY_NOTICE", "其他部委通报事项");

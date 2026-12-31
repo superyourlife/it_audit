@@ -48,9 +48,10 @@ class WorkbenchOverviewTest {
         execute("create table koca_biz_log (log_serial_no varchar(32), api_code varchar(100),"
             + "operate_user_code varchar(32), operate_date timestamp, operate_result varchar(1))");
         execute("create table TSGZ_WARN_NOTICE (notice_id varchar(32), title varchar(200), notice_type varchar(32),"
-            + "notice_status varchar(32), deadline_time timestamp, publish_time timestamp, updated_at timestamp, created_at timestamp)");
+            + "notice_status varchar(32), deadline_time timestamp, publish_time timestamp, updated_at timestamp, created_at timestamp,"
+            + "feedback_required varchar(16) default 'REQUIRED', long_term_flag varchar(1) default '0')");
         execute("create table TSGZ_WARN_RECEIPT (notice_id varchar(32), org_code varchar(32), read_time timestamp,"
-            + "feedback_status varchar(32), is_forward varchar(1))");
+            + "feedback_status varchar(32), submit_time timestamp)");
         execute("create table TSGZ_NOTICE_INFO (notice_id varchar(32), title varchar(200), start_time timestamp,"
             + "deadline_time timestamp, notice_status varchar(32), notice_type varchar(32), created_at timestamp)");
         execute("insert into koca_org_info_base values ('A','上海证监局'),('B','北京证监局')");
@@ -74,15 +75,15 @@ class WorkbenchOverviewTest {
         for (int i = 1; i <= 6; i++) {
             String status = switch (i) { case 1 -> "PENDING_AUDIT"; case 2 -> "AUDIT_REJECTED";
                 case 3 -> "COMPLETED"; default -> "PUBLISHED"; };
-            execute("insert into TSGZ_WARN_NOTICE values ('N" + i + "','标题" + i + "','"
+            execute("insert into TSGZ_WARN_NOTICE(notice_id,title,notice_type,notice_status,deadline_time,publish_time,updated_at,created_at) values ('N" + i + "','标题" + i + "','"
                 + (i == 6 ? "OTHER" : "NETWORK_RISK") + "','" + status
-                + "',null,null,'2026-11-0" + i + " 10:00:00','2026-11-01 00:00:00')");
+                + "','2026-11-02 00:00:00',null,'2026-11-0" + i + " 10:00:00','2026-11-01 00:00:00')");
         }
-        execute("insert into TSGZ_WARN_RECEIPT values ('N6','A',now(),'SUBMITTED','0'),"
-            + "('N6','B',now(),'SUBMITTED','1'),('N6','B',now(),'SUBMITTED','1'),"
-            + "('N6','C',null,'OVERDUE','1'),('N6','D',now(),'PASS','1')");
+        execute("insert into TSGZ_WARN_RECEIPT values ('N6','A',now(),'DONE',now()),"
+            + "('N6','B',now(),'REVIEW',now()),('N6','B',now(),'REVIEW',now()),"
+            + "('N6','C',null,'PENDING',null),('N6','D',now(),'PENDING',null)");
         var result = service.warnings();
-        assertEquals(8, result.getCategories().size());
+        assertEquals(9, result.getCategories().size());
         assertTrue(result.getCategories().stream().allMatch(c -> c.getTotal() == 3));
         assertEquals(2, result.getCategories().stream().filter(c -> "NETWORK_RISK".equals(c.getNoticeType()))
             .findFirst().orElseThrow().getCount());
@@ -92,7 +93,7 @@ class WorkbenchOverviewTest {
         assertEquals(4, latest.getTargetOrgCount());
         assertEquals(3, latest.getReadCount());
         assertEquals(2, latest.getFeedbackCount());
-        assertEquals(1, latest.getOverdueCount());
+        assertEquals(2, latest.getOverdueCount());
         // 分类统计不依赖回执展开；同通知重复/转发回执不增加通知数量。
         assertEquals(1, result.getCategories().stream().filter(c -> "OTHER".equals(c.getNoticeType()))
             .findFirst().orElseThrow().getCount());
@@ -100,7 +101,7 @@ class WorkbenchOverviewTest {
 
     @Test
     void pendingRejectedAndDataQualityAreExcludedFromCards() throws Exception {
-        execute("insert into TSGZ_WARN_NOTICE values ('N1','待审核','MINISTRY_NOTICE','PENDING_AUDIT',null,null,null,now()),"
+        execute("insert into TSGZ_WARN_NOTICE(notice_id,title,notice_type,notice_status,deadline_time,publish_time,updated_at,created_at) values ('N1','待审核','MINISTRY_NOTICE','PENDING_AUDIT',null,null,null,now()),"
             + "('N2','被驳回','MINISTRY_NOTICE','AUDIT_REJECTED',null,null,null,now()),"
             + "('N3','数据质量','DATA_QUALITY','PUBLISHED',null,null,null,now())");
         var result = service.warnings();
@@ -112,7 +113,7 @@ class WorkbenchOverviewTest {
 
         var role = AuthContextHolder.getPrincipal().getAuthRoles().iterator().next();
         when(role.getRoleName()).thenReturn("科技司");
-        execute("insert into TSGZ_WARN_NOTICE values ('N4','已发布','MINISTRY_NOTICE','PUBLISHED',null,null,null,now()),"
+        execute("insert into TSGZ_WARN_NOTICE(notice_id,title,notice_type,notice_status,deadline_time,publish_time,updated_at,created_at) values ('N4','已发布','MINISTRY_NOTICE','PUBLISHED',null,null,null,now()),"
             + "('N5','已完成','MINISTRY_NOTICE','COMPLETED',null,null,null,now()),"
             + "('N6','数据质量待审核','DATA_QUALITY','PENDING_AUDIT',null,null,null,now())");
         var tech = service.warnings();

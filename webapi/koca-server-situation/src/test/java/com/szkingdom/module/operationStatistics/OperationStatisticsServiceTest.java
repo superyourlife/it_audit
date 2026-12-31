@@ -140,7 +140,7 @@ class OperationStatisticsServiceTest {
         assertEquals(3, result.getNewAccountCount());
         assertEquals(7, result.getFileInteractionCount());
         assertEquals(new BigDecimal("0.00"), result.getAverageVisitMinutes());
-        assertEquals(10, result.getWarningNoticeCounts().size());
+        assertEquals(11, result.getWarningNoticeCounts().size());
         assertEquals(4, result.getWarningNoticeCounts().stream().mapToLong(r -> r.getCount()).sum());
     }
 

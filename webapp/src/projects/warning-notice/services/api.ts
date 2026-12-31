@@ -1,19 +1,24 @@
 import ApiList from "./url.config";
-import type { NoticeForm, FormRow } from "../custom-form/types";
+import type { NoticeForm } from "../custom-form/types";
+import type {
+  FeedbackPayload,
+  NoticePayload,
+  Org,
+  OrgGroup,
+  Profile,
+  Remind,
+  Summary,
+} from "../types";
 import { httpClient } from "@szkingdom.koca/template/utils";
 
-export async function loadDefaultForm(): Promise<NoticeForm> { return unwrapResponseData(await httpClient.post(ApiList.formDefault, {})); }
-export function downloadFormTemplate() { return httpClient.post(ApiList.formDownload, {}, { downloadFile: true }); }
+export function downloadFormTemplate() {
+  return httpClient.post(ApiList.formDownload, {}, { downloadFile: true });
+}
+
 export async function parseFormTemplate(file: File): Promise<NoticeForm> {
   const body = new FormData();
   body.append("file", file);
   return unwrapResponseData(await httpClient.post(ApiList.formParse, body, { headers: { contentType: false, processData: false } }));
-}
-export function saveFormRows(receiptId: string, revision: number, rows: FormRow[], submit: boolean) {
-  return post(submit ? ApiList.formSubmit : ApiList.formDraft, { receiptId, revision, rows });
-}
-export function reviewForm(receiptId: string, revision: number, decision: string, opinion: string) {
-  return post(ApiList.formReview, { receiptId, revision, decision, opinion });
 }
 
 function post<T = any>(url: string, data: Record<string, any> = {}) {
@@ -115,49 +120,93 @@ function hasPageShape(value: any) {
     || value?.totalCount !== undefined;
 }
 
-export function queryRegulatorPage(params) {
-  return post(ApiList.regulatorPage, params);
+/** 精确到分钟，用于列表和详情里的时间。 */
+export function formatMinute(value: any) {
+  const text = formatDateTimeText(value);
+  return text === "-" ? "--" : text.slice(0, 16);
 }
 
-export function searchRegulatorCcInfo(params: Record<string, any> = {}) {
-  return get(ApiList.regulatorCcInfoSearch, params);
+async function load<T>(url: string, data: Record<string, any> = {}): Promise<T> {
+  return unwrapResponseData(await post(url, data)) as T;
 }
 
-export function queryRegulatorCcList(params: Record<string, any>) {
-  return post(ApiList.regulatorCcList, params);
+/** 列表接口，结果为空时返回空数组。 */
+async function loadList<T>(url: string, data: Record<string, any> = {}): Promise<T[]> {
+  return normalizePageResult(await post(url, data)).rows as T[];
 }
 
-export function getRegulatorCcDetail(noticeId: string) {
-  return post(ApiList.regulatorCcDetail, { noticeId });
+async function loadPage<T = any>(url: string, params: Record<string, any>) {
+  return normalizePageResult(await post(url, params)) as { rows: T[]; total: number };
 }
 
-export function publishNotice(params) {
-  return post(ApiList.publish, params);
+export const getProfile = () => load<Profile>(ApiList.profile);
+
+// ===== 监管端 =====
+
+export const queryNoticePage = (params: Record<string, any>) => loadPage(ApiList.regulatorPage, params);
+export const saveNoticeDraft = (data: NoticePayload) => load<any>(ApiList.saveDraft, data);
+export const deleteNoticeDraft = (noticeId: string) => post(ApiList.deleteDraft, { noticeId });
+export const sendNotice = (data: NoticePayload) => load<any>(ApiList.send, data);
+export const queryOrgsWithoutAccount = (noticeType: string, targetOrgs: Org[]) =>
+  loadList<string>(ApiList.orgsWithoutAccount, { noticeType, targetOrgs });
+export const recognizeOrgs = (data: { content?: string; names?: string[] }) =>
+  load<{ orgs: Org[]; unmatched: string[] }>(ApiList.recognizeOrgs, data);
+export const queryDefaultGroups = () => loadList<OrgGroup>(ApiList.defaultGroups);
+export const auditNotice = (noticeId: string, auditResult: string, auditOpinion: string) =>
+  post(ApiList.audit, { noticeId, auditResult, auditOpinion });
+export const getNoticeDetail = (noticeId: string) => load<any>(ApiList.regulatorDetail, { noticeId });
+export const exportNotice = (noticeId: string) =>
+  httpClient.post(ApiList.regulatorDetailExport, { noticeId }, { downloadFile: true });
+export const queryReceipts = (params: Record<string, any>) => loadPage(ApiList.receiptList, params);
+export const getFeedbackDetail = (receiptId: string) => load<any>(ApiList.feedbackDetail, { receiptId });
+export const reviewFeedback = (data: {
+  noticeId: string;
+  receiptIds: string[];
+  auditResult: string;
+  auditOpinion: string;
+  receivers: string[];
+}) => post(ApiList.review, data);
+export const urgeNotice = (noticeId: string, receiptIds: string[] = []) =>
+  load<number>(ApiList.urge, { noticeId, receiptIds });
+export const previewWithdraw = (noticeId: string) =>
+  load<{ childCount: number; orgCount: number; feedbackCount: number }>(ApiList.withdrawPreview, { noticeId });
+export const withdrawNotice = (noticeId: string) => post(ApiList.withdraw, { noticeId });
+export const archiveNotice = (noticeId: string) => post(ApiList.archive, { noticeId });
+
+/** 已经收到过这些通报的单位编码，再次下发和转发时不能重复选择。 */
+export async function querySentOrgCodes(noticeIds: string[]) {
+  const pages = await Promise.all(
+    noticeIds.map((noticeId) => queryReceipts({ noticeId, pageNum: 1, pageSize: 5000 })),
+  );
+  return pages.flatMap((page) => page.rows.map((row) => String(row.orgCode)));
 }
 
-export function getRegulatorDetail(noticeId: string) {
-  return post(ApiList.regulatorDetail, { noticeId });
-}
+// ===== 定时任务 =====
 
-export function exportRegulatorDetail(noticeId: string, isForWard: 0 | 1) {
-  return httpClient.post(ApiList.regulatorDetailExport, { noticeId, isForWard }, { downloadFile: true });
-}
+export const querySchedulePage = (params: Record<string, any>) => loadPage(ApiList.schedulePage, params);
+export const getScheduleDetail = (scheduleId: string) => load<any>(ApiList.scheduleDetail, { scheduleId });
+export const updateSchedule = (scheduleId: string, notice: NoticePayload) =>
+  post(ApiList.scheduleUpdate, { scheduleId, notice });
+export const terminateSchedule = (scheduleId: string) => post(ApiList.scheduleTerminate, { scheduleId });
 
-export function getRegulatorFeedbackDetail(receiptId: string) {
-  return post(ApiList.regulatorFeedbackDetail, { receiptId });
-}
+// ===== 接收方：机构、证监局 =====
 
-export function queryRegulatorReceipts(params) {
-  return post(ApiList.regulatorReceiptList, params);
-}
+export const queryInstitutionPage = (params: Record<string, any>) => post(ApiList.institutionPage, params);
+export const queryInstitutionSummary = () => load<Summary>(ApiList.institutionSummary);
+export const queryInstitutionTypeSummary = () =>
+  loadList<{ noticeType: string; typeCount: number; todoCount: number }>(ApiList.institutionTypeSummary);
+export const queryReminds = () => loadList<Remind>(ApiList.institutionReminds);
+export const getInstitutionDetail = (receiptId: string) => load<any>(ApiList.institutionDetail, { receiptId });
+export const saveFeedbackDraft = (data: FeedbackPayload) => post(ApiList.feedbackDraft, data);
+export const submitFeedback = (data: FeedbackPayload) => post(ApiList.feedbackSubmit, data);
+export const forwardNotice = (noticeId: string, targetOrgs: Org[]) =>
+  load<any>(ApiList.forward, { noticeId, targetOrgs });
+export const queryCcPage = (params: Record<string, any>) => loadPage(ApiList.ccPage, params);
+export const getCcDetail = (noticeId: string) => load<any>(ApiList.ccDetail, { noticeId });
+export const queryOpinionPage = (params: Record<string, any>) => loadPage(ApiList.opinionPage, params);
+export const getOpinionDetail = (opinionId: string) => load<any>(ApiList.opinionDetail, { opinionId });
 
-export function urgeNotice(params) {
-  return post(ApiList.urge, params);
-}
-
-export function submitAudit(params) {
-  return post(ApiList.submitAudit, params);
-}
+// ===== 机构分组、机构搜索 =====
 
 export function queryGroupPage(params) {
   return post(ApiList.groupPage, params);
@@ -177,46 +226,6 @@ export function deleteGroup(groupId: string) {
 
 export function downloadGroupImportTemplate() {
   return get(ApiList.groupImportTemplate, {}, { downloadFile: true });
-}
-
-export function queryInstitutionPage(params) {
-  return post(ApiList.institutionPage, params);
-}
-
-export function queryInstitutionTypeSummary(params) {
-  return post(ApiList.institutionTypeSummary, params);
-}
-
-export function getInstitutionDetail(receiptId: string, orgCode = "") {
-  return post(ApiList.institutionDetail, { receiptId, orgCode });
-}
-
-export function submitFeedback(params) {
-  return post(ApiList.submitFeedback, params);
-}
-
-export function submitInstitutionAudit(params: {
-  noticeId: string;
-  orgCode: string;
-  auditResult: string;
-  auditOpinion: string;
-}) {
-  return post(ApiList.institutionAudit, params);
-}
-
-export function forwardInstitutionNotice(params: {
-  noticeId: string;
-  orgCode: string;
-  orgName: string;
-  orgType: string;
-  targetOrgs: Array<Record<string, any>>;
-  csrcRegionName: string;
-}) {
-  return post(ApiList.institutionForward, params);
-}
-
-export function queryFeedbackHistory(params) {
-  return post(ApiList.institutionPage, { ...params, feedbackStatus: "SUBMITTED" });
 }
 
 export function searchOrg(params) {
