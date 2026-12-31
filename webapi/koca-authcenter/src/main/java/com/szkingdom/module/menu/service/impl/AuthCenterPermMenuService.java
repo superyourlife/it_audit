@@ -5,6 +5,9 @@ import com.szkingdom.koca.admin.parameter.util.tree.TreeUtils;
 import com.szkingdom.koca.admin.parameter.vo.response.SysMenuResultVo;
 import com.szkingdom.koca.admin.permission.service.impl.PermMenuServiceImpl;
 import com.szkingdom.koca.admin.permission.vo.response.UserMenuResultVo;
+import com.szkingdom.koca.admin.user.constant.UserConstant;
+import com.szkingdom.koca.auth.bean.TrustedPrincipal;
+import com.szkingdom.koca.auth.context.AuthContextHolder;
 import org.springframework.stereotype.Service;
 
 import java.util.ArrayList;
@@ -15,6 +18,19 @@ import java.util.Map;
 /** 登录菜单与系统菜单管理共用组树和排序逻辑，权限过滤仍由 KOCA 处理。 */
 @Service("permMenuService")
 public class AuthCenterPermMenuService extends PermMenuServiceImpl {
+
+    @Override
+    public List<UserMenuResultVo> queryMenuByAuth(
+            List<String> menuIds,
+            String terminalType,
+            String isLoginMenuQuery) {
+        TrustedPrincipal principal = AuthContextHolder.getPrincipal();
+        if (principal != null
+                && !UserConstant.USER_STATUS_NORMAL.equals(principal.getUserStatus())) {
+            return new ArrayList<>();
+        }
+        return super.queryMenuByAuth(menuIds, terminalType, isLoginMenuQuery);
+    }
 
     @Override
     public List<UserMenuResultVo> generateSysMenuResultVo(List<SysMenu> sysMenuList) {
