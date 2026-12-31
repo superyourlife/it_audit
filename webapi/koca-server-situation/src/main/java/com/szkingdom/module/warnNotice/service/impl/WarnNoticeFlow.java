@@ -421,6 +421,7 @@ public class WarnNoticeFlow {
     /** 华清推送的预警信息存为中证技术的草稿，每推一次新建一条；下发对象在编辑时从正文识别。 */
     @Transactional(rollbackFor = Exception.class, isolation = Isolation.READ_COMMITTED)
     public WarnNotice receiveHuaqing(HuaqingNoticeDto request) {
+        access.requireMainSite("华清推送");
         if (request == null) throw NoticeForm.error("请求内容不能为空");
         String title = requireText(request.getTitle(), "title 不能为空"), name = requireText(request.getNoticeType(), "noticeType 不能为空");
         if (title.length() > 200) throw NoticeForm.error("title 不能超过 200 字");

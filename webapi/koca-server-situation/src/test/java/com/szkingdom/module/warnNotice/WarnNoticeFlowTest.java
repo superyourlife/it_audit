@@ -627,6 +627,7 @@ class WarnNoticeFlowTest extends WarnNoticeTestBase {
         fails("证联网", () -> flow.withdraw(id));
         fails("证联网", () -> flow.archive(id));
         fails("证联网", () -> flow.forward(new WarnNoticeForwardDto()));
+        fails("证联网", () -> flow.receiveHuaqing(new HuaqingNoticeDto()));
         WarnNoticeSendDto q = notice("NETWORK_RISK", "ZQ1");
         q.setSchedule(new WarnScheduleSetting());
         fails("证联网", () -> service.send(q));

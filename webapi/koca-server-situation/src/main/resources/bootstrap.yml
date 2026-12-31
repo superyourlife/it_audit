@@ -64,7 +64,6 @@ work-notice:
 warn-notice:
   # 预警通报维护任务：判断完成、满30天归档、定时下发、到期提醒，默认每分钟执行；双网部署时只在证联网生效
   maintain-cron: "20 * * * * ?"
-  # 华清推送接口的签名密钥 warn-notice.huaqing.sign-key 在证联网的配置中心配置，不配则接口不开放
 
 # 互联网部署启用；同一集群各节点从部署密钥配置取得同一把 SM2 私钥。
 data-report:
