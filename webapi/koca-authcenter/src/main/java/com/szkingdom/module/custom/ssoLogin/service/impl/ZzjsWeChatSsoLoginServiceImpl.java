@@ -1,5 +1,6 @@
 package com.szkingdom.module.custom.ssoLogin.service.impl;
 
+import com.szkingdom.koca.admin.user.constant.UserConstant;
 import com.szkingdom.koca.admin.user.dao.UserOrgInfoDao;
 import com.szkingdom.koca.admin.user.service.UserInfoService;
 import com.szkingdom.koca.admin.user.util.TrustedPrincipalCovertUtils;
@@ -51,8 +52,7 @@ public class ZzjsWeChatSsoLoginServiceImpl implements ZzjsWeChatSsoLoginService 
      *
      * @param code 企业微信 H5 OAuth 临时 code
      * @return 登录成功后的本系统 Token 和企业微信 UserId
-     * @throws ZzjsHttpSsoLoginException code 无效、成员状态异常、自动开户失败或
-     *                                   本地用户状态不允许登录时抛出
+     * @throws ZzjsHttpSsoLoginException code 无效、成员状态异常或自动开户失败时抛出
      */
     @Override
     public SsoLoginResponse login(String code) {
@@ -71,7 +71,10 @@ public class ZzjsWeChatSsoLoginServiceImpl implements ZzjsWeChatSsoLoginService 
 
         UserInfoResponseVo localUser = provisioningService.resolveLocalUser(userId, detail);
         String token = createToken(localUser);
-        return new SsoLoginResponse(0, token, null, userId, null, code, null);
+        SsoLoginResponse response =
+                new SsoLoginResponse(0, token, null, userId, null, code, null);
+        response.setGuest(!isNormalLocalUser(localUser));
+        return response;
     }
 
     private void validateCode(String code) {
@@ -104,9 +107,12 @@ public class ZzjsWeChatSsoLoginServiceImpl implements ZzjsWeChatSsoLoginService 
     }
 
     private String createToken(UserInfoResponseVo userInfo) {
-        Set<AuthRole> roleSet = userInfoService.getRoleSet(userInfo.getUserNo());
-        if (roleSet == null) {
-            roleSet = new HashSet<>();
+        Set<AuthRole> roleSet = new HashSet<>();
+        if (isNormalLocalUser(userInfo)) {
+            roleSet = userInfoService.getRoleSet(userInfo.getUserNo());
+            if (roleSet == null) {
+                roleSet = new HashSet<>();
+            }
         }
         UserOrgInfoResultVo userOrgInfo = userOrgInfoDao.getVoByUserNo(userInfo.getUserNo());
         TrustedPrincipal trustedPrincipal = TrustedPrincipalCovertUtils.covert(
@@ -115,5 +121,10 @@ public class ZzjsWeChatSsoLoginServiceImpl implements ZzjsWeChatSsoLoginService 
                 roleSet,
                 new ArrayList<>());
         return tokenAuthHandlerDelegate.createToken(trustedPrincipal);
+    }
+
+    private boolean isNormalLocalUser(UserInfoResponseVo userInfo) {
+        return userInfo != null
+                && UserConstant.USER_STATUS_NORMAL.equals(userInfo.getUserStatus());
     }
 }

@@ -17,13 +17,15 @@
             </kui-col>
             <kui-col :xs="24" :sm="12" :md="8" :lg="6" :xl="4" class="query-condition-col">
               <kui-form-item label="机构类型" prop="orgType">
-                <el-select v-model="queryModel.orgType" class="query-control" popper-class="report-org-type-popper" clearable>
-                  <el-option label="全部" value="" />
-                  <el-option-group v-for="group in orgTypeGroups" :key="group.label" :label="group.label">
-                    <el-option v-for="item in group.options" :key="item.value" :label="item.label"
-                      :value="item.value" />
-                  </el-option-group>
-                </el-select>
+                <kui-tree-select
+                  v-model="queryModel.orgType"
+                  class="query-control"
+                  :data="orgTypeOptions"
+                  placeholder="全部"
+                  check-strictly
+                  default-expand-all
+                  clearable
+                />
               </kui-form-item>
             </kui-col>
             <kui-col :xs="24" :sm="12" :md="8" :lg="6" :xl="4" class="query-condition-col">
@@ -273,15 +275,45 @@ const getResponseBody = (response: any) => {
   return response ?? [];
 };
 
-const orgTypeGroups = ref<Array<{
-  label: string;
-  options: Array<{ label: string; value: string }>;
-}>>([]);
+interface OrgTypeDictItem {
+  itemCode: string;
+  itemName: string;
+  parentItemCode?: string | null;
+  parentItemName?: string | null;
+}
 
-const normalizeOrgTypeOption = (item: any) => {
-  const label = String(item?.itemName ?? item?.dictItemName ?? item?.orgTypeName ?? item?.name ?? item ?? "").trim();
-  const value = String(item?.itemCode ?? item?.dictValue ?? item?.value ?? label).trim();
-  return label && value ? { label, value } : null;
+interface OrgTypeOption {
+  label: string;
+  value: string;
+  children?: OrgTypeOption[];
+}
+
+const orgTypeOptions = ref<OrgTypeOption[]>([{ label: "全部", value: "" }]);
+
+const buildOrgTypeOptions = (items: OrgTypeDictItem[]): OrgTypeOption[] => {
+  const roots = new Map<string, OrgTypeOption>();
+  for (const item of items) {
+    const value = normalizeQueryText(item?.itemCode);
+    const label = normalizeQueryText(item?.itemName);
+    if (!value || !label) continue;
+
+    const parentCode = normalizeQueryText(item.parentItemCode);
+    if (!parentCode || parentCode === "-1") {
+      roots.set(value, { ...roots.get(value), label, value });
+      continue;
+    }
+
+    let parent = roots.get(parentCode);
+    if (!parent) {
+      parent = {
+        label: normalizeQueryText(item.parentItemName) || parentCode,
+        value: parentCode,
+      };
+      roots.set(parentCode, parent);
+    }
+    (parent.children ??= []).push({ label, value });
+  }
+  return [{ label: "全部", value: "" }, ...roots.values()];
 };
 
 const loadOrgTypeOptions = async () => {
@@ -290,32 +322,10 @@ const loadOrgTypeOptions = async () => {
     if (String(response.code) !== "0") {
       throw new Error(response.msg || "获取机构类型失败");
     }
-    const data = response.data as any;
-    if (Array.isArray(data)) {
-      const groupMap = new Map<string, Array<{ label: string; value: string }>>();
-      data.forEach((item) => {
-        const option = normalizeOrgTypeOption(item);
-        if (!option) return;
-        const groupName = String(item?.groupName ?? item?.categoryName ?? item?.parentItemName ?? "机构类型").trim();
-        const options = groupMap.get(groupName) ?? [];
-        options.push(option);
-        groupMap.set(groupName, options);
-      });
-      orgTypeGroups.value = [...groupMap].map(([label, options]) => ({ label, options }));
-    } else if (data && typeof data === "object") {
-      orgTypeGroups.value = Object.entries(data)
-        .map(([label, items]) => ({
-          label,
-          options: (Array.isArray(items) ? items : [])
-            .map(normalizeOrgTypeOption)
-            .filter((item): item is { label: string; value: string } => item !== null),
-        }))
-        .filter((group) => group.options.length);
-    } else {
-      orgTypeGroups.value = [];
-    }
+    const data = getResponseBody(response);
+    orgTypeOptions.value = buildOrgTypeOptions(Array.isArray(data) ? data : []);
   } catch (error) {
-    orgTypeGroups.value = [];
+    orgTypeOptions.value = buildOrgTypeOptions([]);
     console.error("获取机构类型失败:", error);
     ElMessage.error("获取机构类型失败，请稍后重试");
   }
@@ -967,34 +977,6 @@ onMounted(() => {
 :deep(.el-checkbox__input.is-indeterminate .el-checkbox__inner) {
   border-color: #3573f3;
   background-color: #3573f3;
-}
-
-:global(.report-org-type-popper .el-select-dropdown__item) {
-  height: 34px;
-  padding-left: 28px;
-  color: #606266;
-  font-size: 15px;
-  line-height: 34px;
-}
-
-:global(.report-org-type-popper .el-select-dropdown__item.is-selected) {
-  color: #3573f3;
-  font-weight: 700;
-}
-
-:global(.report-org-type-popper .el-select-dropdown__item.is-selected::before) {
-  margin-right: 8px;
-  color: #303133;
-  content: "✓";
-}
-
-:global(.report-org-type-popper .el-select-group__title) {
-  height: 32px;
-  padding-left: 28px;
-  color: #b6bbc4;
-  font-size: 15px;
-  font-weight: 700;
-  line-height: 32px;
 }
 
 </style>

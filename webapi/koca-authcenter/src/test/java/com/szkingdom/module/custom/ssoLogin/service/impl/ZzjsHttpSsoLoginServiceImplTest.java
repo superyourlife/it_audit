@@ -18,7 +18,9 @@ import org.junit.jupiter.api.Test;
 import java.util.Collections;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertThrows;
+import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyString;
 import static org.mockito.Mockito.mock;
@@ -75,7 +77,23 @@ class ZzjsHttpSsoLoginServiceImplTest {
         assertEquals("admin", response.getUser());
         assertEquals("admin", response.getUserId());
         assertEquals("admin", response.getAccount());
+        assertFalse(response.getGuest());
         verify(provisioningService).resolveLocalUser("admin", attributes);
+    }
+
+    @Test
+    void shouldAllowNonNormalLocalUserAsGuestWithoutLoadingRoles() {
+        ZzjsHttpCasAttributes attributes = attributes();
+        when(casClient.validateTicket("ticket-guest")).thenReturn(response(attributes, "admin"));
+        UserInfoResponseVo localUser = localUser("CAS_LOCKED");
+        localUser.setUserStatus("3");
+        when(provisioningService.resolveLocalUser("admin", attributes)).thenReturn(localUser);
+
+        SsoLoginResponse response = service.login("ticket-guest");
+
+        assertEquals("token-123", response.getToken());
+        assertTrue(response.getGuest());
+        verify(userInfoService, never()).getRoleSet(anyString());
     }
 
     @Test

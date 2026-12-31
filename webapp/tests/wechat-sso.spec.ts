@@ -255,6 +255,24 @@ test("code 换取 Token 后写入兼容缓存并回到原业务页", async () =>
   wrapper.unmount();
 });
 
+test("游客 Token 忽略原业务回跳并进入欢迎页", async () => {
+  window.history.replaceState({}, "", "/portal/index.html?code=wx-code&state=s#/sso-login");
+  sessionStorage.setItem("ZZJS_WE_CHAT_SSO_STATE", "s");
+  sessionStorage.setItem("ZZJS_WE_CHAT_SSO_REDIRECT", "/report?id=42#detail");
+  mockGet.mockResolvedValue({ data: { token: "guest-token", guest: true } });
+
+  const { router, wrapper } = await renderLogin();
+
+  expect(setJWT).toHaveBeenCalledWith("guest-token");
+  expect(router.currentRoute.value.path).toBe("/home");
+  expect(router.currentRoute.value.query).toEqual({
+    token: "guest-token",
+    loginType: "sso",
+  });
+  expect(router.currentRoute.value.hash).toBe("");
+  wrapper.unmount();
+});
+
 test("兼容外部入口直接传入的 hash code", async () => {
   window.history.replaceState({}, "", "/portal/index.html#/sso-login?code=portal-code");
   mockGet.mockResolvedValue({ body: { token: "system-token" } });

@@ -783,7 +783,17 @@
             </if>
 
             <if test="query.orgType != '' and query.orgType != null ">
-                and c.org_type = #{query.orgType}
+                and (
+                    c.org_type = #{query.orgType}
+                    or exists (
+                        select 1
+                        from koca_sys_dictionary_item parent_type
+                        where parent_type.dict_code = 'ORG_TYPE'
+                          and parent_type.dict_item = #{query.orgType}
+                          and parent_type.dict_item = d.parent_dict_item
+                          and parent_type.parent_dict_item = '-1'
+                    )
+                )
             </if>
             <if test="query.orgNameOrCode != '' and query.orgNameOrCode != null ">
                 and (c.org_code like concat('%',#{query.orgNameOrCode}, '%') or c.org_name like concat('%',#{query.orgNameOrCode}, '%'))

@@ -38,7 +38,8 @@
 
   interface SsoTokenResult {
     token?: string;
-    body?: { token?: string };
+    guest?: boolean;
+    body?: { token?: string; guest?: boolean };
   }
 
   const route = useRoute();
@@ -67,6 +68,15 @@
       response?.data?.token ??
       response?.token;
     return typeof token === "string" && token.trim() ? token : undefined;
+  }
+
+  function isGuestLogin(response: SsoTokenResult & { data?: SsoTokenResult }) {
+    return Boolean(
+      response?.body?.guest ??
+      response?.data?.body?.guest ??
+      response?.data?.guest ??
+      response?.guest,
+    );
   }
 
   function getBackendErrorMessage(error?: unknown) {
@@ -146,15 +156,18 @@
         throw new Error("SSO token missing");
       }
 
+      const guestLogin = isGuestLogin(response);
+
       setJWT(token);
       setSessionStorage("token", token, false);
       setLocalStorage("token", token, false);
       removeSsoCredential(loginType);
       clearZzjsHttpSsoRecovery();
 
-      const redirect = isWeChat
+      const requestedRedirect = isWeChat
         ? consumeZzjsWeChatSsoRedirect(fallbackRedirect)
         : consumeZzjsHttpSsoRedirect(fallbackRedirect);
+      const redirect = guestLogin ? "/home" : requestedRedirect;
       const target = router.resolve(redirect);
       await router.replace({
         path: target.path,

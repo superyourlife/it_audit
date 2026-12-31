@@ -6,7 +6,6 @@ import com.szkingdom.koca.admin.user.vo.response.UserInfoResponseVo;
 import com.szkingdom.module.custom.ssoLogin.dao.ZzjsExternalIdentityDao;
 import com.szkingdom.module.custom.ssoLogin.dao.ZzjsLocalUserDao;
 import com.szkingdom.module.custom.ssoLogin.exception.ZzjsExternalUserProvisioningException;
-import com.szkingdom.module.custom.ssoLogin.exception.ZzjsHttpSsoLoginException;
 import com.szkingdom.module.custom.ssoLogin.model.ZzjsExternalIdentity;
 import com.szkingdom.module.custom.ssoLogin.model.ZzjsExternalUserProfile;
 import com.szkingdom.module.custom.ssoLogin.service.ZzjsExternalUserProvisioningPolicy;
@@ -187,29 +186,18 @@ class ZzjsExternalUserProvisioningServiceTest {
     }
 
     @Test
-    void shouldRejectCancelledLocalUser() {
-        UserInfoResponseVo localUser = localUser("CAS_EXISTING");
-        localUser.setUserStatus("2");
-        when(externalIdentityDao.getByExternalUserId("zzjs_http", "admin"))
-                .thenReturn(binding("admin", "CAS_EXISTING"));
-        when(userBaseInfoDao.getInfoByUserNo("CAS_EXISTING")).thenReturn(localUser);
-
-        ZzjsHttpSsoLoginException exception = assertThrows(
-                ZzjsHttpSsoLoginException.class,
-                () -> service.resolveOrProvision(
-                        policy, "admin", new ZzjsExternalUserProfile("张三", null, null)));
-
-        assertEquals("ZHONGXINJIANTOU_USER_STATUS_CANCEL", exception.getCode());
+    void shouldAllowCancelledLocalUserAsGuest() {
+        assertLocalStatusAllowed("2");
     }
 
     @Test
-    void shouldRejectLockedLocalUser() {
-        assertLocalStatusRejected("3", "ZHONGXINJIANTOU_USER_STATUS_LOCK");
+    void shouldAllowLockedLocalUserAsGuest() {
+        assertLocalStatusAllowed("3");
     }
 
     @Test
-    void shouldRejectFrozenLocalUser() {
-        assertLocalStatusRejected("1", "ZHONGXINJIANTOU_USER_STATUS_FREEZE");
+    void shouldAllowFrozenLocalUserAsGuest() {
+        assertLocalStatusAllowed("1");
     }
 
     @Test
@@ -229,19 +217,18 @@ class ZzjsExternalUserProvisioningServiceTest {
         verify(externalIdentityDao).updateLastLoginTime(anyString(), anyString(), any());
     }
 
-    private void assertLocalStatusRejected(String userStatus, String expectedCode) {
+    private void assertLocalStatusAllowed(String userStatus) {
         UserInfoResponseVo localUser = localUser("CAS_EXISTING");
         localUser.setUserStatus(userStatus);
         when(externalIdentityDao.getByExternalUserId("zzjs_http", "admin"))
                 .thenReturn(binding("admin", "CAS_EXISTING"));
         when(userBaseInfoDao.getInfoByUserNo("CAS_EXISTING")).thenReturn(localUser);
 
-        ZzjsHttpSsoLoginException exception = assertThrows(
-                ZzjsHttpSsoLoginException.class,
-                () -> service.resolveOrProvision(
-                        policy, "admin", new ZzjsExternalUserProfile("张三", null, null)));
+        UserInfoResponseVo result = service.resolveOrProvision(
+                policy, "admin", new ZzjsExternalUserProfile(null, null, null));
 
-        assertEquals(expectedCode, exception.getCode());
+        assertEquals(localUser, result);
+        verify(externalIdentityDao).updateLastLoginTime(anyString(), anyString(), any());
     }
 
     private ZzjsExternalIdentity binding(String externalUserId, String localUserNo) {

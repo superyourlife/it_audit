@@ -1,5 +1,6 @@
 package com.szkingdom.module.custom.ssoLogin.service.impl;
 
+import com.szkingdom.koca.admin.user.constant.UserConstant;
 import com.szkingdom.koca.admin.user.dao.UserOrgInfoDao;
 import com.szkingdom.koca.admin.user.service.UserInfoService;
 import com.szkingdom.koca.admin.user.util.TrustedPrincipalCovertUtils;
@@ -22,6 +23,7 @@ import org.apache.commons.lang3.StringUtils;
 import org.springframework.stereotype.Service;
 
 import java.util.ArrayList;
+import java.util.Collections;
 import java.util.Set;
 
 /**
@@ -40,8 +42,8 @@ import java.util.Set;
  *     <li>以 attributes.id 作为外部身份主键；</li>
  *     <li>校验证网账号是否锁定或禁用；</li>
  *     <li>按外部身份绑定查询本地用户，未绑定时按手机号匹配或自动开户；</li>
- *     <li>校验本地用户是否注销、锁定或冻结；</li>
- *     <li>查询本地角色和组织信息并生成系统 Token；</li>
+ *     <li>读取本地用户状态；非正常状态用户进入游客模式；</li>
+ *     <li>正常用户查询角色和组织信息，非正常用户跳过角色查询后生成系统 Token；</li>
  *     <li>组装登录响应。</li>
  * </ol>
  */
@@ -64,8 +66,7 @@ public class ZzjsHttpSsoLoginServiceImpl implements ZzjsHttpSsoLoginService {
      *
      * @param ticket 前端传入的证网 CAS ticket
      * @return 登录成功后的本系统 Token 和外部用户标识
-     * @throws ZzjsHttpSsoLoginException ticket 无效、外部用户状态异常、自动开户失败
-     *                                   或本地用户状态异常时抛出
+     * @throws ZzjsHttpSsoLoginException ticket 无效、外部用户状态异常或自动开户失败时抛出
      */
     @Override
     public SsoLoginResponse login(String ticket) {
@@ -95,7 +96,10 @@ public class ZzjsHttpSsoLoginServiceImpl implements ZzjsHttpSsoLoginService {
                 provisioningService.resolveLocalUser(externalUserId, attributes);
 
         String token = createToken(localUser);
-        return new SsoLoginResponse(0, token, user, externalUserId, account);
+        SsoLoginResponse response =
+                new SsoLoginResponse(0, token, user, externalUserId, account);
+        response.setGuest(!isNormalLocalUser(localUser));
+        return response;
     }
 
     private void validateTicket(String ticket) {
@@ -143,7 +147,13 @@ public class ZzjsHttpSsoLoginServiceImpl implements ZzjsHttpSsoLoginService {
     }
 
     private String createToken(UserInfoResponseVo userInfo) {
-        Set<AuthRole> roleSet = userInfoService.getRoleSet(userInfo.getUserNo());
+        Set<AuthRole> roleSet = Collections.emptySet();
+        if (isNormalLocalUser(userInfo)) {
+            roleSet = userInfoService.getRoleSet(userInfo.getUserNo());
+            if (roleSet == null) {
+                roleSet = Collections.emptySet();
+            }
+        }
         UserOrgInfoResultVo userOrgInfo = userOrgInfoDao.getVoByUserNo(userInfo.getUserNo());
         TrustedPrincipal trustedPrincipal = TrustedPrincipalCovertUtils.covert(
                 userInfo,
@@ -151,5 +161,10 @@ public class ZzjsHttpSsoLoginServiceImpl implements ZzjsHttpSsoLoginService {
                 roleSet,
                 new ArrayList<>());
         return tokenAuthHandlerDelegate.createToken(trustedPrincipal);
+    }
+
+    private boolean isNormalLocalUser(UserInfoResponseVo userInfo) {
+        return userInfo != null
+                && UserConstant.USER_STATUS_NORMAL.equals(userInfo.getUserStatus());
     }
 }

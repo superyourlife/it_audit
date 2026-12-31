@@ -16,7 +16,9 @@ import org.junit.jupiter.api.Test;
 import java.util.Collections;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertThrows;
+import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyString;
 import static org.mockito.Mockito.mock;
@@ -66,7 +68,24 @@ class ZzjsWeChatSsoLoginServiceImplTest {
         assertEquals("token-123", response.getToken());
         assertEquals("zhangsan", response.getUserId());
         assertEquals("code-1", response.getCode());
+        assertFalse(response.getGuest());
         verify(provisioningService).resolveLocalUser("zhangsan", detail);
+    }
+
+    @Test
+    void shouldAllowNonNormalLocalUserAsGuestWithoutLoadingRoles() {
+        ZzjsWeChatUserDetailResponse detail = detail("zhangsan", 1);
+        UserInfoResponseVo localUser = localUser("WX_LOCKED");
+        localUser.setUserStatus("1");
+        when(weChatClient.getUserInfo("code-guest")).thenReturn(userInfo("zhangsan"));
+        when(weChatClient.getUserDetail("zhangsan")).thenReturn(detail);
+        when(provisioningService.resolveLocalUser("zhangsan", detail)).thenReturn(localUser);
+
+        SsoLoginResponse response = service.login("code-guest");
+
+        assertEquals("token-123", response.getToken());
+        assertTrue(response.getGuest());
+        verify(userInfoService, never()).getRoleSet(anyString());
     }
 
     @Test

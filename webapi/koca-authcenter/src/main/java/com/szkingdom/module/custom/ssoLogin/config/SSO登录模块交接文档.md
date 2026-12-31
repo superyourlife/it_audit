@@ -31,7 +31,7 @@
 ### 1.1 做什么
 
 - 接收前端传来的三方凭据，完成"三方身份 → 本系统身份"的映射，并签发本系统 Token。
-- 对本地用户的账号状态（注销 / 锁定 / 冻结）做二次校验，防止绕过本系统账号管控。
+- 对本地用户的账号状态做二次判断。状态为 `0` 的用户按正常用户加载角色，其他状态允许完成 SSO 认证但进入游客模式，不加载菜单权限。
 
 ### 1.2 不做什么（职责边界，改需求时先看这里）
 
@@ -131,6 +131,8 @@ GET /api/custom/sso_login?credential=ST-xxxx&loginType=zzjs_http
 统一 `Result<SsoLoginResponse>` 包装（`com.szkingdom.koca.core.protocol.Result`）。`SsoLoginResponse` 标注了 `@JsonInclude(NON_NULL)`，**值为 null 的字段不会出现在 JSON 里**。
 
 > 外层 `Result` 的完整结构以框架定义为准（含 code/message 等）。前端 `SsoLogin.vue` 的 `getResponseToken()` 对 `body.token` / `data.body.token` / `data.token` / `token` 四种层级都做了兼容取值，说明历史上有过包装层级差异——**新增调用方建议打印一次原始响应确认**。
+
+`guest=true` 表示本地用户状态不是 `0`。该响应仍然包含有效 Token，但前端会跳转 `/home` 欢迎页，菜单接口返回空列表。
 
 **证网 CAS 返回示例**（`SsoLoginResponse` 部分）：
 
@@ -247,8 +249,8 @@ sequenceDiagram
 | 4 | 取 `user` / `attributes.id` / `attributes.account`（trimToNull），三者全空即失败 | 内联 | `ZZJS_HTTP_TICKET_CHECK_FAIL`「证网 CAS 返回的用户标识为空」 |
 | 5 | 校验证网侧账号状态 | `validateExternalUserStatus` | `ZHONGXINJIANTOU_USER_STATUS_LOCK`（锁定）/ `..._CANCEL`（禁用） |
 | 6 | 匹配本地用户 | `findLocalUser` | `KOCA_SYSTEM_CHECK_FAIL` |
-| 7 | 校验本地用户状态 | `validateLocalUserStatus` | `..._LOCK` / `..._CANCEL` / `..._FREEZE` |
-| 8 | 生成 Token 并组装响应 | `createToken` | — |
+| 7 | 判断本地用户状态 | `validateLocalUserStatus` / `isNormalLocalUser` | 非 `0` 状态进入游客模式 |
+| 8 | 生成 Token 并组装响应 | `createToken` | 游客模式不查询角色集合 |
 
 ### 5.3 关键实现细节（改代码前必读）
 
@@ -338,8 +340,8 @@ sequenceDiagram
 | 2 | 取 access_token（先 Redis，未命中再调接口） | `ZzjsWeChatClient.getAccessToken` | `CAS_INVALID_PARAM` / `CAS_CONNECT_ERROR` / `CAS_TOKEN_CHECK_FAIL` |
 | 3 | 用 access_token + code 换 UserId | `ZzjsWeChatClient.getUserInfo` | `CAS_INVALID_PARAM` / `CAS_CONNECT_ERROR` / `CAS_TOKEN_CHECK_FAIL` |
 | 4 | 用 UserId 查本地用户（**一一对应**，不试其他候选） | `findLocalUser` | `KOCA_SYSTEM_CHECK_FAIL` |
-| 5 | 校验本地用户状态（注销 / 锁定 / 冻结） | `validateLocalUserStatus` | 同 CAS 链路 |
-| 6 | 生成 Token 并组装响应 | `createToken` | — |
+| 5 | 判断本地用户状态 | `validateLocalUserStatus` / `isNormalLocalUser` | 非 `0` 状态进入游客模式 |
+| 6 | 生成 Token 并组装响应 | `createToken` | 游客模式不查询角色集合 |
 
 ### 6.3 access_token 缓存策略（`ZzjsWeChatClient`）
 
@@ -399,7 +401,7 @@ H5 code
 - 手机号、邮箱有效时写入，异常值跳过，不阻断已有用户登录。
 - 企微头像地址是第三方 URL，不能直接写入 `user_icon`（该字段保存本地头像文件编码）；当前不自动同步企微头像，避免头像下载接口按本地文件读取时报错。
 - 自动开户用户暂不写 `koca_user_role_info` 和 `koca_user_org_info`，菜单为空。
-- 已绑定本地用户注销、冻结、锁定或不存在时拒绝登录，不自动重建。
+- 已绑定本地用户不存在时拒绝登录。注销、冻结、锁定等非 `0` 状态允许登录，但以游客模式返回空菜单。
 - 并发首次登录通过绑定表唯一键兜底；冲突事务整体回滚后重新查询绑定。
 
 ---
@@ -556,10 +558,10 @@ const ZZJS_HTTP_CAS_LOGIN_URL =
 | `TICKET_CHECK_FAILED` | `ZZJS_HTTP_TICKET_CHECK_FAIL` | 证网票据校验失败（非 2xx、body 空、JSON 错、无 `authenticationSuccess`、用户标识全空） |
 | `UNSUPPORTED_LOGIN_TYPE` | `CAS_NOT_SUPPORT` | `loginType` 不匹配任何枚举 |
 | `EXTERNAL_USER_LOCKED` | `ZHONGXINJIANTOU_USER_STATUS_LOCK` | 证网 `accountLocked=T` |
-| `LOCAL_USER_LOCKED` | `ZHONGXINJIANTOU_USER_STATUS_LOCK` | 本系统用户锁定 |
+| `LOCAL_USER_LOCKED` | `ZHONGXINJIANTOU_USER_STATUS_LOCK` | 兼容保留错误码；当前 SSO 本地锁定用户进入游客模式 |
 | `EXTERNAL_USER_DISABLED` | `ZHONGXINJIANTOU_USER_STATUS_CANCEL` | 证网 `accountEnabled=F` |
-| `LOCAL_USER_CANCELLED` | `ZHONGXINJIANTOU_USER_STATUS_CANCEL` | 本系统用户注销/失效 |
-| `LOCAL_USER_FROZEN` | `ZHONGXINJIANTOU_USER_STATUS_FREEZE` | 本系统用户冻结 |
+| `LOCAL_USER_CANCELLED` | `ZHONGXINJIANTOU_USER_STATUS_CANCEL` | 兼容保留错误码；当前 SSO 本地注销用户进入游客模式 |
+| `LOCAL_USER_FROZEN` | `ZHONGXINJIANTOU_USER_STATUS_FREEZE` | 兼容保留错误码；当前 SSO 本地冻结用户进入游客模式 |
 | `LOCAL_USER_NOT_FOUND` | `KOCA_SYSTEM_CHECK_FAIL` | 三方用户匹配不到本系统用户 |
 
 > ⚠️ **已知设计缺陷**：`EXTERNAL_USER_LOCKED` 与 `LOCAL_USER_LOCKED` **共用同一个 code**，`EXTERNAL_USER_DISABLED` 与 `LOCAL_USER_CANCELLED` **也共用**。也就是说**前端无法区分是证网侧拒绝还是本系统侧拒绝**（只能靠 message 文案）。看着像刻意保持与原统一登录流程兼容，但**没有注释说明**，后续维护容易误判。若产品要求区分，需要新增独立 code —— 这属于**对外契约变更**，要同步前端与联调方。
@@ -575,11 +577,10 @@ const ZZJS_HTTP_CAS_LOGIN_URL =
 | 证网 CAS | `account` → `id` → `user` | 依次尝试，首个命中即停 | 历史实现，待证网接口契约确认后调整 |
 | 企微 H5 | `tsgz_user_external_identity.external_user_id` | 唯一 | `UserId` 先 `trim + lowercase`；未绑定时按开关自动开户，不再匹配 `userNo` |
 
-本地状态校验（两条链路一致，`UserConstant`）：
+本地状态处理（两条链路一致，`UserConstant`）：
 
-- `USER_STATUS_CANCEL` → 拒绝（注销）
-- `USER_STATUS_LOCK` → 拒绝（锁定）
-- `USER_STATUS_FREEZE` → 拒绝（冻结）
+- `USER_STATUS_NORMAL`（`0`）→ 查询角色并按正常用户登录
+- 其他状态 → 允许登录，跳过角色查询并按游客模式返回
 
 > 企微链路已有全局开关 `zzjs.request-param.auto-provision-enabled`：关闭后仅禁止新用户自动开户，已有绑定仍可登录；当前没有部门白名单。
 
@@ -663,8 +664,8 @@ const ZZJS_HTTP_CAS_LOGIN_URL =
 | `WE_CHAT_USER_UNAVAILABLE` | 企微成员未激活、已禁用、未关注或已退出企业 | 查 `user/get` 的 `status`，只允许 `1` |
 | `WE_CHAT_AUTO_PROVISION_DISABLED` | 未绑定用户首次登录但自动开户已关闭 | 检查 `zzjs.request-param.auto-provision-enabled` |
 | `WE_CHAT_BINDING_CONFLICT` | 绑定冲突、绑定失效或并发开户未收敛 | 查 `tsgz_user_external_identity` 的 `binding_status` 和唯一键 |
-| `WE_CHAT_LOCAL_USER_INVALID` | 绑定指向的本地用户不存在或状态异常 | 核对 `local_user_no` 与 `koca_user_info_base.user_status` |
-| `ZHONGXINJIANTOU_USER_STATUS_LOCK/CANCEL/FREEZE` | 账号被锁/注销/冻结（**证网侧或本系统侧，无法从 code 区分**） | 看 message 文案区分；再分别查证网账号状态与本地 `user_status` |
+| `WE_CHAT_LOCAL_USER_INVALID` | 绑定指向的本地用户不存在 | 核对 `local_user_no` |
+| `ZHONGXINJIANTOU_USER_STATUS_LOCK/CANCEL/FREEZE` | 当前 SSO 本地非正常状态不再返回这些错误码 | 若仍出现，检查是否为证网侧锁定/禁用或其他登录链路 |
 | 前端不跳转 CAS | 构建命令用错（未用 `build:zzjs_http:sso`） | 检查构建产物中的 `VITE_APP_SYSTEM` / `VITE_ZZJS_HTTP_SSO_ENABLE` |
 | 前端来回跳转 | 换票持续失败 | 看浏览器控制台与 Network；确认 `ZZJS_HTTP_SSO_RECOVERY` 是否已置为 `true`（防循环生效） |
 | 登录成功后接口仍 401 | Token 未正确写入 | 检查 `setJWT` / sessionStorage / localStorage 的 `token`；确认请求头是否带 Token |
@@ -712,7 +713,7 @@ const ZZJS_HTTP_CAS_LOGIN_URL =
 
 - [ ] CAS 链路：完整走通一次（含 ticket 换票、Token 存储、跳转目标页）
 - [ ] CAS 异常分支：伪造/复用 ticket，确认返回 `ZZJS_HTTP_TICKET_CHECK_FAIL`
-- [ ] 本地状态校验：注销/锁定/冻结用户各验证一次
+- [ ] 本地状态处理：注销/锁定/冻结用户各验证一次，确认进入欢迎页且菜单为空
 - [ ] 企微链路：走通一次（待企微 H5 页面到位后）
 - [ ] 前端开关：用非 `build:zzjs_http:sso` 构建，确认 SSO 不生效、普通登录可用
 
@@ -792,7 +793,7 @@ CAS ticket 校验成功
   → 生成 Token
 ```
 
-绑定存在但本地用户不存在、注销、锁定或冻结时拒绝登录，不自动重建。
+绑定存在但本地用户不存在时拒绝登录，不自动重建。注销、锁定、冻结等非 `0` 状态继续签发游客 Token。
 
 ### 19.4 自动开户字段
 

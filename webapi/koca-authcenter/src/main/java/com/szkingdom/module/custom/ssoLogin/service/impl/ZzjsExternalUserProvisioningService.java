@@ -7,8 +7,6 @@ import com.szkingdom.koca.admin.user.vo.response.UserInfoResponseVo;
 import com.szkingdom.module.custom.ssoLogin.dao.ZzjsExternalIdentityDao;
 import com.szkingdom.module.custom.ssoLogin.dao.ZzjsLocalUserDao;
 import com.szkingdom.module.custom.ssoLogin.exception.ZzjsExternalUserProvisioningException;
-import com.szkingdom.module.custom.ssoLogin.exception.ZzjsHttpSsoErrorCode;
-import com.szkingdom.module.custom.ssoLogin.exception.ZzjsHttpSsoLoginException;
 import com.szkingdom.module.custom.ssoLogin.model.ZzjsExternalIdentity;
 import com.szkingdom.module.custom.ssoLogin.model.ZzjsExternalUserProfile;
 import com.szkingdom.module.custom.ssoLogin.service.ZzjsExternalUserProvisioningPolicy;
@@ -370,15 +368,25 @@ public class ZzjsExternalUserProvisioningService {
         externalIdentityDao.updateLastLoginTime(provider, externalUserId, new Date());
     }
 
+    /**
+     * 判断本地用户是否处于正常状态。
+     *
+     * <p>SSO 场景允许非正常状态用户完成认证，但这类用户会以游客模式生成 Token，
+     * 不加载角色和菜单权限。</p>
+     */
+    public boolean isNormalLocalUser(UserInfoResponseVo userInfo) {
+        return userInfo != null
+                && UserConstant.USER_STATUS_NORMAL.equals(userInfo.getUserStatus());
+    }
+
+    /**
+     * 保留本地用户状态检查调用点，仅记录状态，不再阻断 SSO 登录。
+     */
     private void validateLocalUserStatus(UserInfoResponseVo userInfo) {
-        if (UserConstant.USER_STATUS_CANCEL.equals(userInfo.getUserStatus())) {
-            throw new ZzjsHttpSsoLoginException(ZzjsHttpSsoErrorCode.LOCAL_USER_CANCELLED);
-        }
-        if (UserConstant.USER_STATUS_LOCK.equals(userInfo.getUserStatus())) {
-            throw new ZzjsHttpSsoLoginException(ZzjsHttpSsoErrorCode.LOCAL_USER_LOCKED);
-        }
-        if (UserConstant.USER_STATUS_FREEZE.equals(userInfo.getUserStatus())) {
-            throw new ZzjsHttpSsoLoginException(ZzjsHttpSsoErrorCode.LOCAL_USER_FROZEN);
+        if (!isNormalLocalUser(userInfo)) {
+            log.info("本地用户状态非正常，允许以游客模式登录，userNo={}, status={}",
+                    userInfo == null ? null : userInfo.getUserNo(),
+                    userInfo == null ? null : userInfo.getUserStatus());
         }
     }
 

@@ -57,6 +57,11 @@ public class SsoLoginResponse {
     private String msg;
 
     /**
+     * 是否以游客模式登录。非正常本地用户允许完成 SSO 认证，但不加载菜单权限。
+     */
+    private Boolean guest;
+
+    /**
      * 创建通用登录成功结果。
      *
      * @param status 登录状态
